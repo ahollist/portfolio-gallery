@@ -19,7 +19,7 @@ jobs:
     environment: env
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Sync dev/ to public_html/ via FTPS
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
