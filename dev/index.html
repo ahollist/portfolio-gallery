@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Andrew Hollister — Photography</title>
+  <meta name="description" content="A minimalist photography portfolio.">
+  <link rel="stylesheet" href="assets/styles.css?v=2">
+  <script src="assets/app.js" defer></script>
+</head>
+<body>
+  <div class="page">
+    <header class="site-header">
+      <h1 class="site-title" id="site-title">Andrew Hollister</h1>
+      <p class="site-meta" id="site-meta" aria-live="polite"></p>
+    </header>
+
+    <nav class="controls" aria-label="Filter photos">
+      <div class="tag-row" id="tag-row" role="group" aria-label="Tags"></div>
+      <div class="controls-right">
+        <button type="button" class="toggle" id="auto-toggle" aria-pressed="false">
+          <span class="toggle-dot" aria-hidden="true"></span>
+          <span>Auto tags</span>
+        </button>
+        <label class="sort-label" for="sort-select">Sort</label>
+        <select id="sort-select" class="sort-select">
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
+        </select>
+      </div>
+    </nav>
+
+    <main id="main">
+      <p class="status" id="status" role="status" aria-live="polite">Loading photos…</p>
+      <div class="grid" id="grid" aria-label="Photos" hidden></div>
+      <div class="empty" id="empty" hidden>
+        <p class="empty-title">No matching photos</p>
+        <button type="button" class="text-button" id="clear-filter">Show all photos</button>
+      </div>
+      <div class="error" id="error" hidden>
+        <p class="error-title">Could not load the gallery.</p>
+        <button type="button" class="text-button" id="retry">Try again</button>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <span id="footer-count"></span>
+    </footer>
+  </div>
+
+  <noscript>
+    <p class="noscript">This gallery requires JavaScript to load and filter photos.</p>
+  </noscript>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden>
+    <div class="lightbox-backdrop" data-close></div>
+    <div class="lightbox-shell">
+      <div class="lightbox-toolbar">
+        <div class="lightbox-actions">
+          <button type="button" class="icon-button close-button" id="lightbox-close" title="Close (Esc)" aria-label="Close photo viewer">×</button>
+          <button type="button" class="icon-button" id="info-toggle" aria-expanded="false" aria-controls="info-panel" title="Photo info (i)" aria-label="Toggle photo info">Info</button>
+          <a class="icon-link" id="original-link" href="#" target="_blank" rel="noopener" hidden>Original</a>
+        </div>
+        <span class="lightbox-counter" id="lightbox-counter"></span>
+      </div>
+
+      <div class="lightbox-body">
+        <button type="button" class="nav-button prev" id="lightbox-prev" aria-label="Previous photo">‹</button>
+        <div class="lightbox-stage" id="lightbox-stage">
+          <span class="spinner" id="lightbox-loading" aria-hidden="true"></span>
+          <img id="lightbox-image" alt="" title="Click to toggle photo info" draggable="false">
+          <p class="lightbox-caption" id="lightbox-caption"></p>
+        </div>
+        <button type="button" class="nav-button next" id="lightbox-next" aria-label="Next photo">›</button>
+      </div>
+
+      <aside class="info-panel" id="info-panel" aria-label="Photo metadata" aria-hidden="true" hidden>
+        <h2 class="info-heading">Photo info</h2>
+        <dl class="info-list" id="info-list"></dl>
+      </aside>
+    </div>
+  </div>
+</body>
+</html>
