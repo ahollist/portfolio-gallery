@@ -1,0 +1,18 @@
+# Optional hardening for LiteSpeed/Apache. The gallery works without this file.
+
+# Block direct access to config and the FTP sync state file.
+<FilesMatch "^(config\.php|\.ftp-deploy-sync-state\.json)$">
+  Require all denied
+</FilesMatch>
+
+# Internal index state stays readable/writable by PHP but not over HTTP.
+<FilesMatch "^(gallery\.json|signature\.json|index\.lock)$">
+  Require all denied
+</FilesMatch>
+
+# Content-hashed WebP derivatives never change for a given id.
+<IfModule mod_headers.c>
+  <FilesMatch "^[a-f0-9]{12}_(thumb|display)\.webp$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
