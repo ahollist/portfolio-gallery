@@ -36,7 +36,7 @@ php -S 127.0.0.1:8001 -t .
 2. **File Manager:** confirm `www/` is a symlink to `public_html/`. Create `public_html/portfolio/photos/` and `public_html/portfolio/cache/`; ensure `cache/` is writable by PHP (typically 755/775).
 3. **FTP account:** create a dedicated FTP account scoped to `public_html/` (not the main cPanel account). The deploy workflow syncs into `./portfolio/` relative to that account root.
 4. **Optional parity check:** copy `scripts/doctor.php` temporarily to your account home directory (outside `public_html/`), run `php doctor.php` in cPanel Terminal, then delete the copy. Never leave diagnostics in the docroot.
-5. **GitHub secrets** (Settings → Secrets and variables → Actions): `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`.
+5. **GitHub secrets** in the `env` environment (Settings → Environments → `env` → Environment secrets): `FTP_SERVER` (FTP hostname, e.g. `ftp.example.com`), `FTP_USERNAME` (**full** cPanel FTP username including `@example.com`, as shown in cPanel), and `FTP_PASSWORD`. The workflow declares `environment: env` so it can read these.
 
 ### First deploy
 
