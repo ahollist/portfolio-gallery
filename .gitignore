@@ -1,1 +1,4 @@
 test_photos/
+dev/photos/
+dev/cache/
+.DS_Store
