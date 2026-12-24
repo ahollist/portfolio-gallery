@@ -1,0 +1,534 @@
+(() => {
+  'use strict';
+
+  // Anchor API and photo URLs to app.js's directory so the site works at a
+  // subpath (e.g. example.com/portfolio) even without a trailing slash.
+  const scriptSrc = document.currentScript && document.currentScript.src;
+  const appBase = scriptSrc ? new URL('../', scriptSrc).href : '';
+  const apiUrl = appBase ? new URL('api/gallery.php', appBase).href : 'api/gallery.php';
+  const assetUrl = (rel) => {
+    if (!rel || /^(?:[a-z]+:|\/)/i.test(rel)) return rel;
+    return appBase ? new URL(rel, appBase).href : rel;
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    siteTitle: $('site-title'),
+    siteMeta: $('site-meta'),
+    tagRow: $('tag-row'),
+    autoToggle: $('auto-toggle'),
+    sortSelect: $('sort-select'),
+    status: $('status'),
+    grid: $('grid'),
+    empty: $('empty'),
+    clearFilter: $('clear-filter'),
+    error: $('error'),
+    retry: $('retry'),
+    footerCount: $('footer-count'),
+    lightbox: $('lightbox'),
+    lightboxClose: $('lightbox-close'),
+    lightboxPrev: $('lightbox-prev'),
+    lightboxNext: $('lightbox-next'),
+    lightboxCounter: $('lightbox-counter'),
+    lightboxImage: $('lightbox-image'),
+    lightboxCaption: $('lightbox-caption'),
+    lightboxLoading: $('lightbox-loading'),
+    lightboxStage: $('lightbox-stage'),
+    originalLink: $('original-link'),
+    infoToggle: $('info-toggle'),
+    infoPanel: $('info-panel'),
+    infoList: $('info-list'),
+  };
+
+  const state = {
+    data: null,
+    autoMode: false,
+    activeTag: null,
+    sort: 'newest',
+    visible: [],
+    lightboxIndex: -1,
+    infoOpen: false,
+    lastFocus: null,
+  };
+
+  function readUrlState() {
+    const params = new URLSearchParams(window.location.search);
+    state.autoMode = params.get('auto') === '1';
+    state.activeTag = params.get('tag') || null;
+    state.sort = params.get('sort') === 'oldest' ? 'oldest' : 'newest';
+  }
+
+  function writeUrlState() {
+    const params = new URLSearchParams();
+    if (state.autoMode) params.set('auto', '1');
+    if (state.activeTag) params.set('tag', state.activeTag);
+    if (state.sort === 'oldest') params.set('sort', 'oldest');
+    const query = params.toString();
+    const url = window.location.pathname + (query ? '?' + query : '') + window.location.hash;
+    window.history.pushState(null, '', url);
+  }
+
+  function tagPool() {
+    if (!state.data) return [];
+    return state.autoMode ? state.data.autoTags : state.data.tags;
+  }
+
+  function photoTimestamp(photo) {
+    if (photo.dateTaken) {
+      const parsed = Date.parse(photo.dateTaken);
+      if (Number.isFinite(parsed)) return parsed;
+    }
+    return (Number(photo.addedAt) || 0) * 1000;
+  }
+
+  function visiblePhotos() {
+    const list = state.data.photos.filter((photo) => {
+      if (!state.activeTag) return true;
+      const tags = state.autoMode ? photo.autoTags : photo.tags;
+      return Array.isArray(tags) && tags.includes(state.activeTag);
+    });
+    list.sort((a, b) => {
+      const diff = photoTimestamp(a) - photoTimestamp(b);
+      if (diff !== 0) return state.sort === 'newest' ? -diff : diff;
+      return String(a.src).localeCompare(String(b.src));
+    });
+    return list;
+  }
+
+  function filenameLabel(src) {
+    let name = String(src || '').split('/').pop() || 'Photo';
+    try {
+      name = decodeURIComponent(name);
+    } catch (_) { /* keep raw name */ }
+    return name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Photo';
+  }
+
+  function renderTags() {
+    el.tagRow.replaceChildren();
+    const pool = tagPool();
+    const active = state.activeTag;
+    const hasActive = pool.some((t) => t.name === active);
+    const allButton = document.createElement('button');
+    allButton.type = 'button';
+    allButton.className = 'chip';
+    allButton.textContent = 'All';
+    allButton.setAttribute('aria-pressed', String(!active || !hasActive));
+    allButton.addEventListener('click', () => setTag(null));
+    el.tagRow.append(allButton);
+
+    for (const item of pool) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'chip';
+      button.setAttribute('aria-pressed', String(item.name === active));
+      const label = document.createElement('span');
+      label.textContent = item.name;
+      const count = document.createElement('span');
+      count.className = 'chip-count';
+      count.textContent = String(item.count);
+      button.append(label, count);
+      button.addEventListener('click', () => setTag(item.name === active ? null : item.name));
+      el.tagRow.append(button);
+    }
+  }
+
+  function renderGrid() {
+    el.grid.replaceChildren();
+    const photos = state.visible;
+    el.grid.hidden = photos.length === 0;
+    el.empty.hidden = photos.length !== 0;
+    el.status.hidden = true;
+
+    const fragment = document.createDocumentFragment();
+    photos.forEach((photo, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'tile';
+      button.setAttribute('aria-label', 'Open photo: ' + (photo.caption || filenameLabel(photo.src)));
+      button.addEventListener('click', () => openLightbox(index, button));
+
+      const img = document.createElement('img');
+      const ratio = photo.width > 0 && photo.height > 0 ? `${photo.width} / ${photo.height}` : '3 / 2';
+      img.style.setProperty('--ratio', ratio);
+      img.src = assetUrl(photo.thumb);
+      img.alt = photo.caption || filenameLabel(photo.src);
+      if (photo.width > 0 && photo.height > 0) {
+        img.width = photo.width;
+        img.height = photo.height;
+      }
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.addEventListener('load', () => img.classList.add('is-loaded'), { once: true });
+      button.append(img);
+      if (photo.caption) {
+        const caption = document.createElement('span');
+        caption.className = 'tile-caption';
+        caption.textContent = photo.caption;
+        button.append(caption);
+      }
+      fragment.append(button);
+    });
+    el.grid.append(fragment);
+
+    const total = state.data.photos.length;
+    el.footerCount.textContent = photos.length < total
+      ? `${photos.length} of ${total} photos`
+      : '';
+    el.siteMeta.textContent = `${total} photo${total === 1 ? '' : 's'}`;
+  }
+
+  function render() {
+    if (!state.data) return;
+    const pool = tagPool();
+    if (state.activeTag && !pool.some((t) => t.name === state.activeTag)) {
+      state.activeTag = null;
+    }
+    el.autoToggle.setAttribute('aria-pressed', String(state.autoMode));
+    el.sortSelect.value = state.sort;
+    renderTags();
+    state.visible = visiblePhotos();
+    renderGrid();
+  }
+
+  function setTag(tag) {
+    state.activeTag = tag;
+    writeUrlState();
+    render();
+  }
+
+  async function load() {
+    el.status.textContent = 'Loading photos…';
+    el.status.hidden = false;
+    el.grid.hidden = true;
+    el.empty.hidden = true;
+    el.error.hidden = true;
+    closeLightbox();
+
+    try {
+      const response = await fetch(apiUrl, { cache: 'no-cache' });
+      const data = await response.json();
+      if (!response.ok || !data || !Array.isArray(data.photos) || data.error) {
+        throw new Error(data && data.error ? data.error : 'Invalid gallery response');
+      }
+      state.data = {
+        ...data,
+        tags: Array.isArray(data.tags) ? data.tags : [],
+        autoTags: Array.isArray(data.autoTags) ? data.autoTags : [],
+        site: data.site && typeof data.site === 'object' ? data.site : {},
+      };
+      const title = state.data.site.title || 'Gallery';
+      el.siteTitle.textContent = title;
+      document.title = `${title} — Photography`;
+      render();
+    } catch (err) {
+      console.error('Gallery load failed:', err);
+      el.status.hidden = true;
+      el.error.hidden = false;
+    }
+  }
+
+  /* Lightbox */
+
+  function aspectRatioLabel(width, height) {
+    if (!width || !height) return null;
+    const ratio = width / height;
+    if (Math.abs(ratio - 1) < 0.005) return '1:1';
+    return ratio > 1
+      ? `${ratio.toFixed(2)}:1`
+      : `1:${(height / width).toFixed(2)}`;
+  }
+
+  function formatBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes < 0) return null;
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function formatDateTaken(iso) {
+    const parsed = Date.parse(iso || '');
+    if (!Number.isFinite(parsed)) return null;
+    return new Intl.DateTimeFormat(undefined, {
+      year: 'numeric', month: 'short', day: 'numeric',
+      hour: 'numeric', minute: '2-digit', timeZone: 'UTC',
+    }).format(parsed) + ' UTC';
+  }
+
+  function infoRow(label, value) {
+    const row = document.createElement('div');
+    row.className = 'info-row';
+    const dt = document.createElement('dt');
+    dt.textContent = label;
+    const dd = document.createElement('dd');
+    if (Array.isArray(value)) {
+      const wrap = document.createElement('span');
+      wrap.className = 'info-tags';
+      for (const tag of value) {
+        const chip = document.createElement('span');
+        chip.className = 'info-tag';
+        chip.textContent = tag;
+        wrap.append(chip);
+      }
+      dd.append(wrap);
+    } else {
+      dd.textContent = String(value);
+    }
+    row.append(dt, dd);
+    return row;
+  }
+
+  function renderInfo(photo) {
+    el.infoList.replaceChildren();
+    const m = photo.metadata || {};
+    const rows = [
+      ['Caption', photo.caption],
+      ['Curated tags', photo.tags && photo.tags.length ? photo.tags : null],
+      ['Auto tags', photo.autoTags && photo.autoTags.length ? photo.autoTags : null],
+      ['Date taken', formatDateTaken(photo.dateTaken)],
+      ['Camera', m.camera],
+      ['Lens', m.lens],
+      ['Focal length', m.focalLength],
+      ['Aperture', m.aperture],
+      ['Shutter', m.shutter],
+      ['ISO', m.iso != null ? String(m.iso) : null],
+      ['Flash', m.flash === true ? 'Fired' : null],
+      ['Dimensions', photo.width && photo.height ? `${photo.width} × ${photo.height}` : null],
+      ['Aspect ratio', aspectRatioLabel(photo.width, photo.height)],
+      ['Orientation', photo.orientation],
+      ['File size', formatBytes(photo.sizeBytes)],
+    ];
+    if (m.gps && typeof m.gps.lat === 'number' && typeof m.gps.lon === 'number') {
+      let gps = `${m.gps.lat}, ${m.gps.lon}`;
+      if (typeof m.gps.alt === 'number') gps += ` · ${m.gps.alt} m`;
+      rows.push(['GPS', gps]);
+    }
+    for (const [label, value] of rows) {
+      if (value !== null && value !== undefined && value !== '') {
+        el.infoList.append(infoRow(label, value));
+      }
+    }
+    if (el.infoList.childElementCount === 0) {
+      el.infoList.append(infoRow('File', filenameLabel(photo.src)));
+    }
+  }
+
+  let infoHideTimer = null;
+
+  function setInfoOpen(open) {
+    state.infoOpen = open;
+    el.infoToggle.setAttribute('aria-expanded', String(open));
+    el.infoPanel.setAttribute('aria-hidden', String(!open));
+    if ('inert' in el.infoPanel) el.infoPanel.inert = !open;
+
+    if (infoHideTimer !== null) {
+      clearTimeout(infoHideTimer);
+      infoHideTimer = null;
+    }
+    if (open) {
+      el.infoPanel.hidden = false;
+      void el.infoPanel.offsetWidth; // Start the transition from the closed state.
+      el.infoPanel.classList.add('is-open');
+    } else {
+      el.infoPanel.classList.remove('is-open');
+      infoHideTimer = setTimeout(() => {
+        el.infoPanel.hidden = true;
+        infoHideTimer = null;
+      }, 220);
+    }
+  }
+
+  function lightboxSrc(photo) {
+    // Untouched originals by default for full fidelity; fall back to the
+    // EXIF-stripped display derivative when lightboxOriginals is disabled.
+    return assetUrl(state.data.site.lightboxOriginals === false ? photo.display : photo.src);
+  }
+
+  function showLightboxPhoto() {
+    const photo = state.visible[state.lightboxIndex];
+    if (!photo) return;
+    el.lightboxCounter.textContent = `${state.lightboxIndex + 1} / ${state.visible.length}`;
+    el.lightboxCaption.textContent = photo.caption || '';
+    el.lightboxImage.alt = photo.caption || filenameLabel(photo.src);
+    el.lightboxLoading.hidden = false;
+    el.lightboxImage.style.opacity = '0';
+    el.lightboxImage.src = lightboxSrc(photo);
+    renderInfo(photo);
+
+    const canLinkOriginal = Boolean(state.data.site.linkOriginals);
+    el.originalLink.hidden = !canLinkOriginal;
+    if (canLinkOriginal) el.originalLink.href = assetUrl(photo.src);
+
+    // Preload adjacent display derivatives only when they are actually shown;
+    // avoid eagerly downloading full-resolution originals.
+    if (state.data.site.lightboxOriginals === false && typeof Image === 'function' && state.visible.length > 1) {
+      for (const offset of [-1, 1]) {
+        const neighbor = state.visible[(state.lightboxIndex + offset + state.visible.length) % state.visible.length];
+        if (neighbor && neighbor.display) {
+          const preload = new Image();
+          preload.src = assetUrl(neighbor.display);
+        }
+      }
+    }
+  }
+
+  function openLightbox(index, trigger) {
+    if (!state.visible[index]) return;
+    state.lastFocus = trigger || document.activeElement;
+    state.lightboxIndex = index;
+    el.lightbox.hidden = false;
+    document.body.classList.add('is-locked');
+    el.lightboxClose.focus();
+    showLightboxPhoto();
+  }
+
+  function closeLightbox() {
+    if (el.lightbox.hidden) return;
+    el.lightbox.hidden = true;
+    document.body.classList.remove('is-locked');
+    el.lightboxImage.removeAttribute('src');
+    state.lightboxIndex = -1;
+    setInfoOpen(false);
+    if (state.lastFocus && document.contains(state.lastFocus)) {
+      state.lastFocus.focus();
+    }
+    state.lastFocus = null;
+  }
+
+  function step(delta) {
+    if (state.lightboxIndex < 0 || state.visible.length === 0) return;
+    state.lightboxIndex = (state.lightboxIndex + delta + state.visible.length) % state.visible.length;
+    showLightboxPhoto();
+  }
+
+  function trapFocus(event) {
+    const focusable = Array.from(el.lightbox.querySelectorAll(
+      'button:not([disabled]), a[href]:not([hidden]), [tabindex]:not([tabindex="-1"])'
+    )).filter((node) => node.offsetParent !== null || node === document.activeElement);
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (el.lightbox.hidden) return;
+    switch (event.key) {
+      case 'Escape':
+        event.preventDefault();
+        closeLightbox();
+        break;
+      case 'ArrowLeft':
+        event.preventDefault();
+        step(-1);
+        break;
+      case 'ArrowRight':
+        event.preventDefault();
+        step(1);
+        break;
+      case 'Home':
+        event.preventDefault();
+        state.lightboxIndex = 0;
+        showLightboxPhoto();
+        break;
+      case 'End':
+        event.preventDefault();
+        state.lightboxIndex = state.visible.length - 1;
+        showLightboxPhoto();
+        break;
+      case 'i':
+      case 'I':
+        event.preventDefault();
+        setInfoOpen(!state.infoOpen);
+        break;
+      case 'Tab':
+        trapFocus(event);
+        break;
+      default:
+        break;
+    }
+  });
+
+  let touchStart = null;
+  let suppressNextClick = false;
+  el.lightboxStage.addEventListener('touchstart', (event) => {
+    if (event.touches.length !== 1) return;
+    touchStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+  }, { passive: true });
+
+  el.lightboxStage.addEventListener('touchend', (event) => {
+    if (!touchStart || event.changedTouches.length !== 1) return;
+    const dx = event.changedTouches[0].clientX - touchStart.x;
+    const dy = event.changedTouches[0].clientY - touchStart.y;
+    touchStart = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      suppressNextClick = true;
+      step(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+
+  // Click the photo to toggle Info; click anywhere outside it to close.
+  el.lightbox.addEventListener('click', (event) => {
+    if (suppressNextClick) {
+      suppressNextClick = false;
+      return;
+    }
+    const target = event.target;
+    if (target === el.lightboxImage) {
+      setInfoOpen(!state.infoOpen);
+      return;
+    }
+    if (target === el.lightboxCaption) return;
+    if (target.closest && target.closest('button, a, .info-panel')) return;
+    closeLightbox();
+  });
+
+  el.lightboxImage.addEventListener('load', () => {
+    if (el.lightbox.hidden) return;
+    el.lightboxLoading.hidden = true;
+    el.lightboxImage.style.opacity = '1';
+  });
+  el.lightboxImage.addEventListener('error', () => {
+    if (el.lightbox.hidden) return;
+    el.lightboxLoading.hidden = true;
+    el.lightboxImage.style.opacity = '1';
+    el.lightboxCaption.textContent = 'Image could not be loaded.';
+  });
+
+  // Deterrent only: disable right-click save and image dragging in the viewer.
+  // Public originals remain directly fetchable by URL; see plan privacy caveat.
+  el.lightbox.addEventListener('contextmenu', (event) => event.preventDefault());
+  el.lightboxImage.addEventListener('dragstart', (event) => event.preventDefault());
+
+  /* Controls */
+  el.autoToggle.addEventListener('click', () => {
+    state.autoMode = !state.autoMode;
+    state.activeTag = null;
+    writeUrlState();
+    render();
+  });
+  el.sortSelect.addEventListener('change', () => {
+    state.sort = el.sortSelect.value === 'oldest' ? 'oldest' : 'newest';
+    writeUrlState();
+    render();
+  });
+  el.clearFilter.addEventListener('click', () => setTag(null));
+  el.retry.addEventListener('click', load);
+  el.lightboxClose.addEventListener('click', closeLightbox);
+  el.lightboxPrev.addEventListener('click', () => step(-1));
+  el.lightboxNext.addEventListener('click', () => step(1));
+  el.infoToggle.addEventListener('click', () => setInfoOpen(!state.infoOpen));
+
+  window.addEventListener('popstate', () => {
+    readUrlState();
+    render();
+  });
+
+  readUrlState();
+  load();
+})();
