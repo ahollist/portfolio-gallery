@@ -46,6 +46,7 @@ class FakeNode {
     this.type = '';
     this.className = '';
     this.offsetParent = {};
+    this.scrollHeight = 0;
     this.style = { props: {}, setProperty(k, v) { this.props[k] = v; } };
     this.classList = {
       _set: new Set(),
@@ -140,7 +141,7 @@ class FakeNode {
 
 const ids = [
   'site-title', 'site-meta', 'settings-toggle', 'settings-menu', 'settings-content',
-  'controls', 'tag-row', 'tags-toggle', 'sort-select',
+  'controls', 'controls-viewport', 'tag-row', 'tags-toggle', 'sort-select',
   'status', 'grid', 'empty', 'clear-filter', 'error', 'retry', 'footer-count',
   'lightbox', 'lightbox-close', 'lightbox-prev', 'lightbox-next',
   'lightbox-counter', 'lightbox-image', 'lightbox-caption', 'lightbox-loading',

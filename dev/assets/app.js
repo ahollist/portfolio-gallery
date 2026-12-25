@@ -19,6 +19,7 @@
     settingsMenu: $('settings-menu'),
     settingsContent: $('settings-content'),
     controls: $('controls'),
+    controlsViewport: $('controls-viewport'),
     tagRow: $('tag-row'),
     tagsToggle: $('tags-toggle'),
     sortSelect: $('sort-select'),
@@ -213,22 +214,36 @@
     el.siteMeta.textContent = `${total} photo${total === 1 ? '' : 's'}`;
   }
 
+  // Symmetric open/close glide using the measured content height so the tag row
+  // slides out from under the header separator and back in by the same motion.
+  function syncTagsViewport(open) {
+    const viewport = el.controlsViewport;
+    const height = `${viewport.scrollHeight}px`;
+    el.tagsToggle.setAttribute('aria-pressed', String(open));
+    el.controls.setAttribute('aria-hidden', String(!open));
+    if ('inert' in el.controls) el.controls.inert = !open;
+    if (open) {
+      document.documentElement.removeAttribute('data-tags');
+      viewport.style.maxHeight = height;
+      viewport.classList.add('is-open');
+    } else {
+      viewport.style.maxHeight = height;
+      void viewport.offsetWidth; // Anchor the transition start at the current height.
+      document.documentElement.setAttribute('data-tags', '0');
+      viewport.classList.remove('is-open');
+      viewport.style.maxHeight = '0px';
+    }
+  }
+
   function render() {
     if (!state.data) return;
     const pool = tagPool();
     if (state.activeTag && !pool.some((t) => t.name === state.activeTag)) {
       state.activeTag = null;
     }
-    el.tagsToggle.setAttribute('aria-pressed', String(state.tagsVisible));
-    el.controls.setAttribute('aria-hidden', String(!state.tagsVisible));
-    if ('inert' in el.controls) el.controls.inert = !state.tagsVisible;
-    if (state.tagsVisible) {
-      document.documentElement.removeAttribute('data-tags');
-    } else {
-      document.documentElement.setAttribute('data-tags', '0');
-    }
     el.sortSelect.value = state.sort;
     renderTags();
+    syncTagsViewport(state.tagsVisible);
     state.visible = visiblePhotos();
     renderGrid();
   }
@@ -625,6 +640,12 @@
   el.lightboxNext.addEventListener('click', () => step(1));
   el.infoToggle.addEventListener('click', () => setInfoOpen(!state.infoOpen));
   el.infoClose.addEventListener('click', () => setInfoOpen(false));
+
+  window.addEventListener('resize', () => {
+    if (state.tagsVisible && state.data) {
+      el.controlsViewport.style.maxHeight = `${el.controlsViewport.scrollHeight}px`;
+    }
+  });
 
   loadPreferences();
   load();

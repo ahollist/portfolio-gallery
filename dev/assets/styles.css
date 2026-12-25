@@ -248,18 +248,21 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 /* Controls */
 #main { padding-top: clamp(1.35rem, 3vw, 2rem); }
 
-/* Tag row glides out from under the header separator when toggled off/on. */
+/* Tag row glides out from under the header separator when toggled off/on.
+   max-height is set to the measured content height by app.js for symmetric motion. */
 .controls-viewport {
-  display: grid;
-  grid-template-rows: 1fr;
+  overflow: hidden;
+  max-height: 40rem;
   opacity: 1;
-  transform: translateY(0);
-  transition: grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1),
-              opacity 150ms ease, transform 220ms ease;
+  transform: none;
+  transition: max-height 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 180ms ease, transform 220ms ease;
 }
 
+.controls-viewport.is-open { opacity: 1; transform: none; }
+
 [data-tags="0"] .controls-viewport {
-  grid-template-rows: 0fr;
+  max-height: 0;
   opacity: 0;
   transform: translateY(-6px);
   pointer-events: none;
@@ -272,8 +275,6 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   justify-content: space-between;
   gap: 0.85rem 1.5rem;
   padding: 1.2rem 0 0;
-  min-height: 0;
-  overflow: hidden;
 }
 
 .tag-row {
