@@ -16,8 +16,8 @@ Requires PHP 8.4 with `exif`, `gd` (WebP), and `imagick`.
 ```bash
 php scripts/doctor.php                 # check PHP version, extensions, limits
 php scripts/smoke_test.php             # 47 backend checks (isolated temp fixtures)
-node scripts/frontend_test.js /tmp/oc-gallery-fixture.json   # 71 frontend checks
-node scripts/responsive_test.js                              # 25 mobile/layering checks
+node scripts/frontend_test.js /tmp/oc-gallery-fixture.json   # 72 frontend checks
+node scripts/responsive_test.js                              # 42 mobile/layering/density checks
 
 mkdir -p dev/photos dev/cache
 cp test_photos/*.jpg dev/photos/       # gitignored copies; never commit photos
@@ -75,7 +75,11 @@ Curated tags are merged from three sources into `tags` (authoritative); `autoTag
 
 ### View preferences
 
-Theme (cream, dark, slate blue, moss), Tags visibility, active tag filter, and sort order persist in `localStorage` under `portfolio-*` keys. Hiding the tag row keeps the active filter applied and remembers it for when Tags is shown again.
+Theme (cream, dark, slate blue, moss), Spacing detent (Tight / Compact / Balanced / Spacious), Tags visibility, active tag filter, and sort order persist in `localStorage` under `portfolio-*` keys. Hiding the tag row keeps the active filter applied and remembers it for when Tags is shown again.
+
+### Themes (single-file drop-in)
+
+All palette colors live in `dev/assets/themes.css` as `:root` defaults plus `[data-theme="..."]` variable blocks — `styles.css` contains no theme colors. To add a theme: append a `[data-theme="your-name"]` block defining `--bg`, `--surface`, `--ink`, `--muted`, `--hairline`, `--active`, `--lb-backdrop`, `--lb-panel`, `--dark-ink`, `--dark-muted`, `--dark-line`, then add a matching `<button class="swatch" data-theme="your-name">` in `dev/index.html`. Theme names are derived from the swatches, so no JS edits are needed.
 
 ## Configuration (`dev/config.php`)
 
