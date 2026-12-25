@@ -1,5 +1,0 @@
-# Optional hardening for LiteSpeed/Apache at the web root.
-# The shared host-local config is inert PHP data, denied here as defense in depth.
-<FilesMatch "^(site\.config\.php|site_config\.php|\.ftp-deploy-sync-state-root\.json)$">
-  Require all denied
-</FilesMatch>

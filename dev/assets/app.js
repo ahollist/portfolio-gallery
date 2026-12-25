@@ -280,7 +280,6 @@
         ...data,
         tags: Array.isArray(data.tags) ? data.tags : [],
         autoTags: Array.isArray(data.autoTags) ? data.autoTags : [],
-        themes: Array.isArray(data.themes) ? data.themes : [],
         site: data.site && typeof data.site === 'object' ? data.site : {},
       };
       const site = state.data.site;
@@ -289,9 +288,6 @@
       document.title = title + (site.titleSuffix || ' — Photography');
       const meta = document.querySelector('meta[name="description"]');
       if (meta && site.description) meta.setAttribute('content', site.description);
-      if (Array.isArray(state.data.themes) && state.data.themes.length) {
-        renderSwatches(state.data.themes);
-      }
       applySiteDefaults(site);
       render();
     } catch (err) {
@@ -634,15 +630,17 @@
     return swatches.map((s) => s.getAttribute('data-theme')).filter(Boolean);
   }
 
+  // cream.css defines the :root defaults, so only 'cream' clears data-theme.
+  // Other themes (including a configured site.defaultTheme) always set the attribute.
   function isDefaultTheme(name) {
-    if (name === defaultTheme) return true;
-    const first = validThemeNames()[0];
-    return name === 'cream' && (!first || first === 'cream');
+    return name === 'cream';
   }
 
   function applyTheme(theme, persist = true) {
     const valid = validThemeNames();
-    const name = valid.includes(theme) ? theme : (valid.includes(defaultTheme) ? defaultTheme : (valid[0] || 'cream'));
+    const requested = typeof theme === 'string' && /^[a-z0-9_-]+$/i.test(theme) ? theme.toLowerCase() : '';
+    const name = valid.includes(requested) ? requested
+      : (valid.length ? (valid.includes(defaultTheme) ? defaultTheme : valid[0]) : (requested || defaultTheme));
     if (isDefaultTheme(name)) {
       document.documentElement.removeAttribute('data-theme');
     } else {

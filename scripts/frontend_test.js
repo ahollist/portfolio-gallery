@@ -165,14 +165,7 @@ nodes.get('info-panel').parent = nodes.get('lightbox');
 nodes.get('info-close').parent = nodes.get('info-panel');
 nodes.get('lightbox-close').parent = nodes.get('lightbox');
 
-const makeSwatches = () => ['cream', 'dark', 'blue', 'moss'].map((name) => {
-  const node = new FakeNode('button');
-  node.className = 'swatch';
-  node.setAttribute('data-theme', name);
-  return node;
-});
-const swatches = makeSwatches();
-for (const s of swatches) s.parent = nodes.get('settings-menu');
+const swatches = [];
 const store = new Map();
 const localStorage = {
   getItem: (key) => store.get(key) ?? null,
@@ -511,6 +504,47 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   manyNodes.get('theme-switcher').children[17].click();
   check(manyDoc.documentElement.getAttribute('data-theme') === 'theme-17'
     && manyNodes.get('theme-switcher').children[17].getAttribute('aria-pressed') === 'true', 'last of many themes is selectable');
+
+  console.log('Site config defaults');
+  const configuredNodes = new Map(ids.map((id) => [id, new FakeNode('div', id)]));
+  configuredNodes.get('density-slider').value = '1';
+  const configuredDoc = {
+    title: '', activeElement: null, body: new FakeNode('body'),
+    documentElement: new FakeNode('html'),
+    getElementById: (id) => configuredNodes.get(id) || null,
+    querySelector: (selector) => (selector === 'meta[name="description"]' ? metaDescription : null),
+    querySelectorAll: () => [],
+    createElement: (tag) => new FakeNode(tag),
+    createDocumentFragment: () => new FakeNode('fragment'),
+    addEventListener() {}, contains: () => true,
+  };
+  const configuredData = {
+    ...manifest,
+    site: {
+      ...manifest.site, title: 'Configured Name', titleSuffix: ' | Photos',
+      description: 'Configured description', defaultTheme: 'dark',
+      defaultDensity: 'spacious', tagsVisible: false,
+    },
+  };
+  vm.runInNewContext(appSource, {
+    document: configuredDoc,
+    window: { location: { pathname: '/', search: '', hash: '' }, addEventListener() {} },
+    console, URL, Intl, Date, Number, String, Array, Boolean, Math,
+    Image: class FakeImage {}, localStorage, setTimeout, clearTimeout,
+    fetch: async (url) => ({
+      ok: true,
+      json: async () => (String(url).includes('themes.php') ? themeManifest : configuredData),
+    }),
+  });
+  await tick();
+  check(configuredNodes.get('site-title').textContent === 'Configured Name'
+    && configuredDoc.title === 'Configured Name | Photos'
+    && metaDescription.getAttribute('content') === 'Configured description', 'config title, suffix, and description applied');
+  check(configuredDoc.documentElement.getAttribute('data-theme') === 'dark'
+    && configuredNodes.get('theme-switcher').children.find((s) => s.getAttribute('data-theme') === 'dark').getAttribute('aria-pressed') === 'true',
+    'non-cream defaultTheme sets data-theme rather than clearing it');
+  check(configuredDoc.documentElement.getAttribute('data-density') === 'spacious'
+    && configuredNodes.get('controls').getAttribute('aria-hidden') === 'true', 'config density and tags visibility applied');
 
   console.log('Initial load from localStorage');
   store.set('portfolio-tag', 'warm');

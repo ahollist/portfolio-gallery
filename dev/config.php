@@ -7,7 +7,8 @@ declare(strict_types=1);
  * dev/ (local php -S) and public_html/portfolio/ (deployed web root subpath).
  *
  * Shared host personalization comes from ../site.config.php (gitignored),
- * layered over ../site.config.defaults.php. See site.config.example.php.
+ * layered over the deployed ../site.config.defaults.php (root/site.config.defaults.php
+ * in this repo). See site.config.example.php.
  */
 $webRoot = dirname(__DIR__);
 require_once is_file($webRoot . '/site_config.php')

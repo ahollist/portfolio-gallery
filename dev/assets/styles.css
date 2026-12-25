@@ -131,10 +131,11 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 .settings-toggle[aria-expanded="true"] .icon-dots { display: none; }
 .settings-toggle[aria-expanded="true"] .icon-close { display: block; }
 
-/* Padded clipping boundary inside the menu: contents are masked with breathing room. */
+/* Padded clipping boundary inside the menu: contents are masked with breathing room
+   so selected swatch rings and focus outlines are never clipped. */
 .settings-viewport {
   overflow: hidden;
-  padding: var(--s-1) var(--s-4) var(--s-1) 0;
+  padding: var(--s-3) var(--s-4) var(--s-3) 0;
   max-height: 0;
   margin-top: 0;
   transition: max-height var(--dur-glide) var(--ease-glide),
@@ -142,8 +143,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 }
 
 .settings-menu.is-open .settings-viewport {
-  max-height: min(60vh, 32rem);
-  overflow-y: auto;
+  max-height: min(68vh, 34rem);
   margin-top: var(--s-2);
 }
 
@@ -224,10 +224,12 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--s-2);
+  gap: var(--s-3) var(--s-2);
   max-height: 9rem;
   overflow-y: auto;
-  padding: 2px;
+  /* Negative margin keeps alignment while padding gives rings/focus room. */
+  padding: var(--s-2);
+  margin: calc(-1 * var(--s-2));
 }
 
 .swatch {

@@ -71,7 +71,8 @@ check(/width:\s*min\(300px,\s*calc\(100vw -/.test(menuRule) && !/width:/.test(me
 check(/background:\s*var\(--panel-bg\)/.test(menuOpenRule) && /box-shadow:\s*var\(--panel-shadow\)/.test(menuOpenRule), 'open settings menu is opaque with shadow so header text cannot show through');
 check(/box-shadow:\s*none/.test(menuRule) && /pointer-events:\s*none/.test(menuRule), 'closed settings button has no panel shadow or hit area');
 check(/pointer-events:\s*auto/.test(menuOpenRule), 'open settings menu accepts interaction');
-check(/overflow:\s*hidden/.test(viewportRule) && /padding:\s*var\(--s-1\) var\(--s-4\) var\(--s-1\) 0/.test(viewportRule), 'settings viewport clips contents inside a padded inner boundary');
+check(/overflow:\s*hidden/.test(viewportRule) && /padding:\s*var\(--s-3\) var\(--s-4\) var\(--s-3\) 0/.test(viewportRule), 'settings viewport clips contents inside a padded inner boundary');
+check(/padding:\s*var\(--s-2\)/.test(ruleBlock('.theme-switcher')) && /margin:\s*calc\(-1 \* var\(--s-2\)\)/.test(ruleBlock('.theme-switcher')), 'theme switcher pads ring/focus outlines while preserving alignment');
 check(/--dur-glide: 220ms/.test(css) && /--dur-fade: 180ms/.test(css) && /const GLIDE_MS = 220;/.test(appSource), 'shared glide/fade timing tokens match JS hide timer');
 check(/var\(--dur-glide\)/.test(menuRule) && /var\(--dur-glide\)/.test(viewportRule)
   && /var\(--dur-glide\)/.test(ruleBlock('.controls-viewport'))
