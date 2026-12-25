@@ -12,7 +12,7 @@ declare(strict_types=1);
  * @param array{width:int,height:int}|null $orientedDims Overrides image dimensions.
  * @return list<string>
  */
-function classifyPhoto(
+function galleryClassifyPhoto(
     array $exif,
     ?Imagick $image,
     string $relPath,

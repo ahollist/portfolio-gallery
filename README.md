@@ -16,7 +16,7 @@ Requires PHP 8.4 with `exif`, `gd` (WebP), and `imagick`.
 ```bash
 php scripts/doctor.php                 # check PHP version, extensions, limits
 php scripts/smoke_test.php             # 47 backend checks (isolated temp fixtures)
-node scripts/frontend_test.js /tmp/oc-gallery-fixture.json   # frontend checks
+node scripts/frontend_test.js /tmp/oc-gallery-fixture.json   # 70 frontend checks
 
 mkdir -p dev/photos dev/cache
 cp test_photos/*.jpg dev/photos/       # gitignored copies; never commit photos
@@ -51,7 +51,7 @@ Upload JPEG/PNG/WebP/AVIF/GIF files to `www/portfolio/photos/` (or subfolders) v
 
 ### Tagging
 
-Tags are merged from three sources into `tags` (curated, authoritative); `autoTags` are kept separate and hidden behind the **Auto tags** toggle:
+Curated tags are merged from three sources into `tags` (authoritative); `autoTags` stay separate. The front end displays one deduplicated tag row combining both, controlled by the **Tags** visibility toggle in the top-right settings menu:
 
 1. **Folder names** — `photos/landscapes/alpine-dawn.jpg` → `landscapes`.
 2. **IPTC Keywords / Caption** (from Lightroom, Capture One, `exiftool`, etc.) via APP13. XMP-only keywords and Windows `XPKeywords` are out of scope.
@@ -72,6 +72,10 @@ Tags are merged from three sources into `tags` (curated, authoritative); `autoTa
 
 `hideAuto` suppresses specific auto tags (globally via `defaults` or per photo); `exclude: true` skips a file entirely. A malformed `tags.json` falls back to empty overrides rather than breaking the gallery.
 
+### View preferences
+
+Theme (cream, dark, slate blue, moss), Tags visibility, active tag filter, and sort order persist in `localStorage` under `portfolio-*` keys. Hiding the tag row keeps the active filter applied and remembers it for when Tags is shown again.
+
 ## Configuration (`dev/config.php`)
 
 - `site.title` — header title.
@@ -88,6 +92,6 @@ Tags are merged from three sources into `tags` (curated, authoritative); `autoTa
 ## Troubleshooting
 
 - **New photo missing:** check the extension allowlist in `config.php`, confirm it is not a symlink or hidden file, and check `error_log` for `gallery.php: skipping ...` (corrupt images are skipped).
-- **Stale gallery:** check `cache/` writability, then try `/api/gallery.php?refresh=1`.
+- **Stale gallery:** check `cache/` writability, then try `/portfolio/api/gallery.php?refresh=1`.
 - **PHP errors:** `error_log()` records skipped images, malformed `tags.json`, and rescan failures; the API returns `{"error": "..."}` with HTTP 500 on hard failures.
 - **EXIF quirks:** PHP exposes EXIF 2.32 `OffsetTimeOriginal` and `LensModel` as `UndefinedTag:0x9011` / `0xA434`; the backend reads both named and raw forms.

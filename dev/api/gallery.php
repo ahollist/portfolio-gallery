@@ -369,7 +369,7 @@ function galleryIndexPhoto(
         ?? $iptc['headline'];
 
     $curatedTags = galleryNormalizeTagList($curated);
-    $autoTags = classifyPhoto($exif, $imagick, $rel, $cfg, $dims);
+    $autoTags = galleryClassifyPhoto($exif, $imagick, $rel, $cfg, $dims);
     if ($hideAuto !== []) {
         $hidden = array_flip($hideAuto);
         $autoTags = array_values(array_filter($autoTags, static fn (string $tag): bool => !isset($hidden[$tag])));

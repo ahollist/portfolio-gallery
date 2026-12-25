@@ -55,28 +55,38 @@
     lastFocus: null,
   };
 
-  function loadPreferences() {
+  function getPref(key, fallback = null) {
     try {
-      state.tagsVisible = localStorage.getItem('portfolio-tags-visible') !== '0';
-      state.activeTag = localStorage.getItem('portfolio-tag') || null;
-      state.sort = localStorage.getItem('portfolio-sort') === 'oldest' ? 'oldest' : 'newest';
+      return localStorage.getItem(key) ?? fallback;
     } catch (_) {
-      state.tagsVisible = true;
-      state.activeTag = null;
-      state.sort = 'newest';
+      return fallback;
     }
+  }
+  function setPref(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch (_) { /* storage unavailable */ }
+  }
+  function removePref(key) {
+    try {
+      localStorage.removeItem(key);
+    } catch (_) { /* storage unavailable */ }
+  }
+
+  function loadPreferences() {
+    state.tagsVisible = getPref('portfolio-tags-visible', '1') !== '0';
+    state.activeTag = getPref('portfolio-tag') || null;
+    state.sort = getPref('portfolio-sort', 'newest') === 'oldest' ? 'oldest' : 'newest';
   }
 
   function savePreferences() {
-    try {
-      localStorage.setItem('portfolio-tags-visible', state.tagsVisible ? '1' : '0');
-      if (state.activeTag) {
-        localStorage.setItem('portfolio-tag', state.activeTag);
-      } else {
-        localStorage.removeItem('portfolio-tag');
-      }
-      localStorage.setItem('portfolio-sort', state.sort);
-    } catch (_) { /* storage unavailable */ }
+    setPref('portfolio-tags-visible', state.tagsVisible ? '1' : '0');
+    if (state.activeTag) {
+      setPref('portfolio-tag', state.activeTag);
+    } else {
+      removePref('portfolio-tag');
+    }
+    setPref('portfolio-sort', state.sort);
   }
 
   // Curated and auto tags merged into one deduplicated, photo-counted row.
@@ -587,9 +597,7 @@
     for (const swatch of swatches) {
       swatch.setAttribute('aria-pressed', String(swatch.getAttribute('data-theme') === name));
     }
-    try {
-      localStorage.setItem('portfolio-theme', name);
-    } catch (_) { /* storage unavailable */ }
+    setPref('portfolio-theme', name);
   }
   for (const swatch of swatches) {
     swatch.addEventListener('click', () => applyTheme(swatch.getAttribute('data-theme')));

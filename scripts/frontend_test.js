@@ -420,7 +420,7 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   const apiUrls = [];
   vm.runInNewContext(appSource, {
     document: freshDoc,
-    window: { location: { pathname: '/portfolio', search: '', hash: '' }, history: { pushState() {} }, addEventListener() {} },
+    window: { location: { pathname: '/portfolio', search: '', hash: '' }, addEventListener() {} },
     console, URL, Intl, Date, Number, String, Array, Boolean, Math,
     Image: class FakeImage {}, localStorage, setTimeout, clearTimeout,
     fetch: async (url) => {
