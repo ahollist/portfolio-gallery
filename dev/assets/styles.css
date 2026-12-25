@@ -144,6 +144,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   box-shadow: none;
   border: 0;
   border-radius: 2px;
+  overflow: hidden; /* clip contents to the menu boundary while width animates */
   transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1),
               padding 220ms ease, background 180ms ease, box-shadow 180ms ease;
 }
@@ -156,6 +157,8 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 }
 
 .settings-toggle { align-self: flex-end; }
+.settings-toggle:focus-visible,
+.info-close:focus-visible { outline-offset: -2px; }
 
 .settings-toggle .icon-close { display: none; }
 .settings-toggle[aria-expanded="true"] .icon-dots { display: none; }
@@ -165,13 +168,14 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
+  min-width: 0;
   padding: 0.35rem 1.15rem 0.25rem 0;
   max-height: 0;
   margin-top: 0;
   opacity: 0;
   overflow: hidden;
   transition: max-height 220ms cubic-bezier(0.22, 1, 0.36, 1),
-              margin-top 220ms ease, opacity 160ms ease;
+              margin-top 220ms ease, opacity 140ms ease 90ms;
 }
 
 .settings-menu.is-open .settings-content {
@@ -612,7 +616,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   z-index: 3;
   width: min(250px, calc(100vw - 2 * var(--space)));
   padding: 0.35rem 1.15rem 1.25rem;
-  overflow-y: auto;
+  overflow: hidden auto;
   transform: translateX(100%);
   opacity: 0;
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;

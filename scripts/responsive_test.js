@@ -52,6 +52,9 @@ const menuOpenRule = ruleBlock('.settings-menu.is-open');
 check(/width:\s*min\(250px,\s*calc\(100vw -/.test(menuOpenRule), 'open settings menu cannot exceed small viewport');
 check(/background:\s*var\(--panel-bg\)/.test(menuOpenRule) && /box-shadow:\s*var\(--panel-shadow\)/.test(menuOpenRule), 'open settings menu is opaque with shadow so header text cannot show through');
 check(/box-shadow:\s*none/.test(menuRule), 'closed settings button has no panel shadow');
+check(/overflow:\s*hidden/.test(menuRule), 'settings menu clips contents to its boundary during expansion');
+check(/min-width:\s*0/.test(ruleBlock('.settings-content')) && /opacity 140ms ease 90ms/.test(ruleBlock('.settings-content')), 'settings content waits for expansion before fading in');
+check(/overflow:\s*hidden auto/.test(ruleBlock('.info-panel')), 'Info panel clips horizontal overflow');
 
 console.log('Small-screen & mobile scrolling');
 check(/height:\s*100dvh/.test(lightboxRule) && /overscroll-behavior:\s*contain/.test(lightboxRule), 'lightbox uses dynamic viewport height and contains overscroll');
