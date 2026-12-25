@@ -1,7 +1,7 @@
 /**
  * Frontend behavior tests (no third-party libraries).
  * Loads dev/assets/app.js against a minimal DOM stub and the real local API
- * manifest, exercising F3–F5: filtering, sorting, URL state, lightbox,
+ * manifest, exercising F3–F5: filtering, sorting, local preferences, lightbox,
  * keyboard controls, Info panel, and the linkOriginals privacy flag.
  *
  * Run: node scripts/frontend_test.js
@@ -86,6 +86,7 @@ class FakeNode {
     const parts = selector.split(',').map((s) => s.trim().toLowerCase());
     for (let node = this; node; node = node.parent) {
       for (const part of parts) {
+        if (part.startsWith('#') && node.id === part.slice(1)) return node;
         if (part.startsWith('.') && node.className.split(/\s+/).includes(part.slice(1))) return node;
         if (node.tagName.toLowerCase() === part) return node;
       }
@@ -137,7 +138,8 @@ class FakeNode {
 }
 
 const ids = [
-  'site-title', 'site-meta', 'tag-row', 'auto-toggle', 'sort-select',
+  'site-title', 'site-meta', 'settings-toggle', 'settings-menu', 'settings-content',
+  'controls', 'tag-row', 'tags-toggle', 'sort-select',
   'status', 'grid', 'empty', 'clear-filter', 'error', 'retry', 'footer-count',
   'lightbox', 'lightbox-close', 'lightbox-prev', 'lightbox-next',
   'lightbox-counter', 'lightbox-image', 'lightbox-caption', 'lightbox-loading',
@@ -146,16 +148,38 @@ const ids = [
 const nodes = new Map(ids.map((id) => [id, new FakeNode('div', id)]));
 const backdrop = new FakeNode('div');
 nodes.get('lightbox').append(backdrop);
+nodes.get('settings-content').hidden = true;
+nodes.get('settings-toggle').setAttribute('aria-expanded', 'false');
+nodes.get('tags-toggle').parent = nodes.get('settings-menu');
+nodes.get('tags-toggle').setAttribute('aria-pressed', 'true');
+nodes.get('sort-select').parent = nodes.get('settings-menu');
 nodes.get('info-panel').className = 'info-panel';
 nodes.get('info-list').parent = nodes.get('info-panel');
 nodes.get('info-panel').parent = nodes.get('lightbox');
 nodes.get('lightbox-close').parent = nodes.get('lightbox');
 
+const makeSwatches = () => ['cream', 'dark', 'blue', 'moss'].map((name) => {
+  const node = new FakeNode('button');
+  node.className = 'swatch';
+  node.setAttribute('data-theme', name);
+  return node;
+});
+const swatches = makeSwatches();
+for (const s of swatches) s.parent = nodes.get('settings-menu');
+const store = new Map();
+const localStorage = {
+  getItem: (key) => store.get(key) ?? null,
+  setItem: (key, value) => store.set(key, String(value)),
+  removeItem: (key) => store.delete(key),
+};
+
 const document = {
   title: '',
   activeElement: null,
   body: new FakeNode('body'),
+  documentElement: new FakeNode('html'),
   getElementById: (id) => nodes.get(id) || null,
+  querySelectorAll: (selector) => (selector === '.swatch' ? swatches : []),
   createElement: (tag) => new FakeNode(tag),
   createDocumentFragment: () => new FakeNode('fragment'),
   addEventListener(type, fn) {
@@ -164,6 +188,10 @@ const document = {
   },
   listeners: new Map(),
   contains: (node) => Boolean(node),
+  dispatchEvent(event) {
+    const ev = typeof event === 'string' ? { type: event } : event;
+    for (const fn of this.listeners.get(ev.type) || []) fn(ev);
+  },
   dispatchKey(key, opts = {}) {
     const ev = { type: 'keydown', key, preventDefault() {}, ...opts };
     for (const fn of this.listeners.get('keydown') || []) fn(ev);
@@ -173,15 +201,10 @@ const document = {
 let apiData = manifest;
 const window = {
   location: { pathname: '/', search: '', hash: '' },
-  history: { pushState(_state, _title, url) { window.location.search = url.includes('?') ? url.slice(url.indexOf('?'), url.indexOf('#') === -1 ? undefined : url.indexOf('#')) : ''; } },
   listeners: new Map(),
   addEventListener(type, fn) {
     if (!this.listeners.has(type)) this.listeners.set(type, []);
     this.listeners.get(type).push(fn);
-  },
-  dispatchPopstate(search) {
-    window.location.search = search;
-    for (const fn of this.listeners.get('popstate') || []) fn();
   },
 };
 
@@ -189,7 +212,6 @@ const context = {
   document,
   window,
   console,
-  URLSearchParams,
   Intl,
   Date,
   Number,
@@ -199,6 +221,7 @@ const context = {
   Math,
   Image: class FakeImage { set src(_value) {} },
   URL,
+  localStorage,
   setTimeout,
   clearTimeout,
   fetch: async () => ({ ok: true, json: async () => apiData }),
@@ -213,11 +236,11 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   const chips = () => $('tag-row').children;
   const tileImages = () => $('grid').children.map((tile) => tile.children[0]);
 
-  console.log('F3 — data, filtering, sorting & URL state');
+  console.log('F3 — data, filtering, sorting & preferences');
   check($('site-title').textContent === manifest.site.title, 'site title applied from API');
   check($('grid').children.length === 3, 'all 3 photos rendered');
   check($('status').hidden && $('empty').hidden && !$('grid').hidden, 'loading/empty states hidden on success');
-  check(chips().length === 1 && chips()[0].textContent === 'All', 'no curated tags: only "All" chip');
+  check(chips().length === 5 && chips()[0].textContent === 'All', 'merged tag row shows All + auto tags by default');
   check(tileImages()[0].alt === 'PC230796 Topaz Sharpen Strong Denoise', 'alt text derived from filename');
   check(tileImages()[0].loading === 'lazy' && tileImages()[0].decoding === 'async', 'grid images lazy-loaded');
   check(tileImages()[0].style.props['--ratio'] === '5184 / 2920', 'aspect-ratio placeholder set from dimensions');
@@ -234,20 +257,34 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   $('retry').click();
   await tick();
 
-  $('auto-toggle').click();
-  check($('auto-toggle').getAttribute('aria-pressed') === 'true', 'auto tags toggle on');
-  check(chips().length === 5, 'auto tag chips rendered from autoTags counts');
-  check(window.location.search === '?auto=1', 'URL reflects auto mode');
+  apiData = {
+    ...manifest,
+    photos: manifest.photos.map((p, i) => (i === 0 ? { ...p, tags: ['favorites'] } : p)),
+  };
+  $('retry').click();
+  await tick();
+  check(chips().length === 6 && chips().some((c) => c.textContent.includes('favorites')), 'curated and auto tags merged into one row');
+  apiData = manifest;
+  $('retry').click();
+  await tick();
 
   chips().find((c) => c.textContent.includes('golden-hour')).click();
-  check($('grid').children.length === 1, 'auto tag filter narrows grid');
+  check($('grid').children.length === 1, 'tag filter narrows grid');
   check(chips().find((c) => c.textContent.includes('golden-hour')).getAttribute('aria-pressed') === 'true', 'active chip pressed');
-  check(window.location.search === '?auto=1&tag=golden-hour', 'URL reflects tag filter');
+  check(localStorage.getItem('portfolio-tag') === 'golden-hour', 'active tag persisted to localStorage');
   check($('footer-count').textContent === '1 of 3 photos', 'footer shows filtered count');
+
+  $('tags-toggle').click();
+  check($('controls').hidden && $('tags-toggle').getAttribute('aria-pressed') === 'false', 'Tags toggle hides tag row');
+  check($('grid').children.length === 1 && localStorage.getItem('portfolio-tags-visible') === '0'
+    && localStorage.getItem('portfolio-tag') === 'golden-hour', 'active filter stays applied and remembered while tags hidden');
+  check(window.location.search === '', 'URL stays clean');
+  $('tags-toggle').click();
+  check(!$('controls').hidden && chips().find((c) => c.textContent.includes('golden-hour')).getAttribute('aria-pressed') === 'true', 're-showing tags restores selected chip');
 
   $('sort-select').value = 'oldest';
   $('sort-select').dispatchEvent({ type: 'change' });
-  check(window.location.search === '?auto=1&tag=golden-hour&sort=oldest', 'URL reflects sort order');
+  check(localStorage.getItem('portfolio-sort') === 'oldest', 'sort order persisted to localStorage');
 
   console.log('F4 — lightbox, keyboard, Info panel & privacy');
   const tile = $('grid').children[0];
@@ -305,17 +342,21 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   check($('lightbox').hidden && !document.body.classList.contains('is-locked'), 'Escape closes lightbox and unlocks scroll');
   check(document.activeElement === tile, 'focus restored to triggering tile');
 
-  console.log('F5 — URL popstate, zero-results & linkOriginals');
-  $('auto-toggle').click();
-  check(window.location.search === '?sort=oldest', 'auto toggle off resets tag and auto params');
+  console.log('F5 — preference persistence & linkOriginals');
+  chips().find((c) => c.textContent.includes('golden-hour')).click();
+  check(localStorage.getItem('portfolio-tag') === null, 'clearing tag filter removes stored tag');
   check($('grid').children.length === 3, 'all photos visible again');
   const oldest = manifest.photos.find((p) => p.src.endsWith('PC200465.jpg'));
   check($('grid').children[0].children[0].src === oldest.thumb, 'oldest sort puts 15:18:17 shot first');
 
-  window.dispatchPopstate('?tag=nope');
-  check($('grid').children.length === 3, 'unknown tag from popstate falls back to all photos');
-  window.dispatchPopstate('?auto=1&tag=warm');
-  check($('grid').children.length === 2, 'popstate restores auto + tag filter');
+  chips().find((c) => c.textContent.includes('warm')).click();
+  check($('grid').children.length === 2, 'warm tag narrows grid');
+  $('retry').click();
+  await tick();
+  check($('grid').children.length === 2 && $('sort-select').value === 'oldest'
+    && chips().find((c) => c.textContent.includes('warm')).getAttribute('aria-pressed') === 'true',
+    'reload restores persisted tag and sort preferences');
+  chips().find((c) => c.textContent.includes('warm')).click();
 
   apiData = { ...manifest, site: { ...manifest.site, linkOriginals: true } };
   $('retry').click();
@@ -333,14 +374,44 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   check(manifest.photos.some((p) => p.display === shown) && !manifest.photos.some((p) => p.src === shown), 'lightboxOriginals: false serves EXIF-stripped display derivative');
   document.dispatchKey('Escape');
 
+  console.log('Settings menu & theme switcher');
+  check($('settings-content').hidden && $('settings-toggle').getAttribute('aria-expanded') === 'false', 'settings menu starts closed');
+  $('settings-toggle').click();
+  check(!$('settings-content').hidden && $('settings-menu').classList.contains('is-open')
+    && $('settings-toggle').getAttribute('aria-expanded') === 'true', 'settings icon glides menu open with X inside it');
+  document.dispatchEvent({ type: 'click', target: $('tags-toggle') });
+  check($('settings-menu').classList.contains('is-open'), 'clicking controls inside menu keeps it open');
+  document.dispatchEvent({ type: 'click', target: $('tag-row') });
+  check(!$('settings-menu').classList.contains('is-open'), 'clicking outside closes menu');
+  await new Promise((resolve) => setTimeout(resolve, 260));
+  $('settings-toggle').click();
+  const swatchFor = (theme) => swatches.find((s) => s.getAttribute('data-theme') === theme);
+  check(swatchFor('cream').getAttribute('aria-pressed') === 'true', 'default cream theme pressed');
+  swatchFor('dark').click();
+  check(document.documentElement.getAttribute('data-theme') === 'dark' && swatchFor('dark').getAttribute('aria-pressed') === 'true', 'dark theme applied and pressed');
+  check(localStorage.getItem('portfolio-theme') === 'dark', 'theme persisted to localStorage');
+  swatchFor('blue').click();
+  check(document.documentElement.getAttribute('data-theme') === 'blue' && swatchFor('cream').getAttribute('aria-pressed') === 'false', 'blue theme applied and others unpressed');
+  swatchFor('moss').click();
+  check(document.documentElement.getAttribute('data-theme') === 'moss' && localStorage.getItem('portfolio-theme') === 'moss', 'moss theme applied and persisted');
+  swatchFor('cream').click();
+  check(document.documentElement.getAttribute('data-theme') === null, 'cream clears data-theme attribute');
+  document.dispatchKey('Escape');
+  check(!$('settings-menu').classList.contains('is-open') && $('settings-content').getAttribute('aria-hidden') === 'true', 'Escape glides settings menu closed');
+  await new Promise((resolve) => setTimeout(resolve, 260));
+  check($('settings-content').hidden, 'settings content hidden after glide-out');
+
   console.log('Subpath install (example.com/portfolio)');
+  store.clear();
   const freshNodes = new Map(ids.map((id) => [id, new FakeNode('div', id)]));
   const freshDoc = {
     title: '',
     activeElement: null,
     body: new FakeNode('body'),
     currentScript: { src: 'https://example.com/portfolio/assets/app.js' },
+    documentElement: new FakeNode('html'),
     getElementById: (id) => freshNodes.get(id) || null,
+    querySelectorAll: (selector) => (selector === '.swatch' ? makeSwatches() : []),
     createElement: (tag) => new FakeNode(tag),
     createDocumentFragment: () => new FakeNode('fragment'),
     addEventListener() {},
@@ -350,8 +421,8 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   vm.runInNewContext(appSource, {
     document: freshDoc,
     window: { location: { pathname: '/portfolio', search: '', hash: '' }, history: { pushState() {} }, addEventListener() {} },
-    console, URLSearchParams, URL, Intl, Date, Number, String, Array, Boolean, Math,
-    Image: class FakeImage {}, setTimeout, clearTimeout,
+    console, URL, Intl, Date, Number, String, Array, Boolean, Math,
+    Image: class FakeImage {}, localStorage, setTimeout, clearTimeout,
     fetch: async (url) => {
       apiUrls.push(url);
       return { ok: true, json: async () => manifest };
@@ -363,6 +434,33 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   check(freshNodes.get('grid').children[0].children[0].src === new URL(manifest.photos[0].thumb, base).href, 'thumbnail URL anchored to app directory');
   freshNodes.get('grid').children[0].click();
   check(freshNodes.get('lightbox-image').src === new URL(manifest.photos[0].src, base).href, 'full-size original URL anchored to app directory');
+
+  console.log('Initial load from localStorage');
+  store.set('portfolio-tag', 'warm');
+  store.set('portfolio-tags-visible', '0');
+  store.set('portfolio-sort', 'oldest');
+  const savedNodes = new Map(ids.map((id) => [id, new FakeNode('div', id)]));
+  const savedDoc = {
+    title: '', activeElement: null, body: new FakeNode('body'),
+    documentElement: new FakeNode('html'),
+    getElementById: (id) => savedNodes.get(id) || null,
+    querySelectorAll: (selector) => (selector === '.swatch' ? makeSwatches() : []),
+    createElement: (tag) => new FakeNode(tag),
+    createDocumentFragment: () => new FakeNode('fragment'),
+    addEventListener() {}, contains: () => true,
+  };
+  savedDoc.documentElement.setAttribute('data-tags', '0');
+  vm.runInNewContext(appSource, {
+    document: savedDoc,
+    window: { location: { pathname: '/', search: '', hash: '' }, addEventListener() {} },
+    console, URL, Intl, Date, Number, String, Array, Boolean, Math,
+    Image: class FakeImage {}, localStorage, setTimeout, clearTimeout,
+    fetch: async () => ({ ok: true, json: async () => manifest }),
+  });
+  await tick();
+  check(savedNodes.get('controls').hidden && savedDoc.documentElement.getAttribute('data-tags') === '0', 'initial hidden tags state loaded from localStorage');
+  check(savedNodes.get('grid').children.length === 2, 'initial active tag filter loaded from localStorage');
+  check(savedNodes.get('sort-select').value === 'oldest', 'initial sort order loaded from localStorage');
 
   console.log(`\nResults: ${passed} passed, ${failed} failed`);
   process.exit(failed === 0 ? 0 : 1);

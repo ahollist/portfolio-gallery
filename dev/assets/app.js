@@ -15,8 +15,12 @@
   const el = {
     siteTitle: $('site-title'),
     siteMeta: $('site-meta'),
+    settingsToggle: $('settings-toggle'),
+    settingsMenu: $('settings-menu'),
+    settingsContent: $('settings-content'),
+    controls: $('controls'),
     tagRow: $('tag-row'),
-    autoToggle: $('auto-toggle'),
+    tagsToggle: $('tags-toggle'),
     sortSelect: $('sort-select'),
     status: $('status'),
     grid: $('grid'),
@@ -42,7 +46,7 @@
 
   const state = {
     data: null,
-    autoMode: false,
+    tagsVisible: true,
     activeTag: null,
     sort: 'newest',
     visible: [],
@@ -51,26 +55,46 @@
     lastFocus: null,
   };
 
-  function readUrlState() {
-    const params = new URLSearchParams(window.location.search);
-    state.autoMode = params.get('auto') === '1';
-    state.activeTag = params.get('tag') || null;
-    state.sort = params.get('sort') === 'oldest' ? 'oldest' : 'newest';
+  function loadPreferences() {
+    try {
+      state.tagsVisible = localStorage.getItem('portfolio-tags-visible') !== '0';
+      state.activeTag = localStorage.getItem('portfolio-tag') || null;
+      state.sort = localStorage.getItem('portfolio-sort') === 'oldest' ? 'oldest' : 'newest';
+    } catch (_) {
+      state.tagsVisible = true;
+      state.activeTag = null;
+      state.sort = 'newest';
+    }
   }
 
-  function writeUrlState() {
-    const params = new URLSearchParams();
-    if (state.autoMode) params.set('auto', '1');
-    if (state.activeTag) params.set('tag', state.activeTag);
-    if (state.sort === 'oldest') params.set('sort', 'oldest');
-    const query = params.toString();
-    const url = window.location.pathname + (query ? '?' + query : '') + window.location.hash;
-    window.history.pushState(null, '', url);
+  function savePreferences() {
+    try {
+      localStorage.setItem('portfolio-tags-visible', state.tagsVisible ? '1' : '0');
+      if (state.activeTag) {
+        localStorage.setItem('portfolio-tag', state.activeTag);
+      } else {
+        localStorage.removeItem('portfolio-tag');
+      }
+      localStorage.setItem('portfolio-sort', state.sort);
+    } catch (_) { /* storage unavailable */ }
   }
 
+  // Curated and auto tags merged into one deduplicated, photo-counted row.
   function tagPool() {
     if (!state.data) return [];
-    return state.autoMode ? state.data.autoTags : state.data.tags;
+    const counts = new Map();
+    for (const photo of state.data.photos) {
+      const unique = new Set([
+        ...(Array.isArray(photo.tags) ? photo.tags : []),
+        ...(Array.isArray(photo.autoTags) ? photo.autoTags : []),
+      ]);
+      for (const tag of unique) {
+        counts.set(tag, (counts.get(tag) || 0) + 1);
+      }
+    }
+    const pool = Array.from(counts, ([name, count]) => ({ name, count }));
+    pool.sort((a, b) => (b.count - a.count) || a.name.localeCompare(b.name));
+    return pool;
   }
 
   function photoTimestamp(photo) {
@@ -84,8 +108,9 @@
   function visiblePhotos() {
     const list = state.data.photos.filter((photo) => {
       if (!state.activeTag) return true;
-      const tags = state.autoMode ? photo.autoTags : photo.tags;
-      return Array.isArray(tags) && tags.includes(state.activeTag);
+      const curated = Array.isArray(photo.tags) ? photo.tags : [];
+      const auto = Array.isArray(photo.autoTags) ? photo.autoTags : [];
+      return curated.includes(state.activeTag) || auto.includes(state.activeTag);
     });
     list.sort((a, b) => {
       const diff = photoTimestamp(a) - photoTimestamp(b);
@@ -183,7 +208,13 @@
     if (state.activeTag && !pool.some((t) => t.name === state.activeTag)) {
       state.activeTag = null;
     }
-    el.autoToggle.setAttribute('aria-pressed', String(state.autoMode));
+    el.tagsToggle.setAttribute('aria-pressed', String(state.tagsVisible));
+    el.controls.hidden = !state.tagsVisible;
+    if (state.tagsVisible) {
+      document.documentElement.removeAttribute('data-tags');
+    } else {
+      document.documentElement.setAttribute('data-tags', '0');
+    }
     el.sortSelect.value = state.sort;
     renderTags();
     state.visible = visiblePhotos();
@@ -192,7 +223,7 @@
 
   function setTag(tag) {
     state.activeTag = tag;
-    writeUrlState();
+    savePreferences();
     render();
   }
 
@@ -505,16 +536,75 @@
   el.lightbox.addEventListener('contextmenu', (event) => event.preventDefault());
   el.lightboxImage.addEventListener('dragstart', (event) => event.preventDefault());
 
+  /* Settings menu & theme swatches */
+  let settingsHideTimer = null;
+  function setSettingsOpen(open) {
+    el.settingsToggle.setAttribute('aria-expanded', String(open));
+    el.settingsContent.setAttribute('aria-hidden', String(!open));
+    if ('inert' in el.settingsContent) el.settingsContent.inert = !open;
+    if (settingsHideTimer !== null) {
+      clearTimeout(settingsHideTimer);
+      settingsHideTimer = null;
+    }
+    if (open) {
+      el.settingsMenu.classList.add('is-open');
+      el.settingsContent.hidden = false;
+      void el.settingsContent.offsetWidth;
+    } else {
+      el.settingsMenu.classList.remove('is-open');
+      settingsHideTimer = setTimeout(() => {
+        el.settingsContent.hidden = true;
+        settingsHideTimer = null;
+      }, 220);
+    }
+  }
+  el.settingsToggle.addEventListener('click', () => {
+    setSettingsOpen(el.settingsToggle.getAttribute('aria-expanded') !== 'true');
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && el.lightbox.hidden
+        && el.settingsToggle.getAttribute('aria-expanded') === 'true') {
+      setSettingsOpen(false);
+      el.settingsToggle.focus();
+    }
+  });
+  document.addEventListener('click', (event) => {
+    if (el.settingsToggle.getAttribute('aria-expanded') !== 'true') return;
+    const target = event.target;
+    if (target && target.closest && target.closest('#settings-menu, #settings-toggle')) return;
+    setSettingsOpen(false);
+  });
+
+  const validThemes = ['cream', 'dark', 'blue', 'moss'];
+  const swatches = Array.from(document.querySelectorAll('.swatch'));
+  function applyTheme(theme) {
+    const name = validThemes.includes(theme) ? theme : 'cream';
+    if (name === 'cream') {
+      document.documentElement.removeAttribute('data-theme');
+    } else {
+      document.documentElement.setAttribute('data-theme', name);
+    }
+    for (const swatch of swatches) {
+      swatch.setAttribute('aria-pressed', String(swatch.getAttribute('data-theme') === name));
+    }
+    try {
+      localStorage.setItem('portfolio-theme', name);
+    } catch (_) { /* storage unavailable */ }
+  }
+  for (const swatch of swatches) {
+    swatch.addEventListener('click', () => applyTheme(swatch.getAttribute('data-theme')));
+  }
+  applyTheme(document.documentElement.getAttribute('data-theme') || 'cream');
+
   /* Controls */
-  el.autoToggle.addEventListener('click', () => {
-    state.autoMode = !state.autoMode;
-    state.activeTag = null;
-    writeUrlState();
+  el.tagsToggle.addEventListener('click', () => {
+    state.tagsVisible = !state.tagsVisible;
+    savePreferences();
     render();
   });
   el.sortSelect.addEventListener('change', () => {
     state.sort = el.sortSelect.value === 'oldest' ? 'oldest' : 'newest';
-    writeUrlState();
+    savePreferences();
     render();
   });
   el.clearFilter.addEventListener('click', () => setTag(null));
@@ -524,11 +614,6 @@
   el.lightboxNext.addEventListener('click', () => step(1));
   el.infoToggle.addEventListener('click', () => setInfoOpen(!state.infoOpen));
 
-  window.addEventListener('popstate', () => {
-    readUrlState();
-    render();
-  });
-
-  readUrlState();
+  loadPreferences();
   load();
 })();

@@ -5,29 +5,61 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Andrew Hollister — Photography</title>
   <meta name="description" content="A minimalist photography portfolio.">
-  <link rel="stylesheet" href="assets/styles.css?v=2">
+  <script>
+    try {
+      var t = localStorage.getItem('portfolio-theme');
+      if (t === 'dark' || t === 'blue' || t === 'moss') document.documentElement.setAttribute('data-theme', t);
+      if (localStorage.getItem('portfolio-tags-visible') === '0') document.documentElement.setAttribute('data-tags', '0');
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="assets/styles.css?v=14">
   <script src="assets/app.js" defer></script>
 </head>
 <body>
-  <div class="page">
-    <header class="site-header">
-      <h1 class="site-title" id="site-title">Andrew Hollister</h1>
-      <p class="site-meta" id="site-meta" aria-live="polite"></p>
-    </header>
-
-    <nav class="controls" aria-label="Filter photos">
-      <div class="tag-row" id="tag-row" role="group" aria-label="Tags"></div>
-      <div class="controls-right">
-        <button type="button" class="toggle" id="auto-toggle" aria-pressed="false">
-          <span class="toggle-dot" aria-hidden="true"></span>
-          <span>Auto tags</span>
-        </button>
+  <div class="settings-menu" id="settings-menu">
+    <button type="button" class="settings-toggle" id="settings-toggle" aria-expanded="false" aria-controls="settings-content" aria-label="Settings" title="Settings">
+      <svg class="icon-dots" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor">
+        <circle cx="3" cy="8" r="1.35"/>
+        <circle cx="8" cy="8" r="1.35"/>
+        <circle cx="13" cy="8" r="1.35"/>
+      </svg>
+      <svg class="icon-close" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <path d="M4 4l8 8M12 4l-8 8"/>
+      </svg>
+    </button>
+    <div class="settings-content" id="settings-content" aria-hidden="true" hidden>
+      <div class="settings-group">
+        <span class="settings-label">Theme</span>
+        <div class="theme-switcher" id="theme-switcher" role="group" aria-label="Color theme">
+          <button type="button" class="swatch swatch-cream" data-theme="cream" aria-label="Cream theme" aria-pressed="true" title="Cream"></button>
+          <button type="button" class="swatch swatch-dark" data-theme="dark" aria-label="Dark theme" aria-pressed="false" title="Dark"></button>
+          <button type="button" class="swatch swatch-blue" data-theme="blue" aria-label="Slate blue theme" aria-pressed="false" title="Slate blue"></button>
+          <button type="button" class="swatch swatch-moss" data-theme="moss" aria-label="Moss theme" aria-pressed="false" title="Moss"></button>
+        </div>
+      </div>
+      <div class="settings-divider"></div>
+      <button type="button" class="toggle" id="tags-toggle" aria-pressed="true">
+        <span class="toggle-dot" aria-hidden="true"></span>
+        <span>Tags</span>
+      </button>
+      <div class="settings-sort">
         <label class="sort-label" for="sort-select">Sort</label>
         <select id="sort-select" class="sort-select">
           <option value="newest">Newest</option>
           <option value="oldest">Oldest</option>
         </select>
       </div>
+    </div>
+  </div>
+
+  <div class="page">
+    <header class="site-header">
+      <h1 class="site-title" id="site-title">Andrew Hollister</h1>
+      <p class="site-meta" id="site-meta" aria-live="polite"></p>
+    </header>
+
+    <nav class="controls" id="controls" aria-label="Filter photos">
+      <div class="tag-row" id="tag-row" role="group" aria-label="Tags"></div>
     </nav>
 
     <main id="main">
