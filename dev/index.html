@@ -12,20 +12,22 @@
       if (localStorage.getItem('portfolio-tags-visible') === '0') document.documentElement.setAttribute('data-tags', '0');
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="assets/styles.css?v=15">
+  <link rel="stylesheet" href="assets/styles.css?v=16">
   <script src="assets/app.js" defer></script>
 </head>
 <body>
-  <div class="settings-menu" id="settings-menu">
-    <button type="button" class="settings-toggle" id="settings-toggle" aria-expanded="false" aria-controls="settings-content" aria-label="Settings" title="Settings">
+  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+    <symbol id="icon-close" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <path d="M4 4l8 8M12 4l-8 8"/>
+    </symbol>
+  </svg>
+
+  <div class="settings-menu panel" id="settings-menu">
+    <button type="button" class="icon-toggle settings-toggle" id="settings-toggle" aria-expanded="false" aria-controls="settings-content" aria-label="Settings" title="Settings">
       <svg class="icon-dots" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor">
-        <circle cx="3" cy="8" r="1.35"/>
-        <circle cx="8" cy="8" r="1.35"/>
-        <circle cx="13" cy="8" r="1.35"/>
+        <circle cx="3" cy="8" r="1.35"/><circle cx="8" cy="8" r="1.35"/><circle cx="13" cy="8" r="1.35"/>
       </svg>
-      <svg class="icon-close" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
-        <path d="M4 4l8 8M12 4l-8 8"/>
-      </svg>
+      <svg class="icon-close" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><use href="#icon-close"/></svg>
     </button>
     <div class="settings-content" id="settings-content" aria-hidden="true" hidden>
       <div class="settings-group">
@@ -89,7 +91,9 @@
     <div class="lightbox-shell">
       <div class="lightbox-toolbar">
         <div class="lightbox-actions">
-          <button type="button" class="icon-button close-button" id="lightbox-close" title="Close (Esc)" aria-label="Close photo viewer">×</button>
+          <button type="button" class="icon-button close-button" id="lightbox-close" title="Close (Esc)" aria-label="Close photo viewer">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><use href="#icon-close"/></svg>
+          </button>
           <button type="button" class="icon-button" id="info-toggle" aria-expanded="false" aria-controls="info-panel" title="Photo info (i)" aria-label="Toggle photo info">Info</button>
           <a class="icon-link" id="original-link" href="#" target="_blank" rel="noopener" hidden>Original</a>
         </div>
@@ -106,13 +110,11 @@
         <button type="button" class="nav-button next" id="lightbox-next" aria-label="Next photo">›</button>
       </div>
 
-      <aside class="info-panel" id="info-panel" aria-label="Photo metadata" aria-hidden="true" hidden>
+      <aside class="info-panel panel" id="info-panel" aria-label="Photo metadata" aria-hidden="true" hidden>
         <div class="info-header">
           <h2 class="info-heading">Photo info</h2>
-          <button type="button" class="info-close" id="info-close" aria-label="Close photo info" title="Close photo info">
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
-              <path d="M4 4l8 8M12 4l-8 8"/>
-            </svg>
+          <button type="button" class="icon-toggle info-close" id="info-close" aria-label="Close photo info" title="Close photo info">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><use href="#icon-close"/></svg>
           </button>
         </div>
         <dl class="info-list" id="info-list"></dl>

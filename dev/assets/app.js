@@ -354,29 +354,35 @@
     }
   }
 
-  let infoHideTimer = null;
+  // Shared glide open/close for the settings menu and lightbox Info panel.
+  // `classEl` receives .is-open; `hideEl` is hidden after the glide-out.
+  const glideTimers = new WeakMap();
+  function setGlideOpen(classEl, hideEl, toggleEl, open) {
+    toggleEl.setAttribute('aria-expanded', String(open));
+    hideEl.setAttribute('aria-hidden', String(!open));
+    if ('inert' in hideEl) hideEl.inert = !open;
+
+    const timer = glideTimers.get(hideEl);
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      glideTimers.delete(hideEl);
+    }
+    if (open) {
+      classEl.classList.add('is-open');
+      hideEl.hidden = false;
+      void hideEl.offsetWidth; // Start the transition from the closed state.
+    } else {
+      classEl.classList.remove('is-open');
+      glideTimers.set(hideEl, setTimeout(() => {
+        hideEl.hidden = true;
+        glideTimers.delete(hideEl);
+      }, 220));
+    }
+  }
 
   function setInfoOpen(open) {
     state.infoOpen = open;
-    el.infoToggle.setAttribute('aria-expanded', String(open));
-    el.infoPanel.setAttribute('aria-hidden', String(!open));
-    if ('inert' in el.infoPanel) el.infoPanel.inert = !open;
-
-    if (infoHideTimer !== null) {
-      clearTimeout(infoHideTimer);
-      infoHideTimer = null;
-    }
-    if (open) {
-      el.infoPanel.hidden = false;
-      void el.infoPanel.offsetWidth; // Start the transition from the closed state.
-      el.infoPanel.classList.add('is-open');
-    } else {
-      el.infoPanel.classList.remove('is-open');
-      infoHideTimer = setTimeout(() => {
-        el.infoPanel.hidden = true;
-        infoHideTimer = null;
-      }, 220);
-    }
+    setGlideOpen(el.infoPanel, el.infoPanel, el.infoToggle, open);
   }
 
   function lightboxSrc(photo) {
@@ -548,26 +554,8 @@
   el.lightboxImage.addEventListener('dragstart', (event) => event.preventDefault());
 
   /* Settings menu & theme swatches */
-  let settingsHideTimer = null;
   function setSettingsOpen(open) {
-    el.settingsToggle.setAttribute('aria-expanded', String(open));
-    el.settingsContent.setAttribute('aria-hidden', String(!open));
-    if ('inert' in el.settingsContent) el.settingsContent.inert = !open;
-    if (settingsHideTimer !== null) {
-      clearTimeout(settingsHideTimer);
-      settingsHideTimer = null;
-    }
-    if (open) {
-      el.settingsMenu.classList.add('is-open');
-      el.settingsContent.hidden = false;
-      void el.settingsContent.offsetWidth;
-    } else {
-      el.settingsMenu.classList.remove('is-open');
-      settingsHideTimer = setTimeout(() => {
-        el.settingsContent.hidden = true;
-        settingsHideTimer = null;
-      }, 220);
-    }
+    setGlideOpen(el.settingsMenu, el.settingsContent, el.settingsToggle, open);
   }
   el.settingsToggle.addEventListener('click', () => {
     setSettingsOpen(el.settingsToggle.getAttribute('aria-expanded') !== 'true');
