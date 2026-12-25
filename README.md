@@ -40,10 +40,12 @@ php -S 127.0.0.1:8000 -t .
 4. **Optional parity check:** copy `scripts/doctor.php` temporarily to your account home directory (outside `public_html/`), run `php doctor.php` in cPanel Terminal, then delete the copy. Never leave diagnostics in the docroot.
 5. **GitHub secrets** in the `env` environment (Settings → Environments → `env` → Environment secrets): `FTP_SERVER` (FTP hostname, e.g. `ftp.example.com`), `FTP_USERNAME` (**full** cPanel FTP username including `@example.com`, as shown in cPanel), and `FTP_PASSWORD`. The workflow declares `environment: env` so it can read these. Other PHP hosts can use the same FTPS workflow or swap in SFTP/rsync/host Git deploy.
 
-### First deploy
+### Deploying (manual only)
 
-1. In GitHub Actions, run **Deploy to web host** manually with **Dry run** checked. Confirm zero changes under `portfolio/photos/`, `portfolio/cache/`, or host-local files (`site.config.php`, `cgi-bin/`).
-2. Run again with **Dry run** unchecked (or push a commit to `main`). Subsequent pushes deploy automatically.
+Pushing to `main` **never deploys** — the workflow runs only via **Actions → Deploy to web host (manual) → Run workflow**, with **Dry run** checked by default.
+
+1. Run with **Dry run** checked. Confirm zero changes under `portfolio/photos/`, `portfolio/cache/`, or host-local files (`site.config.php`, `cgi-bin/`).
+2. When satisfied, run again with **Dry run** unchecked to sync code. For an extra approval gate, enable **Required reviewers** on the `env` GitHub Environment.
 
 Two separate FTP sync state files are kept (`site.config.php`-adjacent root state `.ftp-deploy-sync-state-root.json`, and `.ftp-deploy-sync-state.json` in `portfolio/`). `.htaccess` blocks direct access to local config and state files on Apache/LiteSpeed; Nginx hosts should add equivalent `deny` rules. Core behavior does not depend on `.htaccess`.
 

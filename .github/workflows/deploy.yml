@@ -1,14 +1,14 @@
-name: Deploy to web host
+name: Deploy to web host (manual)
 
+# Manual only: pushing to main never deploys. Run this workflow with Dry run
+# checked to preview, then uncheck Dry run to sync files.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Preview changes without syncing (use for the first run)'
+        description: 'Dry run (preview only, no files synced)'
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -18,6 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     environment: env
     steps:
+      - name: Report mode
+        run: |
+          echo "Mode: ${{ inputs.dry_run && 'DRY RUN (no files synced)' || 'LIVE DEPLOY' }}"
+
       - name: Checkout code
         uses: actions/checkout@v5
 
@@ -34,7 +38,7 @@ jobs:
           server-dir: ./
           dangerous-clean-slate: false
           state-name: .ftp-deploy-sync-state-root.json
-          dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+          dry-run: ${{ inputs.dry_run }}
           exclude: |
             **/.git*
             **/.git*/**
@@ -58,7 +62,7 @@ jobs:
           server-dir: ./portfolio/
           dangerous-clean-slate: false
           state-name: .ftp-deploy-sync-state.json
-          dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+          dry-run: ${{ inputs.dry_run }}
           exclude: |
             **/.git*
             **/.git*/**
