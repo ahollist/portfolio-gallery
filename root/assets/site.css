@@ -1,0 +1,86 @@
+/* Root landing page — structural tokens only; palette in themes/site.css (drop-in). */
+:root {
+  --bg: #f7f4ee;
+  --surface: #ece7de;
+  --ink: #221f1b;
+  --muted: #7a7368;
+  --hairline: #dfd8cc;
+  --space: clamp(1rem, 3vw, 2.5rem);
+  --max: 960px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: clamp(2.5rem, 7vw, 5rem) var(--space) 3rem;
+}
+
+.site-header {
+  padding-bottom: clamp(1.25rem, 3vw, 2rem);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.site-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(2.1rem, 4.2vw, 3.2rem);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+.site-tagline {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.card:hover { border-color: var(--ink); transform: translateY(-2px); }
+.card:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+.card-title { font-family: var(--font-serif); font-size: 1.25rem; }
+.card-description { color: var(--muted); font-size: 0.85rem; }
+
+.empty, .site-footer { color: var(--muted); }
+.empty { margin-top: 2rem; }
+.site-footer { margin-top: 3rem; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; }
+
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; }
+  .card:hover { transform: none; }
+}

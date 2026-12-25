@@ -1,7 +1,7 @@
 # Optional hardening for LiteSpeed/Apache. The gallery works without this file.
 
 # Block direct access to config and the FTP sync state file.
-<FilesMatch "^(config\.php|\.ftp-deploy-sync-state\.json)$">
+<FilesMatch "^(config\.php|site\.config\.php|\.ftp-deploy-sync-state\.json)$">
   Require all denied
 </FilesMatch>
 

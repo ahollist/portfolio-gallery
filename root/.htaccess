@@ -1,0 +1,5 @@
+# Optional hardening for LiteSpeed/Apache. The landing page works without it.
+
+<FilesMatch "^(site\.config\.php|site_config\.php|\.ftp-deploy-sync-state-root\.json)$">
+  Require all denied
+</FilesMatch>

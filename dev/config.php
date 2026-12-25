@@ -4,17 +4,35 @@ declare(strict_types=1);
 /*
  * Portfolio configuration. Pure data: safe if requested directly over HTTP.
  * All filesystem paths resolve relative to __DIR__ so the same file works in
- * dev/ (local php -S) and public_html/portfolio/ (Namecheap).
+ * dev/ (local php -S) and public_html/portfolio/ (deployed web root subpath).
+ *
+ * Shared host personalization comes from ../site.config.php (gitignored),
+ * layered over ../site.config.defaults.php. See site.config.example.php.
  */
+$webRoot = dirname(__DIR__);
+require_once is_file($webRoot . '/site_config.php')
+    ? $webRoot . '/site_config.php'
+    : $webRoot . '/root/site_config.php';
+$siteConfig = siteConfigLoad($webRoot, $webRoot . '/root');
+$sitePrefs = $siteConfig['site'] ?? [];
+$siteOptions = $siteConfig['options'] ?? [];
+$siteDefaults = $siteConfig['defaults'] ?? [];
+
 return [
     'site' => [
-        'title' => 'Andrew Hollister',
-        'gpsEnabled' => false,
-        'linkOriginals' => false,
+        'title' => (string) ($sitePrefs['title'] ?? 'Photography Portfolio'),
+        'tagline' => (string) ($sitePrefs['tagline'] ?? ''),
+        'description' => (string) ($sitePrefs['description'] ?? 'A minimalist photography portfolio.'),
+        'titleSuffix' => (string) ($sitePrefs['titleSuffix'] ?? ' — Photography'),
+        'gpsEnabled' => (bool) ($siteOptions['gpsEnabled'] ?? false),
+        'linkOriginals' => (bool) ($siteOptions['linkOriginals'] ?? false),
         // Load the untouched original in the lightbox for true full-resolution
         // quality. Set to false to serve the EXIF-stripped display derivative
         // instead (smaller/faster, but downscaled and re-encoded).
-        'lightboxOriginals' => true,
+        'lightboxOriginals' => (bool) ($siteOptions['lightboxOriginals'] ?? true),
+        'defaultTheme' => (string) ($siteDefaults['theme'] ?? 'cream'),
+        'defaultDensity' => (string) ($siteDefaults['density'] ?? 'compact'),
+        'tagsVisible' => (bool) ($siteDefaults['tagsVisible'] ?? true),
     ],
 
     'photosDir' => __DIR__ . '/photos',

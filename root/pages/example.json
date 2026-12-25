@@ -1,0 +1,7 @@
+{
+  "title": "Example Page",
+  "description": "Drop a page folder into the web root and point href to it (e.g. /example/).",
+  "href": "/example/",
+  "order": 20,
+  "visible": false
+}

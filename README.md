@@ -1,13 +1,16 @@
 # Photography Portfolio
 
-A minimalist, dependency-free photography portfolio for Namecheap Stellar Plus (cPanel), installed at a subpath such as `example.com/portfolio/`. Photos uploaded to `public_html/portfolio/photos/` are auto-indexed on the next page load — no cron, build step, database, or GitHub push for content. GitHub hosts code only and deploys `dev/` into `public_html/portfolio/` via FTPS.
+A minimalist, dependency-free photography portfolio and landing site for **PHP-capable web hosting** (cPanel/LiteSpeed such as Namecheap Stellar Plus, other Apache or Nginx+PHP-FPM hosts, or a VPS). It is **not for static-only hosts** (GitHub Pages, S3-only, etc.) because PHP indexes `photos/` on demand and discovers drop-in themes/pages at runtime.
+
+The web root serves a small landing page (`root/`) with a card linking to the portfolio (`dev/` → `example.com/portfolio/`). Photos uploaded to `public_html/portfolio/photos/` are auto-indexed on the next page load — no cron, build step, database, or GitHub push for content. GitHub hosts code only and deploys via FTPS.
 
 ## How it works
 
-- `dev/api/gallery.php` fingerprints the `photos/` tree (paths, mtimes, sizes, `tags.json` content hash, and classifier version), serves a cached JSON manifest when unchanged, and otherwise rescans under `flock()`.
+- `root/index.php` renders the landing page from shared site config and drop-in `root/pages/*.json` card manifests.
+- `dev/api/gallery.php` fingerprints the `photos/` tree (paths, mtimes, sizes, `tags.json` content hash, classifier version, and shared config), serves a cached JSON manifest when unchanged, and otherwise rescans under `flock()`.
 - EXIF/IPTC metadata is read with PHP core extensions; Tier 1 auto tags are computed locally by `dev/api/classify.php` (no cloud vision API).
 - WebP thumbnails (480px) and display copies (1600px) are generated incrementally in `cache/thumbs/` with EXIF stripped. Originals are never modified.
-- The front end (`dev/index.html`, `dev/assets/`) is vanilla HTML/CSS/JS.
+- The front end (`dev/index.html`, `dev/assets/`) is vanilla HTML/CSS/JS; `dev/assets/themes.php` auto-discovers theme files in `dev/assets/themes/`.
 
 ## Local development
 
@@ -15,36 +18,34 @@ Requires PHP 8.4 with `exif`, `gd` (WebP), and `imagick`.
 
 ```bash
 php scripts/doctor.php                 # check PHP version, extensions, limits
-php scripts/smoke_test.php             # 47 backend checks (isolated temp fixtures)
-node scripts/frontend_test.js /tmp/oc-gallery-fixture.json   # 72 frontend checks
-node scripts/responsive_test.js                              # 42 mobile/layering/density checks
+php scripts/smoke_test.php             # 49 backend checks (isolated temp fixtures)
+php scripts/root_smoke_test.php        # 13 landing page checks (isolated temp web root)
+node scripts/frontend_test.js /tmp/oc-gallery-fixture.json   # 77 frontend checks
+node scripts/responsive_test.js                              # 49 mobile/layering/density checks
 
 mkdir -p dev/photos dev/cache
 cp test_photos/*.jpg dev/photos/       # gitignored copies; never commit photos
-php -S 127.0.0.1:8000 -t dev
-# open http://127.0.0.1:8000
-
-# To mirror the production subpath (serves the app at /dev/):
-php -S 127.0.0.1:8001 -t .
-# open http://127.0.0.1:8001/dev/
+php -S 127.0.0.1:8000 -t .
+# root landing:  http://127.0.0.1:8000/root/
+# portfolio app: http://127.0.0.1:8000/dev/
 ```
 
-`scripts/frontend_test.js` takes an optional path to a `gallery.php` JSON manifest (defaults to `/tmp/oc-gallery-fixture.json`); produce one with `curl -sS http://127.0.0.1:8000/api/gallery.php > /tmp/oc-gallery-fixture.json`.
+`scripts/frontend_test.js` takes an optional path to a `gallery.php` JSON manifest (defaults to `/tmp/oc-gallery-fixture.json`); produce one with `curl -sS http://127.0.0.1:8000/dev/api/gallery.php > /tmp/oc-gallery-fixture.json`.
 
-## One-time Namecheap setup
+## One-time host setup (Namecheap example)
 
-1. **cPanel → Select PHP Version:** choose **PHP 8.4** and enable `exif`, `gd`, and `imagick` (optional: `curl` for a future vision API).
+1. **cPanel → Select PHP Version:** choose **PHP 8.4** and enable `exif`, `gd`, and `imagick`.
 2. **File Manager:** confirm `www/` is a symlink to `public_html/`. Create `public_html/portfolio/photos/` and `public_html/portfolio/cache/`; ensure `cache/` is writable by PHP (typically 755/775).
-3. **FTP account:** create a dedicated FTP account scoped to `public_html/` (not the main cPanel account). The deploy workflow syncs into `./portfolio/` relative to that account root.
+3. **FTP account:** create a dedicated FTP account scoped to `public_html/` (not the main cPanel account). The deploy workflow syncs `root/` to `./` and `dev/` to `./portfolio/` relative to that root.
 4. **Optional parity check:** copy `scripts/doctor.php` temporarily to your account home directory (outside `public_html/`), run `php doctor.php` in cPanel Terminal, then delete the copy. Never leave diagnostics in the docroot.
-5. **GitHub secrets** in the `env` environment (Settings → Environments → `env` → Environment secrets): `FTP_SERVER` (FTP hostname, e.g. `ftp.example.com`), `FTP_USERNAME` (**full** cPanel FTP username including `@example.com`, as shown in cPanel), and `FTP_PASSWORD`. The workflow declares `environment: env` so it can read these.
+5. **GitHub secrets** in the `env` environment (Settings → Environments → `env` → Environment secrets): `FTP_SERVER` (FTP hostname, e.g. `ftp.example.com`), `FTP_USERNAME` (**full** cPanel FTP username including `@example.com`, as shown in cPanel), and `FTP_PASSWORD`. The workflow declares `environment: env` so it can read these. Other PHP hosts can use the same FTPS workflow or swap in SFTP/rsync/host Git deploy.
 
 ### First deploy
 
-1. In GitHub Actions, run **Deploy to Namecheap** manually with **Dry run** checked. Confirm zero changes under `photos/` and `cache/` (only code files sync).
+1. In GitHub Actions, run **Deploy to web host** manually with **Dry run** checked. Confirm zero changes under `portfolio/photos/`, `portfolio/cache/`, or host-local files (`site.config.php`, `cgi-bin/`).
 2. Run again with **Dry run** unchecked (or push a commit to `main`). Subsequent pushes deploy automatically.
 
-`.ftp-deploy-sync-state.json` in the deployed `portfolio/` directory tracks synced files; `dev/.htaccess` blocks direct access to it, `config.php`, and internal cache files. Core behavior does not depend on `.htaccess`.
+Two separate FTP sync state files are kept (`site.config.php`-adjacent root state `.ftp-deploy-sync-state-root.json`, and `.ftp-deploy-sync-state.json` in `portfolio/`). `.htaccess` blocks direct access to local config and state files on Apache/LiteSpeed; Nginx hosts should add equivalent `deny` rules. Core behavior does not depend on `.htaccess`.
 
 ## Daily workflow
 
@@ -79,26 +80,61 @@ Theme (cream, dark, slate blue, moss), Spacing detent (Tight / Compact / Balance
 
 ### Themes (drop-in files)
 
-Each theme is a standalone file in `dev/assets/themes/` defining its palette variables (`--bg`, `--surface`, `--ink`, `--muted`, `--hairline`, `--active`, `--lb-backdrop`, `--lb-panel`, `--dark-ink`, `--dark-muted`, `--dark-line`) plus its own `--swatch-preview` color. `dev/assets/themes.php` emits an `@import` for every `*.css` file in that directory, so adding a file requires no registry edit — then add a matching `<button class="swatch" data-theme="your-name">` in `dev/index.html`. Theme names are derived from the swatches, so no JS edits are needed. `styles.css` contains no palette or preview colors.
+Each theme is a standalone file in `dev/assets/themes/` defining its palette variables (`--bg`, `--surface`, `--ink`, `--muted`, `--hairline`, `--active`, `--lb-backdrop`, `--lb-panel`, `--dark-ink`, `--dark-muted`, `--dark-line`) plus `--swatch-preview`. Optionally start the file with `/* Theme: Your Label */` for the swatch tooltip/aria label (otherwise the filename is converted to a label). `dev/assets/themes.php` emits `@import` for every allowlisted `*.css` file, and `?manifest=1` returns JSON of discovered `{name, label, preview}` entries used by the settings menu to render swatches dynamically. Adding a theme requires **only** dropping in one CSS file — no HTML, JS, or registry edits, and the settings menu wraps/scrolls for many themes. `styles.css` contains no palette or preview colors.
 
-The registry takes no user input, never echoes file contents, allowlists filenames to `[a-z0-9_-]+\.css`, and serves `text/css` with `nosniff` and `no-cache`.
+The registry takes no user input, allowlists filenames to `[a-z0-9_-]+\.css`, serves `text/css` (or `application/json`) with `nosniff` and `no-cache`, and only parses preview/label values.
 
-## Configuration (`dev/config.php`)
+## Personalization & configuration
 
-- `site.title` — header title.
-- `site.gpsEnabled` — include GPS coordinates in the API/Info panel (default `false`).
-- `site.linkOriginals` — show a direct "Original" link in the lightbox (default `false`).
-- `site.lightboxOriginals` — load untouched full-resolution originals in the lightbox for maximum fidelity (default `true`). Set to `false` to serve the smaller EXIF-stripped display derivative instead.
+Clone this repo has no personal data in it. To personalize a host, copy `site.config.example.php` to `site.config.php` in the web root (next to the deployed `site.config.defaults.php`), edit it, and leave it there. It is **gitignored, denied by `.htaccess`, and excluded from deploys**, so code updates never overwrite it. One file configures both the landing page and portfolio:
+
+```php
+<?php
+return [
+    'site' => [
+        'title' => 'Your Name',
+        'tagline' => 'Selected works.',
+        'description' => 'Photography by Your Name.',
+        'titleSuffix' => ' — Photography',
+        'footer' => '',
+    ],
+    'portfolio' => ['path' => 'portfolio'], // web-root-relative
+    'defaults' => ['theme' => 'cream', 'density' => 'compact', 'tagsVisible' => true],
+    'options' => ['gpsEnabled' => false, 'linkOriginals' => false, 'lightboxOriginals' => true],
+];
+```
+
+- `site.*` — owner name, tagline, meta description, page-title suffix, footer (landing page + portfolio header/title).
+- `portfolio.path` — web-root-relative portfolio path; also sets the default link on landing cards that omit `href`.
+- `defaults.*` — starting theme, density detent, and Tags visibility for new visitors (visitor `localStorage` preferences win).
+- `options.*` — portfolio privacy/fidelity flags (see below).
+
+Low-level portfolio settings live in `dev/config.php`:
 - `thumb` / `display` — derivative dimensions and WebP quality.
 - `classify` — Tier 1 heuristic thresholds; changing them invalidates the cache automatically.
 
+### Landing page & drop-in pages
+
+`root/index.php` is the landing page at `example.com/`. It reads `root/pages/*.json` (allowlisted filenames, sorted by `order` then `title`) and renders one card per valid, visible manifest:
+
+```json
+{
+  "title": "Field Notes",
+  "description": "Short essays and photostreams.",
+  "href": "/notes/",
+  "order": 20
+}
+```
+
+Omit `href` to use `/<portfolio.path>/`; set `"visible": false` to hide a card. To add a page, drop a folder or file in the web root (e.g. `public_html/notes/index.html`) and add a JSON manifest to `root/pages/` (deployed by GitHub, or added directly on the host). Invalid JSON is skipped safely; values are HTML-escaped.
+
 ### Privacy note
 
-`public_html/portfolio/photos/` lives inside the web root and original `src` paths appear in the public JSON, so originals are URL-accessible regardless of UI flags — `gpsEnabled`, `linkOriginals`, and the context-menu/drag deterrent are UI-level, not access control. Strip GPS before upload (`exiftool -gps:all=`) if you need strict GPS privacy, or set `lightboxOriginals: false` to serve only EXIF-stripped derivatives.
+`public_html/portfolio/photos/` lives inside the web root and original `src` paths appear in the public JSON, so originals are URL-accessible regardless of UI flags — `gpsEnabled`, `linkOriginals`, and the context-menu/drag deterrent are UI-level, not access control. Strip GPS before upload (`exiftool -gps:all=`) if you need strict GPS privacy, or set `lightboxOriginals: false` in `site.config.php` to serve only EXIF-stripped derivatives.
 
 ## Troubleshooting
 
 - **New photo missing:** check the extension allowlist in `config.php`, confirm it is not a symlink or hidden file, and check `error_log` for `gallery.php: skipping ...` (corrupt images are skipped).
-- **Stale gallery:** check `cache/` writability, then try `/portfolio/api/gallery.php?refresh=1`.
+- **Stale gallery:** check `cache/` writability, then try `/portfolio/api/gallery.php?refresh=1`. Editing `site.config.php` also invalidates the gallery cache via its content hash.
 - **PHP errors:** `error_log()` records skipped images, malformed `tags.json`, and rescan failures; the API returns `{"error": "..."}` with HTTP 500 on hard failures.
 - **EXIF quirks:** PHP exposes EXIF 2.32 `OffsetTimeOriginal` and `LensModel` as `UndefinedTag:0x9011` / `0xA434`; the backend reads both named and raw forms.

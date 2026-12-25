@@ -1,4 +1,4 @@
-name: Deploy to Namecheap
+name: Deploy to web host
 
 on:
   push:
@@ -21,7 +21,31 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      - name: Sync dev/ to public_html/portfolio/ via FTPS
+      - name: Sync root landing site to web root via FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          security: loose
+          local-dir: ./root/
+          server-dir: ./
+          dangerous-clean-slate: false
+          state-name: .ftp-deploy-sync-state-root.json
+          dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            site.config.php
+            portfolio/**
+            cgi-bin/**
+            photos/**
+            cache/**
+
+      - name: Sync portfolio app to portfolio/ via FTPS
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }}
@@ -39,6 +63,7 @@ jobs:
             **/.git*
             **/.git*/**
             **/node_modules/**
+            site.config.php
             photos/**
             **/photos/**
             cache/**

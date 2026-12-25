@@ -112,6 +112,12 @@ try {
             'generatedAt' => gmdate('Y-m-d\TH:i:s\Z'),
             'site' => [
                 'title' => (string) ($cfg['site']['title'] ?? 'Gallery'),
+                'tagline' => (string) ($cfg['site']['tagline'] ?? ''),
+                'description' => (string) ($cfg['site']['description'] ?? 'A minimalist photography portfolio.'),
+                'titleSuffix' => (string) ($cfg['site']['titleSuffix'] ?? ' — Photography'),
+                'defaultTheme' => (string) ($cfg['site']['defaultTheme'] ?? 'cream'),
+                'defaultDensity' => (string) ($cfg['site']['defaultDensity'] ?? 'compact'),
+                'tagsVisible' => (bool) ($cfg['site']['tagsVisible'] ?? true),
                 'gpsEnabled' => (bool) ($cfg['site']['gpsEnabled'] ?? false),
                 'linkOriginals' => (bool) ($cfg['site']['linkOriginals'] ?? false),
                 'lightboxOriginals' => (bool) ($cfg['site']['lightboxOriginals'] ?? false),
@@ -219,6 +225,10 @@ function galleryComputeSignature(array $files, int $tagsMtime, string $tagsPath,
     $parts[] = 'tags:' . $tagsMtime . ':' . (is_file($tagsPath) ? (string) hash_file('sha256', $tagsPath) : 'none');
     $parts[] = 'classify:' . (is_file($root . '/api/classify.php') ? (string) hash_file('sha256', $root . '/api/classify.php') : 'missing');
     $parts[] = 'config:' . (is_file($root . '/config.php') ? (string) hash_file('sha256', $root . '/config.php') : 'missing');
+    foreach (['site.config.php', 'site.config.defaults.php', 'site_config.php'] as $shared) {
+        $path = dirname($root) . '/' . $shared;
+        $parts[] = $shared . ':' . (is_file($path) ? (string) hash_file('sha256', $path) : 'none');
+    }
     $parts[] = 'thresholds:' . hash('sha256', (string) json_encode($cfg['classify']));
     return hash('sha256', implode("\n", $parts));
 }

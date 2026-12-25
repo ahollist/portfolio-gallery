@@ -46,12 +46,14 @@ check(/<meta name="viewport" content="width=device-width, initial-scale=1, viewp
 check(html.indexOf('id="settings-menu"') < html.indexOf('class="page"'), 'settings menu precedes page content in DOM');
 check(/assets\/themes\.php\?v=\d+/.test(html) && /assets\/styles\.css\?v=\d+/.test(html), 'theme registry and structural stylesheets loaded with cache-busting versions');
 check(/glob\(__DIR__ \. '\/themes\/\*\.css'\)/.test(themesRegistry), 'theme registry scans the themes directory automatically');
-check(/preg_match\(\x27\/\^\[a-z0-9_-\]\+\\\.css\$\/i\x27/.test(themesRegistry)
-  && /X-Content-Type-Options: nosniff/.test(themesRegistry), 'theme registry allowlists filenames and sets nosniff');
+check(/preg_match\(\x27\/\^\(\[a-z0-9_-\]\+\)\\\.css\$\/i\x27/.test(themesRegistry)
+  && /X-Content-Type-Options: nosniff/.test(themesRegistry)
+  && /manifest=1/.test(themesRegistry), 'theme registry allowlists filenames, sets nosniff, and offers a theme manifest');
 check(themeFiles.every((t) => themesCss.includes(`@import url("themes/${t.name}.css")`)), 'PHP registry emits an import for every theme file');
 check(themeFiles.every((t) => /--swatch-preview:\s*#[0-9a-fA-F]{6}/.test(t.source)), 'each theme file defines its own swatch preview color');
 check(themeFiles.every((t) => t.name === 'cream' ? /:root \{/.test(t.source) : new RegExp(`\\[data-theme="${t.name}"\\] \\{`).test(t.source)), 'each theme file defines its palette variable block');
-check(/background:\s*var\(--swatch-preview\)/.test(ruleBlock('.swatch')), 'swatch preview sourced from theme variable');
+check(/background:\s*var\(--swatch-preview/.test(ruleBlock('.swatch')), 'swatch preview sourced from theme variable');
+check(/flex-wrap:\s*wrap/.test(ruleBlock('.theme-switcher')) && /overflow-y:\s*auto/.test(ruleBlock('.theme-switcher')), 'theme switcher wraps and scrolls for many themes');
 check(!/#[0-9a-fA-F]{6}/.test(css), 'styles.css contains no hardcoded colors');
 
 console.log('Layering & stacking context');
@@ -65,7 +67,7 @@ check(/z-index:\s*2000/.test(lightboxRule), 'lightbox above settings menu');
 check(/env\(safe-area-inset-top/.test(menuRule) && /env\(safe-area-inset-right/.test(menuRule), 'settings menu respects safe-area insets');
 const menuOpenRule = ruleBlock('.settings-menu.is-open');
 const viewportRule = ruleBlock('.settings-viewport');
-check(/width:\s*min\(250px,\s*calc\(100vw -/.test(menuRule) && !/width:/.test(menuOpenRule), 'settings menu has fixed viewport-safe width (no sideways slide)');
+check(/width:\s*min\(300px,\s*calc\(100vw -/.test(menuRule) && !/width:/.test(menuOpenRule), 'settings menu has fixed viewport-safe width (no sideways slide)');
 check(/background:\s*var\(--panel-bg\)/.test(menuOpenRule) && /box-shadow:\s*var\(--panel-shadow\)/.test(menuOpenRule), 'open settings menu is opaque with shadow so header text cannot show through');
 check(/box-shadow:\s*none/.test(menuRule) && /pointer-events:\s*none/.test(menuRule), 'closed settings button has no panel shadow or hit area');
 check(/pointer-events:\s*auto/.test(menuOpenRule), 'open settings menu accepts interaction');
@@ -91,6 +93,7 @@ if (mobileBlock) {
   check(/\.page \{ padding-top: 3\.25rem; \}/.test(m), 'mobile top padding clears the fixed settings button');
   check(/minmax\(120px, 1fr\)/.test(m), 'mobile grid uses smaller columns');
   check(/width:\s*min\(250px,\s*calc\(100vw - var\(--s-4\) - env\(safe-area-inset-right/.test(m), 'mobile Info panel fits narrow viewport');
+  check(/width:\s*min\(300px,\s*calc\(100vw -/.test(menuRule), 'settings menu uses viewport-safe width');
 }
 check(/@media \(prefers-reduced-motion: reduce\)/.test(css), 'reduced-motion support');
 
@@ -194,7 +197,7 @@ class Node {
 
 const ids = [
   'site-title', 'site-meta', 'settings-toggle', 'settings-menu', 'settings-content',
-  'density-slider', 'density-label',
+  'theme-switcher', 'density-slider', 'density-label',
   'controls', 'controls-viewport', 'tag-row', 'tags-toggle', 'sort-select', 'status', 'grid', 'empty',
   'clear-filter', 'error', 'retry', 'footer-count', 'lightbox', 'lightbox-close',
   'lightbox-prev', 'lightbox-next', 'lightbox-counter', 'lightbox-image',
@@ -215,7 +218,7 @@ const swatches = ['cream', 'dark', 'blue', 'moss'].map((name) => {
   const n = new Node('button');
   n.className = 'swatch';
   n.setAttribute('data-theme', name);
-  n.parent = nodes.get('settings-menu');
+  n.parent = nodes.get('theme-switcher');
   return n;
 });
 
@@ -223,6 +226,7 @@ const document = {
   title: '', activeElement: null,
   body: new Node('body'), documentElement: new Node('html'),
   getElementById: (id) => nodes.get(id) || null,
+  querySelector: () => null,
   querySelectorAll: (sel) => (sel === '.swatch' ? swatches : []),
   createElement: (tag) => new Node(tag),
   createDocumentFragment: () => new Node('fragment'),
@@ -243,7 +247,7 @@ const localStorage = {
 };
 const fixture = {
   generatedAt: '2026-12-25T00:00:00Z',
-  site: { title: 'Andrew Hollister', gpsEnabled: false, linkOriginals: false, lightboxOriginals: true },
+  site: { title: 'Photography Portfolio', gpsEnabled: false, linkOriginals: false, lightboxOriginals: true },
   tags: [], autoTags: [{ name: 'telephoto', count: 2 }],
   photos: [1, 2].map((i) => ({
     id: `id${i}`, src: `photos/p${i}.jpg`, thumb: `cache/thumbs/t${i}.webp`,
@@ -257,7 +261,7 @@ const fixture = {
 vm.runInNewContext(appSource, {
   document, window, console, URL, Intl, Date, Number, String, Array, Boolean, Math,
   Image: class FakeImage {}, localStorage, setTimeout, clearTimeout,
-  fetch: async () => ({ ok: true, json: async () => fixture }),
+  fetch: async (url) => ({ ok: true, json: async () => (String(url).includes('themes.php') ? { themes: [] } : fixture) }),
 });
 
 (async () => {

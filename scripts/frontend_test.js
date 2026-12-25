@@ -142,7 +142,7 @@ class FakeNode {
 
 const ids = [
   'site-title', 'site-meta', 'settings-toggle', 'settings-menu', 'settings-content',
-  'density-slider', 'density-label',
+  'theme-switcher', 'density-slider', 'density-label',
   'controls', 'controls-viewport', 'tag-row', 'tags-toggle', 'sort-select',
   'status', 'grid', 'empty', 'clear-filter', 'error', 'retry', 'footer-count',
   'lightbox', 'lightbox-close', 'lightbox-prev', 'lightbox-next',
@@ -180,12 +180,15 @@ const localStorage = {
   removeItem: (key) => store.delete(key),
 };
 
+const metaDescription = new FakeNode('meta');
+metaDescription.setAttribute('name', 'description');
 const document = {
   title: '',
   activeElement: null,
   body: new FakeNode('body'),
   documentElement: new FakeNode('html'),
   getElementById: (id) => nodes.get(id) || null,
+  querySelector: (selector) => (selector === 'meta[name="description"]' ? metaDescription : null),
   querySelectorAll: (selector) => (selector === '.swatch' ? swatches : []),
   createElement: (tag) => new FakeNode(tag),
   createDocumentFragment: () => new FakeNode('fragment'),
@@ -205,7 +208,14 @@ const document = {
   },
 };
 
+const themeManifest = { themes: [
+  { name: 'cream', label: 'Cream', preview: '#f7f4ee' },
+  { name: 'dark', label: 'Dark', preview: '#1c1a17' },
+  { name: 'blue', label: 'Slate blue', preview: '#5d84ab' },
+  { name: 'moss', label: 'Moss', preview: '#6f8a63' },
+] };
 let apiData = manifest;
+const fetchedUrls = [];
 const window = {
   location: { pathname: '/', search: '', hash: '' },
   scrollY: 0,
@@ -233,7 +243,13 @@ const context = {
   localStorage,
   setTimeout,
   clearTimeout,
-  fetch: async () => ({ ok: true, json: async () => apiData }),
+  fetch: async (url) => {
+    fetchedUrls.push(String(url));
+    return {
+      ok: true,
+      json: async () => (String(url).includes('themes.php') ? themeManifest : apiData),
+    };
+  },
 };
 vm.runInNewContext(appSource, context);
 
@@ -244,6 +260,12 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   const $ = (id) => nodes.get(id);
   const chips = () => $('tag-row').children;
   const tileImages = () => $('grid').children.map((tile) => tile.children[0]);
+
+  console.log('Drop-in theme manifest');
+  check(fetchedUrls.some((u) => u.includes('assets/themes.php?manifest=1')), 'theme manifest fetched');
+  check($('theme-switcher').children.length === 4, 'four swatches rendered dynamically from manifest');
+  check($('theme-switcher').children[0].style.props['--swatch-preview'] === '#f7f4ee'
+    && $('theme-switcher').children[0].getAttribute('title') === 'Cream', 'swatch preview and label sourced from theme manifest');
 
   console.log('F3 — data, filtering, sorting & preferences');
   check($('site-title').textContent === manifest.site.title, 'site title applied from API');
@@ -408,7 +430,7 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   check(!$('settings-menu').classList.contains('is-open'), 'clicking outside closes menu');
   await new Promise((resolve) => setTimeout(resolve, 260));
   $('settings-toggle').click();
-  const swatchFor = (theme) => swatches.find((s) => s.getAttribute('data-theme') === theme);
+  const swatchFor = (theme) => $('theme-switcher').children.find((s) => s.getAttribute('data-theme') === theme);
   check(swatchFor('cream').getAttribute('aria-pressed') === 'true', 'default cream theme pressed');
   swatchFor('dark').click();
   check(document.documentElement.getAttribute('data-theme') === 'dark' && swatchFor('dark').getAttribute('aria-pressed') === 'true', 'dark theme applied and pressed');
@@ -434,7 +456,8 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
     currentScript: { src: 'https://example.com/portfolio/assets/app.js' },
     documentElement: new FakeNode('html'),
     getElementById: (id) => freshNodes.get(id) || null,
-    querySelectorAll: (selector) => (selector === '.swatch' ? makeSwatches() : []),
+    querySelector: (selector) => (selector === 'meta[name="description"]' ? metaDescription : null),
+    querySelectorAll: (selector) => (selector === '.swatch' ? [] : []),
     createElement: (tag) => new FakeNode(tag),
     createDocumentFragment: () => new FakeNode('fragment'),
     addEventListener() {},
@@ -448,15 +471,46 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
     Image: class FakeImage {}, localStorage, setTimeout, clearTimeout,
     fetch: async (url) => {
       apiUrls.push(url);
-      return { ok: true, json: async () => manifest };
+      return { ok: true, json: async () => (String(url).includes('themes.php') ? themeManifest : manifest) };
     },
   });
   await tick();
   const base = 'https://example.com/portfolio/';
-  check(apiUrls[0] === base + 'api/gallery.php', 'API URL anchored to app directory');
+  check(apiUrls.includes(base + 'api/gallery.php'), 'API URL anchored to app directory');
   check(freshNodes.get('grid').children[0].children[0].src === new URL(manifest.photos[0].thumb, base).href, 'thumbnail URL anchored to app directory');
   freshNodes.get('grid').children[0].click();
   check(freshNodes.get('lightbox-image').src === new URL(manifest.photos[0].src, base).href, 'full-size original URL anchored to app directory');
+
+  console.log('Many themes');
+  const manyThemes = Array.from({ length: 18 }, (_, i) => ({
+    name: `theme-${i}`, label: `Theme ${i}`, preview: `#${(i * 111111 + 222222).toString(16).padStart(6, '0').slice(0, 6)}`,
+  }));
+  const manyNodes = new Map(ids.map((id) => [id, new FakeNode('div', id)]));
+  const manyDoc = {
+    title: '', activeElement: null, body: new FakeNode('body'),
+    documentElement: new FakeNode('html'),
+    getElementById: (id) => manyNodes.get(id) || null,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    createElement: (tag) => new FakeNode(tag),
+    createDocumentFragment: () => new FakeNode('fragment'),
+    addEventListener() {}, contains: () => true,
+  };
+  vm.runInNewContext(appSource, {
+    document: manyDoc,
+    window: { location: { pathname: '/', search: '', hash: '' }, addEventListener() {} },
+    console, URL, Intl, Date, Number, String, Array, Boolean, Math,
+    Image: class FakeImage {}, localStorage, setTimeout, clearTimeout,
+    fetch: async (url) => ({
+      ok: true,
+      json: async () => (String(url).includes('themes.php') ? { themes: manyThemes } : manifest),
+    }),
+  });
+  await tick();
+  check(manyNodes.get('theme-switcher').children.length === 18, '18 dropped-in themes render as swatches');
+  manyNodes.get('theme-switcher').children[17].click();
+  check(manyDoc.documentElement.getAttribute('data-theme') === 'theme-17'
+    && manyNodes.get('theme-switcher').children[17].getAttribute('aria-pressed') === 'true', 'last of many themes is selectable');
 
   console.log('Initial load from localStorage');
   store.set('portfolio-tag', 'warm');
@@ -467,7 +521,8 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
     title: '', activeElement: null, body: new FakeNode('body'),
     documentElement: new FakeNode('html'),
     getElementById: (id) => savedNodes.get(id) || null,
-    querySelectorAll: (selector) => (selector === '.swatch' ? makeSwatches() : []),
+    querySelector: () => null,
+    querySelectorAll: () => [],
     createElement: (tag) => new FakeNode(tag),
     createDocumentFragment: () => new FakeNode('fragment'),
     addEventListener() {}, contains: () => true,
@@ -478,7 +533,10 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
     window: { location: { pathname: '/', search: '', hash: '' }, addEventListener() {} },
     console, URL, Intl, Date, Number, String, Array, Boolean, Math,
     Image: class FakeImage {}, localStorage, setTimeout, clearTimeout,
-    fetch: async () => ({ ok: true, json: async () => manifest }),
+    fetch: async (url) => ({
+      ok: true,
+      json: async () => (String(url).includes('themes.php') ? themeManifest : manifest),
+    }),
   });
   await tick();
   check(savedDoc.documentElement.getAttribute('data-tags') === '0' && savedNodes.get('controls').getAttribute('aria-hidden') === 'true', 'initial hidden tags state loaded from localStorage');

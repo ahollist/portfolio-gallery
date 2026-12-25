@@ -1,4 +1,4 @@
-/* Structural tokens only. Palette variables live in themes.css (drop-in). */
+/* Structural tokens only. Palette variables live in assets/themes/*.css (drop-in). */
 :root {
   /* Density detents: 0 Tight, 1 Compact (default), 2 Balanced, 3 Spacious */
   --density: 1;
@@ -105,7 +105,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   display: flex;
   flex-direction: column;
   /* Fixed width: no width animation, so inner elements never slide sideways. */
-  width: min(250px, calc(100vw - var(--space) - env(safe-area-inset-right, 0px) - var(--s-4)));
+  width: min(300px, calc(100vw - var(--space) - env(safe-area-inset-right, 0px) - var(--s-4)));
   padding: 0;
   background: transparent;
   box-shadow: none;
@@ -142,7 +142,8 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 }
 
 .settings-menu.is-open .settings-viewport {
-  max-height: 18rem;
+  max-height: min(60vh, 32rem);
+  overflow-y: auto;
   margin-top: var(--s-2);
 }
 
@@ -220,17 +221,23 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 
 .theme-switcher {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--s-2);
+  max-height: 9rem;
+  overflow-y: auto;
+  padding: 2px;
 }
 
 .swatch {
   appearance: none;
-  width: 14px;
-  height: 14px;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
   padding: 0;
   border: 1px solid var(--muted);
-  background: var(--swatch-preview);
+  background: var(--swatch-preview, var(--surface));
   border-radius: 50%;
   cursor: pointer;
   transition: transform 140ms ease, box-shadow 140ms ease;

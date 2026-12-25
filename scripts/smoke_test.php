@@ -83,6 +83,8 @@ mkdir($tmp . '/api', 0775, true);
 mkdir($tmp . '/photos', 0775, true);
 copy($devRoot . '/api/classify.php', $tmp . '/api/classify.php');
 copy($devRoot . '/api/gallery.php', $tmp . '/api/gallery.php');
+copy($repoRoot . '/root/site_config.php', $tmp . '/site_config.php');
+copy($repoRoot . '/root/site.config.defaults.php', $tmp . '/site.config.defaults.php');
 $configSource = var_export($devRoot . '/config.php', true);
 file_put_contents($tmp . '/config.php', "<?php\n\$cfg = require {$configSource};\n\$cfg['photosDir'] = __DIR__ . '/photos';\n\$cfg['cacheDir'] = __DIR__ . '/cache';\nreturn \$cfg;\n");
 
@@ -148,6 +150,8 @@ try {
     check(isset($gallery['generatedAt'], $gallery['site'], $gallery['tags'], $gallery['autoTags'], $gallery['photos']), 'top-level contract keys');
     check($gallery['site']['gpsEnabled'] === false && $gallery['site']['linkOriginals'] === false, 'privacy defaults');
     check($gallery['site']['lightboxOriginals'] === true, 'lightboxOriginals enabled by default');
+    check($gallery['site']['title'] === 'Photography Portfolio', 'site title from shared config defaults');
+    check($gallery['site']['defaultTheme'] === 'cream' && $gallery['site']['defaultDensity'] === 'compact', 'site view defaults exposed');
     check(count($gallery['photos']) === 5, '5 valid photos indexed (corrupt.jpg skipped, skip.jpg excluded)');
 
     $alpinePhoto = findPhoto($gallery, 'alpine%20dawn.jpg');
