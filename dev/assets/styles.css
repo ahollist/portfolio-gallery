@@ -274,7 +274,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   align-items: center;
   justify-content: space-between;
   gap: 0.85rem 1.5rem;
-  padding: 1.2rem 0 0;
+  padding: 1.2rem 0 0.4rem;
 }
 
 .tag-row {
