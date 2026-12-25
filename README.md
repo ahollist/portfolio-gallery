@@ -88,7 +88,7 @@ The registry takes no user input, allowlists filenames to `[a-z0-9_-]+\.css`, se
 
 ## Personalization & configuration
 
-Clone this repo has no personal data in it. To personalize a host, copy `site.config.example.php` to `site.config.php` in the web root (next to the deployed `site.config.defaults.php`), edit it, and leave it there. It is **gitignored, denied by `.htaccess`, and excluded from deploys**, so code updates never overwrite it. One file configures both the landing page and portfolio:
+The repository contains no personal data. To personalize a host, copy `site.config.example.php` from the repo to `site.config.php` in the host's web root (next to the deployed `site.config.defaults.php`), edit it, and leave it there. It is **gitignored, denied by `.htaccess`, and excluded from deploys**, so code updates never overwrite it. One file configures both the landing page and portfolio:
 
 ```php
 <?php
