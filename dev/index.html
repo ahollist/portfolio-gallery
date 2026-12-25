@@ -12,7 +12,7 @@
       if (localStorage.getItem('portfolio-tags-visible') === '0') document.documentElement.setAttribute('data-tags', '0');
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="assets/styles.css?v=19">
+  <link rel="stylesheet" href="assets/styles.css?v=20">
   <script src="assets/app.js" defer></script>
 </head>
 <body>
@@ -29,27 +29,29 @@
       </svg>
       <svg class="icon-close" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><use href="#icon-close"/></svg>
     </button>
-    <div class="settings-content" id="settings-content" aria-hidden="true" hidden>
-      <div class="settings-group">
-        <span class="settings-label">Theme</span>
-        <div class="theme-switcher" id="theme-switcher" role="group" aria-label="Color theme">
-          <button type="button" class="swatch swatch-cream" data-theme="cream" aria-label="Cream theme" aria-pressed="true" title="Cream"></button>
-          <button type="button" class="swatch swatch-dark" data-theme="dark" aria-label="Dark theme" aria-pressed="false" title="Dark"></button>
-          <button type="button" class="swatch swatch-blue" data-theme="blue" aria-label="Slate blue theme" aria-pressed="false" title="Slate blue"></button>
-          <button type="button" class="swatch swatch-moss" data-theme="moss" aria-label="Moss theme" aria-pressed="false" title="Moss"></button>
+    <div class="settings-viewport">
+      <div class="settings-content" id="settings-content" aria-hidden="true" hidden>
+        <div class="settings-group">
+          <span class="settings-label">Theme</span>
+          <div class="theme-switcher" id="theme-switcher" role="group" aria-label="Color theme">
+            <button type="button" class="swatch swatch-cream" data-theme="cream" aria-label="Cream theme" aria-pressed="true" title="Cream"></button>
+            <button type="button" class="swatch swatch-dark" data-theme="dark" aria-label="Dark theme" aria-pressed="false" title="Dark"></button>
+            <button type="button" class="swatch swatch-blue" data-theme="blue" aria-label="Slate blue theme" aria-pressed="false" title="Slate blue"></button>
+            <button type="button" class="swatch swatch-moss" data-theme="moss" aria-label="Moss theme" aria-pressed="false" title="Moss"></button>
+          </div>
         </div>
-      </div>
-      <div class="settings-divider"></div>
-      <button type="button" class="toggle" id="tags-toggle" aria-pressed="true">
-        <span class="toggle-dot" aria-hidden="true"></span>
-        <span>Tags</span>
-      </button>
-      <div class="settings-sort">
-        <label class="sort-label" for="sort-select">Sort</label>
-        <select id="sort-select" class="sort-select">
-          <option value="newest">Newest</option>
-          <option value="oldest">Oldest</option>
-        </select>
+        <div class="settings-divider"></div>
+        <button type="button" class="toggle" id="tags-toggle" aria-pressed="true">
+          <span class="toggle-dot" aria-hidden="true"></span>
+          <span>Tags</span>
+        </button>
+        <div class="settings-sort">
+          <label class="sort-label" for="sort-select">Sort</label>
+          <select id="sort-select" class="sort-select">
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
+          </select>
+        </div>
       </div>
     </div>
   </div>

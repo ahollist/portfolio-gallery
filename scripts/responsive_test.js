@@ -49,11 +49,13 @@ check(/position:\s*fixed/.test(menuRule) && /z-index:\s*1000/.test(menuRule), 's
 check(/z-index:\s*2000/.test(lightboxRule), 'lightbox above settings menu');
 check(/env\(safe-area-inset-top/.test(menuRule) && /env\(safe-area-inset-right/.test(menuRule), 'settings menu respects safe-area insets');
 const menuOpenRule = ruleBlock('.settings-menu.is-open');
-check(/width:\s*min\(250px,\s*calc\(100vw -/.test(menuOpenRule), 'open settings menu cannot exceed small viewport');
+const viewportRule = ruleBlock('.settings-viewport');
+check(/width:\s*min\(250px,\s*calc\(100vw -/.test(menuRule) && !/width:/.test(menuOpenRule), 'settings menu has fixed viewport-safe width (no sideways slide)');
 check(/background:\s*var\(--panel-bg\)/.test(menuOpenRule) && /box-shadow:\s*var\(--panel-shadow\)/.test(menuOpenRule), 'open settings menu is opaque with shadow so header text cannot show through');
-check(/box-shadow:\s*none/.test(menuRule), 'closed settings button has no panel shadow');
-check(/overflow:\s*hidden/.test(menuRule), 'settings menu clips contents to its boundary during expansion');
-check(/min-width:\s*0/.test(ruleBlock('.settings-content')) && /opacity 140ms ease 90ms/.test(ruleBlock('.settings-content')), 'settings content waits for expansion before fading in');
+check(/box-shadow:\s*none/.test(menuRule) && /pointer-events:\s*none/.test(menuRule), 'closed settings button has no panel shadow or hit area');
+check(/pointer-events:\s*auto/.test(menuOpenRule), 'open settings menu accepts interaction');
+check(/overflow:\s*hidden/.test(viewportRule) && /padding:\s*0\.35rem 1\.15rem 0\.25rem 0/.test(viewportRule), 'settings viewport clips contents inside a padded inner boundary');
+check(/opacity 140ms ease 60ms/.test(ruleBlock('.settings-menu.is-open .settings-content')), 'settings content fades in gently after the menu opens');
 check(/overflow:\s*hidden auto/.test(ruleBlock('.info-panel')), 'Info panel clips horizontal overflow');
 
 console.log('Small-screen & mobile scrolling');

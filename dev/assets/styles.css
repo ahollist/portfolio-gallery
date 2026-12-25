@@ -138,25 +138,25 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   z-index: 1000;
   display: flex;
   flex-direction: column;
-  width: 1.85rem;
+  /* Fixed width: no width animation, so inner elements never slide sideways. */
+  width: min(250px, calc(100vw - var(--space) - env(safe-area-inset-right, 0px) - 1rem));
   padding: 0;
   background: transparent;
   box-shadow: none;
   border: 0;
   border-radius: 2px;
-  overflow: hidden; /* clip contents to the menu boundary while width animates */
-  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1),
-              padding 220ms ease, background 180ms ease, box-shadow 180ms ease;
+  pointer-events: none;
+  transition: padding 180ms ease, background 160ms ease, box-shadow 160ms ease;
 }
 
 .settings-menu.is-open {
-  width: min(250px, calc(100vw - var(--space) - env(safe-area-inset-right, 0px) - 1rem));
   padding: 0 0 1.1rem 1.15rem;
   background: var(--panel-bg);
   box-shadow: var(--panel-shadow);
+  pointer-events: auto;
 }
 
-.settings-toggle { align-self: flex-end; }
+.settings-toggle { align-self: flex-end; pointer-events: auto; }
 .settings-toggle:focus-visible,
 .info-close:focus-visible { outline-offset: -2px; }
 
@@ -164,24 +164,32 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 .settings-toggle[aria-expanded="true"] .icon-dots { display: none; }
 .settings-toggle[aria-expanded="true"] .icon-close { display: block; }
 
+/* Padded clipping boundary inside the menu: contents are masked with breathing room. */
+.settings-viewport {
+  overflow: hidden;
+  padding: 0.35rem 1.15rem 0.25rem 0;
+  max-height: 0;
+  margin-top: 0;
+  transition: max-height 200ms cubic-bezier(0.22, 1, 0.36, 1), margin-top 200ms ease;
+}
+
+.settings-menu.is-open .settings-viewport {
+  max-height: 18rem;
+  margin-top: 0.65rem;
+}
+
 .settings-content {
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
   min-width: 0;
-  padding: 0.35rem 1.15rem 0.25rem 0;
-  max-height: 0;
-  margin-top: 0;
   opacity: 0;
-  overflow: hidden;
-  transition: max-height 220ms cubic-bezier(0.22, 1, 0.36, 1),
-              margin-top 220ms ease, opacity 140ms ease 90ms;
+  transition: opacity 110ms ease;
 }
 
 .settings-menu.is-open .settings-content {
-  max-height: 18rem;
-  margin-top: 0.65rem;
   opacity: 1;
+  transition: opacity 140ms ease 60ms;
 }
 
 .settings-group,
