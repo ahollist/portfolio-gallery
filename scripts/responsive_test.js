@@ -48,7 +48,10 @@ check(/position:\s*relative/.test(pageRule) && /z-index:\s*0/.test(pageRule), 'p
 check(/position:\s*fixed/.test(menuRule) && /z-index:\s*1000/.test(menuRule), 'settings menu fixed above page content');
 check(/z-index:\s*2000/.test(lightboxRule), 'lightbox above settings menu');
 check(/env\(safe-area-inset-top/.test(menuRule) && /env\(safe-area-inset-right/.test(menuRule), 'settings menu respects safe-area insets');
-check(/width:\s*min\(250px,\s*calc\(100vw -/.test(ruleBlock('.settings-menu.is-open')), 'open settings menu cannot exceed small viewport');
+const menuOpenRule = ruleBlock('.settings-menu.is-open');
+check(/width:\s*min\(250px,\s*calc\(100vw -/.test(menuOpenRule), 'open settings menu cannot exceed small viewport');
+check(/background:\s*var\(--panel-bg\)/.test(menuOpenRule) && /box-shadow:\s*var\(--panel-shadow\)/.test(menuOpenRule), 'open settings menu is opaque with shadow so header text cannot show through');
+check(/box-shadow:\s*none/.test(menuRule), 'closed settings button has no panel shadow');
 
 console.log('Small-screen & mobile scrolling');
 check(/height:\s*100dvh/.test(lightboxRule) && /overscroll-behavior:\s*contain/.test(lightboxRule), 'lightbox uses dynamic viewport height and contains overscroll');

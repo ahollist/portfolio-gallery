@@ -141,6 +141,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   width: 1.85rem;
   padding: 0;
   background: transparent;
+  box-shadow: none;
   border: 0;
   border-radius: 2px;
   transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -150,6 +151,8 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 .settings-menu.is-open {
   width: min(250px, calc(100vw - var(--space) - env(safe-area-inset-right, 0px) - 1rem));
   padding: 0 0 1.1rem 1.15rem;
+  background: var(--panel-bg);
+  box-shadow: var(--panel-shadow);
 }
 
 .settings-toggle { align-self: flex-end; }
