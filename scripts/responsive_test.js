@@ -59,7 +59,7 @@ check(/opacity 140ms ease 60ms/.test(ruleBlock('.settings-menu.is-open .settings
 check(/overflow:\s*hidden auto/.test(ruleBlock('.info-panel')), 'Info panel clips horizontal overflow');
 check(/max-height 220ms/.test(ruleBlock('.controls-viewport')) && /opacity 180ms ease/.test(ruleBlock('.controls-viewport')), 'tag row viewport animates symmetrically with measured max-height');
 check(/max-height:\s*0/.test(ruleBlock('[data-tags="0"] .controls-viewport')) && /translateY\(-6px\)/.test(ruleBlock('[data-tags="0"] .controls-viewport')), 'hidden tag row glides up under the header separator');
-check(/padding:\s*1\.2rem 0 0\.4rem/.test(ruleBlock('.controls')), 'tag row has bottom padding so chips are not clipped');
+check(/padding:\s*1\.2rem 0 0\.75rem/.test(ruleBlock('.controls')), 'tag row has generous bottom padding so chips are not clipped');
 
 console.log('Small-screen & mobile scrolling');
 check(/height:\s*100dvh/.test(lightboxRule) && /overscroll-behavior:\s*contain/.test(lightboxRule), 'lightbox uses dynamic viewport height and contains overscroll');

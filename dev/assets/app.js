@@ -218,7 +218,8 @@
   // slides out from under the header separator and back in by the same motion.
   function syncTagsViewport(open) {
     const viewport = el.controlsViewport;
-    const height = `${viewport.scrollHeight}px`;
+    // +4px cushion avoids subpixel rounding clipping chip borders/focus rings.
+    const height = `${viewport.scrollHeight + 4}px`;
     el.tagsToggle.setAttribute('aria-pressed', String(open));
     el.controls.setAttribute('aria-hidden', String(!open));
     if ('inert' in el.controls) el.controls.inert = !open;
@@ -643,7 +644,7 @@
 
   window.addEventListener('resize', () => {
     if (state.tagsVisible && state.data) {
-      el.controlsViewport.style.maxHeight = `${el.controlsViewport.scrollHeight}px`;
+      el.controlsViewport.style.maxHeight = `${el.controlsViewport.scrollHeight + 4}px`;
     }
   });
 
