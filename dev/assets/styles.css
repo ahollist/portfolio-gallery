@@ -185,9 +185,10 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 
 .density-slider {
   appearance: none;
-  width: 100%;
+  /* Fixed 8px inset keeps the thumb ring clear of the viewport clip at tight density. */
+  width: calc(100% - 16px);
   height: 2px;
-  margin: var(--s-2) 0;
+  margin: max(var(--s-3), 12px) 8px;
   background: var(--panel-line);
   border-radius: 2px;
   cursor: pointer;
@@ -214,9 +215,10 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   cursor: pointer;
 }
 
-.density-slider:focus-visible {
+.density-slider:focus-visible::-webkit-slider-thumb,
+.density-slider:focus-visible::-moz-range-thumb {
   outline: 2px solid var(--focus-color);
-  outline-offset: 4px;
+  outline-offset: 3px;
 }
 
 .theme-switcher {
