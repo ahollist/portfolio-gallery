@@ -40,6 +40,7 @@
     lightboxStage: $('lightbox-stage'),
     originalLink: $('original-link'),
     infoToggle: $('info-toggle'),
+    infoClose: $('info-close'),
     infoPanel: $('info-panel'),
     infoList: $('info-list'),
   };
@@ -621,6 +622,7 @@
   el.lightboxPrev.addEventListener('click', () => step(-1));
   el.lightboxNext.addEventListener('click', () => step(1));
   el.infoToggle.addEventListener('click', () => setInfoOpen(!state.infoOpen));
+  el.infoClose.addEventListener('click', () => setInfoOpen(false));
 
   loadPreferences();
   load();

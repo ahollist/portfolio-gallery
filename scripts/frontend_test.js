@@ -105,6 +105,7 @@ class FakeNode {
       ev.preventDefault = function () { this.defaultPrevented = true; };
     }
     if (ev.bubbles === undefined) ev.bubbles = true;
+    if (ev.target === undefined) ev.target = this;
     for (let node = this; node; node = ev.bubbles ? node.parent : null) {
       for (const fn of node.listeners.get(ev.type) || []) fn(ev);
     }
@@ -143,7 +144,7 @@ const ids = [
   'status', 'grid', 'empty', 'clear-filter', 'error', 'retry', 'footer-count',
   'lightbox', 'lightbox-close', 'lightbox-prev', 'lightbox-next',
   'lightbox-counter', 'lightbox-image', 'lightbox-caption', 'lightbox-loading',
-  'lightbox-stage', 'original-link', 'info-toggle', 'info-panel', 'info-list',
+  'lightbox-stage', 'original-link', 'info-toggle', 'info-close', 'info-panel', 'info-list',
 ];
 const nodes = new Map(ids.map((id) => [id, new FakeNode('div', id)]));
 const backdrop = new FakeNode('div');
@@ -156,6 +157,7 @@ nodes.get('sort-select').parent = nodes.get('settings-menu');
 nodes.get('info-panel').className = 'info-panel';
 nodes.get('info-list').parent = nodes.get('info-panel');
 nodes.get('info-panel').parent = nodes.get('lightbox');
+nodes.get('info-close').parent = nodes.get('info-panel');
 nodes.get('lightbox-close').parent = nodes.get('lightbox');
 
 const makeSwatches = () => ['cream', 'dark', 'blue', 'moss'].map((name) => {
@@ -322,6 +324,10 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   check($('info-panel').hidden, 'Info panel is hidden after glide-out completes');
   clickLightbox($('lightbox-image'));
   check(!$('lightbox').hidden && !$('info-panel').hidden && $('info-panel').classList.contains('is-open'), 'clicking the photo glides Info panel back in');
+  $('info-close').click();
+  check(!$('lightbox').hidden && !$('info-panel').classList.contains('is-open'), 'info panel close button glides it shut');
+  await new Promise((resolve) => setTimeout(resolve, 260));
+  $('info-toggle').click();
   clickLightbox(backdrop);
   check($('lightbox').hidden, 'clicking the dark backdrop closes the viewer');
   check(document.activeElement === tile, 'focus restored to triggering tile');

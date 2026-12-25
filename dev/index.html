@@ -12,7 +12,7 @@
       if (localStorage.getItem('portfolio-tags-visible') === '0') document.documentElement.setAttribute('data-tags', '0');
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="assets/styles.css?v=14">
+  <link rel="stylesheet" href="assets/styles.css?v=15">
   <script src="assets/app.js" defer></script>
 </head>
 <body>
@@ -107,7 +107,14 @@
       </div>
 
       <aside class="info-panel" id="info-panel" aria-label="Photo metadata" aria-hidden="true" hidden>
-        <h2 class="info-heading">Photo info</h2>
+        <div class="info-header">
+          <h2 class="info-heading">Photo info</h2>
+          <button type="button" class="info-close" id="info-close" aria-label="Close photo info" title="Close photo info">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+              <path d="M4 4l8 8M12 4l-8 8"/>
+            </svg>
+          </button>
+        </div>
         <dl class="info-list" id="info-list"></dl>
       </aside>
     </div>
