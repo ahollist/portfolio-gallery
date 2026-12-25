@@ -14,6 +14,7 @@ const vm = require('node:vm');
 const devRoot = path.join(__dirname, '..', 'dev');
 const html = fs.readFileSync(path.join(devRoot, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(devRoot, 'assets/styles.css'), 'utf8');
+const themesCss = fs.readFileSync(path.join(devRoot, 'assets/themes.css'), 'utf8');
 const appSource = fs.readFileSync(path.join(devRoot, 'assets/app.js'), 'utf8');
 
 let passed = 0;
@@ -37,7 +38,10 @@ function ruleBlock(selector) {
 console.log('Mobile markup & viewport');
 check(/<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">/.test(html), 'viewport meta with safe-area support');
 check(html.indexOf('id="settings-menu"') < html.indexOf('class="page"'), 'settings menu precedes page content in DOM');
-check(/assets\/styles\.css\?v=\d+/.test(html), 'stylesheet has cache-busting version');
+check(/assets\/themes\.css\?v=\d+/.test(html) && /assets\/styles\.css\?v=\d+/.test(html), 'theme drop-in and structural stylesheets loaded with cache-busting versions');
+check(/:root \{/.test(themesCss) && /\[data-theme="dark"\]/.test(themesCss)
+  && /\[data-theme="blue"\]/.test(themesCss) && /\[data-theme="moss"\]/.test(themesCss), 'themes.css defines all palettes as variable blocks');
+check(!/#[0-9a-fA-F]{6}/.test(css.replace(/\.swatch-(cream|dark|blue|moss)\s*\{[^}]*\}/g, '')), 'styles.css has no hardcoded palette colors outside swatch previews');
 
 console.log('Layering & stacking context');
 const pageRule = ruleBlock('.page');
@@ -67,7 +71,7 @@ check(/padding:\s*var\(--s-3\) 0 var\(--s-3\)/.test(ruleBlock('.controls')), 'ta
 
 console.log('Small-screen & mobile scrolling');
 check(/height:\s*100dvh/.test(lightboxRule) && /overscroll-behavior:\s*contain/.test(lightboxRule), 'lightbox uses dynamic viewport height and contains overscroll');
-check(/max-height:\s*calc\(100dvh - 9\.5rem\)/.test(ruleBlock('.lightbox-stage img')), 'lightbox image fits dynamic mobile viewport');
+check(/max-height:\s*calc\(100dvh - 9\.5rem \* var\(--density\)\)/.test(ruleBlock('.lightbox-stage img')), 'lightbox image fits dynamic mobile viewport');
 check(/position:\s*fixed/.test(lockedRule) && /overscroll-behavior:\s*none/.test(lockedRule), 'scroll lock is robust on mobile browsers');
 const mobileBlock = css.match(/@media \(max-width: 600px\) \{([\s\S]*?)\n\}/);
 check(Boolean(mobileBlock), 'mobile breakpoint present');
@@ -78,6 +82,12 @@ if (mobileBlock) {
   check(/width:\s*min\(250px,\s*calc\(100vw - var\(--s-4\) - env\(safe-area-inset-right/.test(m), 'mobile Info panel fits narrow viewport');
 }
 check(/@media \(prefers-reduced-motion: reduce\)/.test(css), 'reduced-motion support');
+
+console.log('Density detents');
+check(/id="density-slider"[^>]*min="0" max="3" step="1"/.test(html), 'spacing slider has four discrete detents');
+check(/data-density="tight"/.test(css) && /data-density="compact"/.test(css)
+  && /data-density="balanced"/.test(css) && /data-density="spacious"/.test(css), 'all four density detents defined');
+check(/--s-4:\s*calc\(1rem \* var\(--density\)\)/.test(css), 'spacing tokens scale with density');
 
 console.log('360px viewport behavior');
 class Node {
@@ -90,6 +100,7 @@ class Node {
     this.attrs = new Map();
     this.hidden = false;
     this.textContentValue = '';
+    this.value = '';
     this.className = '';
     this.offsetParent = {};
     this.scrollHeight = 0;
@@ -172,6 +183,7 @@ class Node {
 
 const ids = [
   'site-title', 'site-meta', 'settings-toggle', 'settings-menu', 'settings-content',
+  'density-slider', 'density-label',
   'controls', 'controls-viewport', 'tag-row', 'tags-toggle', 'sort-select', 'status', 'grid', 'empty',
   'clear-filter', 'error', 'retry', 'footer-count', 'lightbox', 'lightbox-close',
   'lightbox-prev', 'lightbox-next', 'lightbox-counter', 'lightbox-image',
@@ -181,6 +193,7 @@ const ids = [
 const nodes = new Map(ids.map((id) => [id, new Node('div', id)]));
 const backdrop = new Node('div');
 backdrop.parent = nodes.get('lightbox');
+nodes.get('density-slider').value = '1';
 nodes.get('settings-content').hidden = true;
 nodes.get('settings-toggle').setAttribute('aria-expanded', 'false');
 nodes.get('info-panel').className = 'info-panel';
@@ -240,6 +253,11 @@ vm.runInNewContext(appSource, {
   await new Promise((resolve) => setImmediate(resolve));
   const $ = (id) => nodes.get(id);
   check($('grid').children.length === 2, 'gallery renders at 360px');
+  $('density-slider').value = '3';
+  $('density-slider').dispatchEvent({ type: 'input' });
+  check(document.documentElement.getAttribute('data-density') === 'spacious'
+    && $('density-label').textContent === 'Spacious'
+    && store.get('portfolio-density') === '3', 'spacing slider selects spacious detent and persists');
   $('settings-toggle').click();
   check($('settings-menu').classList.contains('is-open') && !$('settings-content').hidden, 'settings menu opens on small viewport');
   $('grid').children[0].click();

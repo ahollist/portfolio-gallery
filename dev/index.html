@@ -8,11 +8,16 @@
   <script>
     try {
       var t = localStorage.getItem('portfolio-theme');
-      if (t === 'dark' || t === 'blue' || t === 'moss') document.documentElement.setAttribute('data-theme', t);
+      if (t && /^[a-z0-9-]+$/.test(t)) document.documentElement.setAttribute('data-theme', t);
+      var d = localStorage.getItem('portfolio-density');
+      if (d !== null && /^[0-3]$/.test(d)) {
+        document.documentElement.setAttribute('data-density', ['tight', 'compact', 'balanced', 'spacious'][Number(d)]);
+      }
       if (localStorage.getItem('portfolio-tags-visible') === '0') document.documentElement.setAttribute('data-tags', '0');
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="assets/styles.css?v=26">
+  <link rel="stylesheet" href="assets/themes.css?v=1">
+  <link rel="stylesheet" href="assets/styles.css?v=27">
   <script src="assets/app.js" defer></script>
 </head>
 <body>
@@ -51,6 +56,18 @@
             <option value="newest">Newest</option>
             <option value="oldest">Oldest</option>
           </select>
+        </div>
+        <div class="settings-divider"></div>
+        <div class="settings-density">
+          <div class="settings-group">
+            <label class="settings-label" for="density-slider">Spacing</label>
+            <span class="density-label" id="density-label">Compact</span>
+          </div>
+          <input type="range" id="density-slider" class="density-slider" min="0" max="3" step="1" value="1" list="density-detents" aria-label="Spacing">
+          <datalist id="density-detents">
+            <option value="0"></option><option value="1"></option>
+            <option value="2"></option><option value="3"></option>
+          </datalist>
         </div>
       </div>
     </div>

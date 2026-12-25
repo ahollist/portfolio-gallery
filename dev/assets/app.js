@@ -18,6 +18,8 @@
     settingsToggle: $('settings-toggle'),
     settingsMenu: $('settings-menu'),
     settingsContent: $('settings-content'),
+    densitySlider: $('density-slider'),
+    densityLabel: $('density-label'),
     controls: $('controls'),
     controlsViewport: $('controls-viewport'),
     tagRow: $('tag-row'),
@@ -607,11 +609,13 @@
     setSettingsOpen(false);
   });
 
-  const validThemes = ['cream', 'dark', 'blue', 'moss'];
+  // Valid themes come from the swatches in index.html, so a new [data-theme]
+  // block in themes.css + a new swatch button requires no JS changes.
   const swatches = Array.from(document.querySelectorAll('.swatch'));
+  const validThemes = swatches.map((s) => s.getAttribute('data-theme'));
   function applyTheme(theme) {
-    const name = validThemes.includes(theme) ? theme : 'cream';
-    if (name === 'cream') {
+    const name = validThemes.includes(theme) ? theme : (validThemes[0] || 'cream');
+    if (name === validThemes[0]) {
       document.documentElement.removeAttribute('data-theme');
     } else {
       document.documentElement.setAttribute('data-theme', name);
@@ -624,7 +628,21 @@
   for (const swatch of swatches) {
     swatch.addEventListener('click', () => applyTheme(swatch.getAttribute('data-theme')));
   }
-  applyTheme(document.documentElement.getAttribute('data-theme') || 'cream');
+  applyTheme(document.documentElement.getAttribute('data-theme') || validThemes[0] || 'cream');
+
+  /* Density detents (compact ↔ spacious) */
+  const densityDetents = ['tight', 'compact', 'balanced', 'spacious'];
+  function applyDensity(index, persist = true) {
+    const i = Math.min(densityDetents.length - 1, Math.max(0, Math.trunc(Number(index) || 0)));
+    const name = densityDetents[i];
+    document.documentElement.setAttribute('data-density', name);
+    el.densitySlider.value = String(i);
+    el.densitySlider.setAttribute('aria-valuetext', name);
+    el.densityLabel.textContent = name[0].toUpperCase() + name.slice(1);
+    if (persist) setPref('portfolio-density', String(i));
+  }
+  el.densitySlider.addEventListener('input', () => applyDensity(el.densitySlider.value));
+  applyDensity(getPref('portfolio-density', '1'), false);
 
   /* Controls */
   el.tagsToggle.addEventListener('click', () => {

@@ -40,6 +40,7 @@ class FakeNode {
     this._text = '';
     this.href = '';
     this.src = '';
+    this.value = '';
     this.alt = '';
     this.loading = '';
     this.decoding = '';
@@ -141,6 +142,7 @@ class FakeNode {
 
 const ids = [
   'site-title', 'site-meta', 'settings-toggle', 'settings-menu', 'settings-content',
+  'density-slider', 'density-label',
   'controls', 'controls-viewport', 'tag-row', 'tags-toggle', 'sort-select',
   'status', 'grid', 'empty', 'clear-filter', 'error', 'retry', 'footer-count',
   'lightbox', 'lightbox-close', 'lightbox-prev', 'lightbox-next',
@@ -151,6 +153,7 @@ const nodes = new Map(ids.map((id) => [id, new FakeNode('div', id)]));
 const backdrop = new FakeNode('div');
 nodes.get('lightbox').append(backdrop);
 nodes.get('lightbox').hidden = true;
+nodes.get('density-slider').value = '1';
 nodes.get('settings-content').hidden = true;
 nodes.get('settings-toggle').setAttribute('aria-expanded', 'false');
 nodes.get('tags-toggle').parent = nodes.get('settings-menu');
