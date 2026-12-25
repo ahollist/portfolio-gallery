@@ -1,0 +1,16 @@
+/* Cream (default) — palette variables and swatch preview. */
+:root {
+  --bg: #f7f4ee;
+  --surface: #ece7de;
+  --ink: #221f1b;
+  --muted: #7a7368;
+  --hairline: #dfd8cc;
+  --active: #221f1b;
+  --lb-backdrop: #0c0b0a;
+  --lb-panel: #1c1916;
+  --dark-ink: #f3f0ea;
+  --dark-muted: #a09a90;
+  --dark-line: #302c27;
+}
+
+.swatch-cream { --swatch-preview: #f7f4ee; }

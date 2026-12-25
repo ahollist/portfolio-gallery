@@ -1,0 +1,16 @@
+/* Slate blue — palette variables and swatch preview. */
+[data-theme="blue"] {
+  --bg: #1b2c3d;
+  --surface: #253b52;
+  --ink: #eaf1f8;
+  --muted: #9bb2c8;
+  --hairline: #314963;
+  --active: #eaf1f8;
+  --lb-backdrop: #0b1420;
+  --lb-panel: #142233;
+  --dark-ink: #eaf1f8;
+  --dark-muted: #9bb2c8;
+  --dark-line: #26374a;
+}
+
+.swatch-blue { --swatch-preview: #5d84ab; }

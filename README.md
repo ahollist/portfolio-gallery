@@ -77,9 +77,11 @@ Curated tags are merged from three sources into `tags` (authoritative); `autoTag
 
 Theme (cream, dark, slate blue, moss), Spacing detent (Tight / Compact / Balanced / Spacious), Tags visibility, active tag filter, and sort order persist in `localStorage` under `portfolio-*` keys. Hiding the tag row keeps the active filter applied and remembers it for when Tags is shown again.
 
-### Themes (single-file drop-in)
+### Themes (drop-in files)
 
-All palette colors live in `dev/assets/themes.css` as `:root` defaults plus `[data-theme="..."]` variable blocks — `styles.css` contains no theme colors. To add a theme: append a `[data-theme="your-name"]` block defining `--bg`, `--surface`, `--ink`, `--muted`, `--hairline`, `--active`, `--lb-backdrop`, `--lb-panel`, `--dark-ink`, `--dark-muted`, `--dark-line`, then add a matching `<button class="swatch" data-theme="your-name">` in `dev/index.html`. Theme names are derived from the swatches, so no JS edits are needed.
+Each theme is a standalone file in `dev/assets/themes/` defining its palette variables (`--bg`, `--surface`, `--ink`, `--muted`, `--hairline`, `--active`, `--lb-backdrop`, `--lb-panel`, `--dark-ink`, `--dark-muted`, `--dark-line`) plus its own `--swatch-preview` color. `dev/assets/themes.php` emits an `@import` for every `*.css` file in that directory, so adding a file requires no registry edit — then add a matching `<button class="swatch" data-theme="your-name">` in `dev/index.html`. Theme names are derived from the swatches, so no JS edits are needed. `styles.css` contains no palette or preview colors.
+
+The registry takes no user input, never echoes file contents, allowlists filenames to `[a-z0-9_-]+\.css`, and serves `text/css` with `nosniff` and `no-cache`.
 
 ## Configuration (`dev/config.php`)
 

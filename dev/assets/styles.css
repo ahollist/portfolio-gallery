@@ -230,16 +230,13 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   height: 14px;
   padding: 0;
   border: 1px solid var(--muted);
+  background: var(--swatch-preview);
   border-radius: 50%;
   cursor: pointer;
   transition: transform 140ms ease, box-shadow 140ms ease;
 }
 
 .swatch:hover { transform: scale(1.15); }
-.swatch-cream { background: #f7f4ee; }
-.swatch-dark { background: #1c1a17; }
-.swatch-blue { background: #5d84ab; }
-.swatch-moss { background: #6f8a63; }
 
 .swatch[aria-pressed="true"] {
   box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--ink);

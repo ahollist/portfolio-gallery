@@ -10,11 +10,17 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { execFileSync } = require('node:child_process');
 
 const devRoot = path.join(__dirname, '..', 'dev');
 const html = fs.readFileSync(path.join(devRoot, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(devRoot, 'assets/styles.css'), 'utf8');
-const themesCss = fs.readFileSync(path.join(devRoot, 'assets/themes.css'), 'utf8');
+const themesRegistry = fs.readFileSync(path.join(devRoot, 'assets/themes.php'), 'utf8');
+const themesCss = execFileSync('php', [path.join(devRoot, 'assets/themes.php')], { encoding: 'utf8' });
+const themeFiles = ['cream', 'dark', 'blue', 'moss'].map((name) => ({
+  name,
+  source: fs.readFileSync(path.join(devRoot, 'assets/themes', `${name}.css`), 'utf8'),
+}));
 const appSource = fs.readFileSync(path.join(devRoot, 'assets/app.js'), 'utf8');
 
 let passed = 0;
@@ -38,10 +44,15 @@ function ruleBlock(selector) {
 console.log('Mobile markup & viewport');
 check(/<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">/.test(html), 'viewport meta with safe-area support');
 check(html.indexOf('id="settings-menu"') < html.indexOf('class="page"'), 'settings menu precedes page content in DOM');
-check(/assets\/themes\.css\?v=\d+/.test(html) && /assets\/styles\.css\?v=\d+/.test(html), 'theme drop-in and structural stylesheets loaded with cache-busting versions');
-check(/:root \{/.test(themesCss) && /\[data-theme="dark"\]/.test(themesCss)
-  && /\[data-theme="blue"\]/.test(themesCss) && /\[data-theme="moss"\]/.test(themesCss), 'themes.css defines all palettes as variable blocks');
-check(!/#[0-9a-fA-F]{6}/.test(css.replace(/\.swatch-(cream|dark|blue|moss)\s*\{[^}]*\}/g, '')), 'styles.css has no hardcoded palette colors outside swatch previews');
+check(/assets\/themes\.php\?v=\d+/.test(html) && /assets\/styles\.css\?v=\d+/.test(html), 'theme registry and structural stylesheets loaded with cache-busting versions');
+check(/glob\(__DIR__ \. '\/themes\/\*\.css'\)/.test(themesRegistry), 'theme registry scans the themes directory automatically');
+check(/preg_match\(\x27\/\^\[a-z0-9_-\]\+\\\.css\$\/i\x27/.test(themesRegistry)
+  && /X-Content-Type-Options: nosniff/.test(themesRegistry), 'theme registry allowlists filenames and sets nosniff');
+check(themeFiles.every((t) => themesCss.includes(`@import url("themes/${t.name}.css")`)), 'PHP registry emits an import for every theme file');
+check(themeFiles.every((t) => /--swatch-preview:\s*#[0-9a-fA-F]{6}/.test(t.source)), 'each theme file defines its own swatch preview color');
+check(themeFiles.every((t) => t.name === 'cream' ? /:root \{/.test(t.source) : new RegExp(`\\[data-theme="${t.name}"\\] \\{`).test(t.source)), 'each theme file defines its palette variable block');
+check(/background:\s*var\(--swatch-preview\)/.test(ruleBlock('.swatch')), 'swatch preview sourced from theme variable');
+check(!/#[0-9a-fA-F]{6}/.test(css), 'styles.css contains no hardcoded colors');
 
 console.log('Layering & stacking context');
 const pageRule = ruleBlock('.page');

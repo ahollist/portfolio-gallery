@@ -1,0 +1,16 @@
+/* Moss — palette variables and swatch preview. */
+[data-theme="moss"] {
+  --bg: #1e281b;
+  --surface: #2a3726;
+  --ink: #eef2e9;
+  --muted: #a5b39c;
+  --hairline: #354332;
+  --active: #eef2e9;
+  --lb-backdrop: #0e130c;
+  --lb-panel: #1b2218;
+  --dark-ink: #eef2e9;
+  --dark-muted: #a5b39c;
+  --dark-line: #2e392a;
+}
+
+.swatch-moss { --swatch-preview: #6f8a63; }
