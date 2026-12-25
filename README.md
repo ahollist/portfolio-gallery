@@ -25,10 +25,12 @@ node scripts/responsive_test.js                              # 52 mobile/layerin
 
 mkdir -p dev/photos dev/cache
 cp test_photos/*.jpg dev/photos/       # gitignored copies; never commit photos
-php -S 127.0.0.1:8000 -t .
-# root landing:  http://127.0.0.1:8000/root/
-# portfolio app: http://127.0.0.1:8000/dev/
+php -S 127.0.0.1:8002 -t root scripts/serve.php
+# root landing:  http://127.0.0.1:8002/
+# portfolio app: http://127.0.0.1:8002/portfolio/
 ```
+
+`scripts/serve.php` is a tiny local router that mirrors the deployed URL layout (`/` → `root/`, `/portfolio/...` → `dev/`), so links, subpath-anchored JS, and local `site.config.php` personalization behave exactly as on the host.
 
 `scripts/frontend_test.js` takes an optional path to a `gallery.php` JSON manifest (defaults to `/tmp/oc-gallery-fixture.json`); produce one with `curl -sS http://127.0.0.1:8000/dev/api/gallery.php > /tmp/oc-gallery-fixture.json`.
 
