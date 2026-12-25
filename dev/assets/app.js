@@ -386,9 +386,11 @@
       glideTimers.delete(hideEl);
     }
     if (open) {
-      classEl.classList.add('is-open');
+      // Unhide first: if classEl === hideEl (Info panel), adding .is-open while
+      // display:none would snap straight to the open state without a transition.
       hideEl.hidden = false;
-      void hideEl.offsetWidth; // Start the transition from the closed state.
+      void hideEl.offsetWidth; // Commit the closed state before transitioning.
+      classEl.classList.add('is-open');
     } else {
       classEl.classList.remove('is-open');
       glideTimers.set(hideEl, setTimeout(() => {

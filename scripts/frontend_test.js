@@ -316,8 +316,18 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   check(!infoText.toLowerCase().includes('gps'), 'GPS omitted when disabled');
   check(!infoText.includes('Did not fire') && !infoText.includes('Flash'), 'false/empty metadata rows omitted rather than showing negative text');
 
+  const glideOrder = [];
+  const infoPanel = $('info-panel');
+  const originalAdd = infoPanel.classList.add.bind(infoPanel.classList);
+  infoPanel.classList.add = (...args) => { glideOrder.push('is-open'); originalAdd(...args); };
+  Object.defineProperty(infoPanel, 'hidden', {
+    get() { return this._hiddenFlag === undefined ? false : this._hiddenFlag; },
+    set(value) { this._hiddenFlag = value; if (!value) glideOrder.push('unhide'); },
+    configurable: true,
+  });
   document.dispatchKey('i');
   check(!$('info-panel').hidden && $('info-panel').classList.contains('is-open') && $('info-toggle').getAttribute('aria-expanded') === 'true', 'i key toggles Info panel with glide-in class');
+  check(glideOrder.indexOf('unhide') < glideOrder.indexOf('is-open'), 'Info panel is unhidden before glide-in class is added');
 
   const clickLightbox = (target) => $('lightbox').dispatchEvent({ type: 'click', target });
   clickLightbox($('info-list'));
