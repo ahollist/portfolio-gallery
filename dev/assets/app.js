@@ -419,12 +419,25 @@
     }
   }
 
+  let lockedScrollY = 0;
+  function lockScroll() {
+    lockedScrollY = window.scrollY || 0;
+    document.body.style.top = `-${lockedScrollY}px`;
+    document.body.classList.add('is-locked');
+  }
+  function unlockScroll() {
+    document.body.classList.remove('is-locked');
+    document.body.style.top = '';
+    if (typeof window.scrollTo === 'function') window.scrollTo(0, lockedScrollY);
+  }
+
   function openLightbox(index, trigger) {
     if (!state.visible[index]) return;
     state.lastFocus = trigger || document.activeElement;
     state.lightboxIndex = index;
+    setSettingsOpen(false); // keep the settings menu from layering over the viewer on small screens
     el.lightbox.hidden = false;
-    document.body.classList.add('is-locked');
+    lockScroll();
     el.lightboxClose.focus();
     showLightboxPhoto();
   }
@@ -432,7 +445,7 @@
   function closeLightbox() {
     if (el.lightbox.hidden) return;
     el.lightbox.hidden = true;
-    document.body.classList.remove('is-locked');
+    unlockScroll();
     el.lightboxImage.removeAttribute('src');
     state.lightboxIndex = -1;
     setInfoOpen(false);

@@ -16,7 +16,8 @@ Requires PHP 8.4 with `exif`, `gd` (WebP), and `imagick`.
 ```bash
 php scripts/doctor.php                 # check PHP version, extensions, limits
 php scripts/smoke_test.php             # 47 backend checks (isolated temp fixtures)
-node scripts/frontend_test.js /tmp/oc-gallery-fixture.json   # 70 frontend checks
+node scripts/frontend_test.js /tmp/oc-gallery-fixture.json   # 71 frontend checks
+node scripts/responsive_test.js                              # 25 mobile/layering checks
 
 mkdir -p dev/photos dev/cache
 cp test_photos/*.jpg dev/photos/       # gitignored copies; never commit photos

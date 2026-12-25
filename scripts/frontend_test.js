@@ -149,6 +149,7 @@ const ids = [
 const nodes = new Map(ids.map((id) => [id, new FakeNode('div', id)]));
 const backdrop = new FakeNode('div');
 nodes.get('lightbox').append(backdrop);
+nodes.get('lightbox').hidden = true;
 nodes.get('settings-content').hidden = true;
 nodes.get('settings-toggle').setAttribute('aria-expanded', 'false');
 nodes.get('tags-toggle').parent = nodes.get('settings-menu');
@@ -203,6 +204,8 @@ const document = {
 let apiData = manifest;
 const window = {
   location: { pathname: '/', search: '', hash: '' },
+  scrollY: 0,
+  scrollTo(_x, y) { window.scrollY = y; },
   listeners: new Map(),
   addEventListener(type, fn) {
     if (!this.listeners.has(type)) this.listeners.set(type, []);

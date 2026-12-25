@@ -1,0 +1,243 @@
+/**
+ * Mobile responsiveness & layering tests (no third-party libraries).
+ * Combines static CSS/markup checks with a small-viewport (360px) behavioral
+ * boot of dev/assets/app.js.
+ *
+ * Run: node scripts/responsive_test.js
+ */
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const devRoot = path.join(__dirname, '..', 'dev');
+const html = fs.readFileSync(path.join(devRoot, 'index.html'), 'utf8');
+const css = fs.readFileSync(path.join(devRoot, 'assets/styles.css'), 'utf8');
+const appSource = fs.readFileSync(path.join(devRoot, 'assets/app.js'), 'utf8');
+
+let passed = 0;
+let failed = 0;
+function check(condition, label) {
+  if (condition) {
+    passed++;
+    console.log(`  ok   ${label}`);
+  } else {
+    failed++;
+    console.log(`  FAIL ${label}`);
+  }
+}
+
+function ruleBlock(selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = css.match(new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`, 'm'));
+  return match ? match[1] : '';
+}
+
+console.log('Mobile markup & viewport');
+check(/<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">/.test(html), 'viewport meta with safe-area support');
+check(html.indexOf('id="settings-menu"') < html.indexOf('class="page"'), 'settings menu precedes page content in DOM');
+check(/assets\/styles\.css\?v=\d+/.test(html), 'stylesheet has cache-busting version');
+
+console.log('Layering & stacking context');
+const pageRule = ruleBlock('.page');
+const menuRule = ruleBlock('.settings-menu');
+const lightboxRule = ruleBlock('.lightbox');
+const lockedRule = ruleBlock('body.is-locked');
+check(/position:\s*relative/.test(pageRule) && /z-index:\s*0/.test(pageRule), 'page isolated in its own stacking context');
+check(/position:\s*fixed/.test(menuRule) && /z-index:\s*1000/.test(menuRule), 'settings menu fixed above page content');
+check(/z-index:\s*2000/.test(lightboxRule), 'lightbox above settings menu');
+check(/env\(safe-area-inset-top/.test(menuRule) && /env\(safe-area-inset-right/.test(menuRule), 'settings menu respects safe-area insets');
+check(/width:\s*min\(250px,\s*calc\(100vw -/.test(ruleBlock('.settings-menu.is-open')), 'open settings menu cannot exceed small viewport');
+
+console.log('Small-screen & mobile scrolling');
+check(/height:\s*100dvh/.test(lightboxRule) && /overscroll-behavior:\s*contain/.test(lightboxRule), 'lightbox uses dynamic viewport height and contains overscroll');
+check(/max-height:\s*calc\(100dvh - 9\.5rem\)/.test(ruleBlock('.lightbox-stage img')), 'lightbox image fits dynamic mobile viewport');
+check(/position:\s*fixed/.test(lockedRule) && /overscroll-behavior:\s*none/.test(lockedRule), 'scroll lock is robust on mobile browsers');
+const mobileBlock = css.match(/@media \(max-width: 600px\) \{([\s\S]*?)\n\}/);
+check(Boolean(mobileBlock), 'mobile breakpoint present');
+if (mobileBlock) {
+  const m = mobileBlock[1];
+  check(/\.page \{ padding-top: 4rem; \}/.test(m), 'mobile top padding clears the fixed settings button');
+  check(/minmax\(120px, 1fr\)/.test(m), 'mobile grid uses smaller columns');
+  check(/width:\s*min\(250px,\s*calc\(100vw - 1rem - env\(safe-area-inset-right/.test(m), 'mobile Info panel fits narrow viewport');
+}
+check(/@media \(prefers-reduced-motion: reduce\)/.test(css), 'reduced-motion support');
+
+console.log('360px viewport behavior');
+class Node {
+  constructor(tag = 'div', id = '') {
+    this.tagName = tag.toUpperCase();
+    this.id = id;
+    this.parent = null;
+    this.children = [];
+    this.listeners = new Map();
+    this.attrs = new Map();
+    this.hidden = false;
+    this.textContentValue = '';
+    this.className = '';
+    this.offsetParent = {};
+    this.style = { props: {}, setProperty(k, v) { this.props[k] = v; }, top: '' };
+    this.classList = {
+      set: new Set(),
+      add(c) { this.set.add(c); },
+      remove(c) { this.set.delete(c); },
+      contains(c) { return this.set.has(c); },
+    };
+  }
+  get textContent() {
+    return this.children.length ? this.children.map((c) => c.textContent).join('') : this.textContentValue;
+  }
+  set textContent(v) { this.textContentValue = String(v); this.children = []; }
+  setAttribute(k, v) { this.attrs.set(k, String(v)); }
+  getAttribute(k) { return this.attrs.get(k) ?? null; }
+  removeAttribute(k) { this.attrs.delete(k); }
+  append(...nodes) {
+    for (const n of nodes) {
+      if (n.tagName === 'FRAGMENT') {
+        for (const c of n.children) { c.parent = this; this.children.push(c); }
+        n.children = [];
+      } else { n.parent = this; this.children.push(n); }
+    }
+  }
+  replaceChildren(...nodes) {
+    this.children = [];
+    this.append(...nodes);
+  }
+  addEventListener(type, fn) {
+    if (!this.listeners.has(type)) this.listeners.set(type, []);
+    this.listeners.get(type).push(fn);
+  }
+  dispatchEvent(event) {
+    const ev = typeof event === 'string' ? { type: event } : event;
+    if (typeof ev.preventDefault !== 'function') ev.preventDefault = function () { this.defaultPrevented = true; };
+    if (ev.bubbles === undefined) ev.bubbles = true;
+    if (ev.target === undefined) ev.target = this;
+    for (let n = this; n; n = ev.bubbles ? n.parent : null) {
+      for (const fn of n.listeners.get(ev.type) || []) fn(ev);
+    }
+  }
+  click() { this.dispatchEvent({ type: 'click' }); }
+  focus() { document.activeElement = this; }
+  closest(selector) {
+    const parts = selector.split(',').map((s) => s.trim().toLowerCase());
+    for (let n = this; n; n = n.parent) {
+      for (const p of parts) {
+        if (p.startsWith('#') && n.id === p.slice(1)) return n;
+        if (p.startsWith('.') && n.className.split(/\s+/).includes(p.slice(1))) return n;
+        if (n.tagName.toLowerCase() === p) return n;
+      }
+    }
+    return null;
+  }
+  querySelectorAll(selector) {
+    const out = [];
+    const wanted = selector.split(',').map((s) => s.trim());
+    const walk = (n) => {
+      for (const child of n.children) {
+        for (const part of wanted) {
+          const [tag, ...clauses] = part.split(':not(');
+          const excluded = clauses.length > 0 && clauses.some((c) => {
+            const inner = c.replace(/\)$/, '');
+            if (inner.startsWith('[hidden]')) return child.hidden;
+            if (inner.startsWith('[disabled]')) return Boolean(child.disabled);
+            if (inner.startsWith('[tabindex')) return child.getAttribute('tabindex') === '-1';
+            return false;
+          });
+          if (child.tagName === tag.toUpperCase() && !excluded) out.push(child);
+        }
+        walk(child);
+      }
+    };
+    walk(this);
+    return out;
+  }
+}
+
+const ids = [
+  'site-title', 'site-meta', 'settings-toggle', 'settings-menu', 'settings-content',
+  'controls', 'tag-row', 'tags-toggle', 'sort-select', 'status', 'grid', 'empty',
+  'clear-filter', 'error', 'retry', 'footer-count', 'lightbox', 'lightbox-close',
+  'lightbox-prev', 'lightbox-next', 'lightbox-counter', 'lightbox-image',
+  'lightbox-caption', 'lightbox-loading', 'lightbox-stage', 'original-link',
+  'info-toggle', 'info-close', 'info-panel', 'info-list',
+];
+const nodes = new Map(ids.map((id) => [id, new Node('div', id)]));
+const backdrop = new Node('div');
+backdrop.parent = nodes.get('lightbox');
+nodes.get('settings-content').hidden = true;
+nodes.get('settings-toggle').setAttribute('aria-expanded', 'false');
+nodes.get('info-panel').className = 'info-panel';
+nodes.get('lightbox').hidden = true;
+nodes.get('info-panel').hidden = true;
+for (const id of ['tags-toggle', 'sort-select']) nodes.get(id).parent = nodes.get('settings-menu');
+const swatches = ['cream', 'dark', 'blue', 'moss'].map((name) => {
+  const n = new Node('button');
+  n.className = 'swatch';
+  n.setAttribute('data-theme', name);
+  n.parent = nodes.get('settings-menu');
+  return n;
+});
+
+const document = {
+  title: '', activeElement: null,
+  body: new Node('body'), documentElement: new Node('html'),
+  getElementById: (id) => nodes.get(id) || null,
+  querySelectorAll: (sel) => (sel === '.swatch' ? swatches : []),
+  createElement: (tag) => new Node(tag),
+  createDocumentFragment: () => new Node('fragment'),
+  addEventListener() {}, contains: () => true,
+};
+const window = {
+  innerWidth: 360,
+  location: { pathname: '/', search: '', hash: '' },
+  scrollY: 120,
+  scrollTo(_x, y) { window.scrollY = y; },
+  addEventListener() {},
+};
+const store = new Map();
+const localStorage = {
+  getItem: (k) => store.get(k) ?? null,
+  setItem: (k, v) => store.set(k, String(v)),
+  removeItem: (k) => store.delete(k),
+};
+const fixture = {
+  generatedAt: '2026-12-25T00:00:00Z',
+  site: { title: 'Andrew Hollister', gpsEnabled: false, linkOriginals: false, lightboxOriginals: true },
+  tags: [], autoTags: [{ name: 'telephoto', count: 2 }],
+  photos: [1, 2].map((i) => ({
+    id: `id${i}`, src: `photos/p${i}.jpg`, thumb: `cache/thumbs/t${i}.webp`,
+    display: `cache/thumbs/d${i}.webp`, width: 1200, height: 800,
+    orientation: 'horizontal', sizeBytes: 100000, caption: null,
+    tags: [], autoTags: ['telephoto'], dateTaken: '2026-12-25T00:00:00Z',
+    addedAt: i, metadata: {},
+  })),
+};
+
+vm.runInNewContext(appSource, {
+  document, window, console, URL, Intl, Date, Number, String, Array, Boolean, Math,
+  Image: class FakeImage {}, localStorage, setTimeout, clearTimeout,
+  fetch: async () => ({ ok: true, json: async () => fixture }),
+});
+
+(async () => {
+  await new Promise((resolve) => setImmediate(resolve));
+  const $ = (id) => nodes.get(id);
+  check($('grid').children.length === 2, 'gallery renders at 360px');
+  $('settings-toggle').click();
+  check($('settings-menu').classList.contains('is-open') && !$('settings-content').hidden, 'settings menu opens on small viewport');
+  $('grid').children[0].click();
+  check(!$('lightbox').hidden, 'lightbox opens on small viewport');
+  check(!$('settings-menu').classList.contains('is-open'), 'opening lightbox closes settings menu to prevent overlap');
+  check(document.body.classList.contains('is-locked') && document.body.style.top === '-120px', 'body scroll locked with saved offset');
+  $('info-toggle').click();
+  check(!$('info-panel').hidden && $('info-panel').classList.contains('is-open'), 'Info panel opens on small viewport');
+  $('info-close').click();
+  check(!$('info-panel').classList.contains('is-open'), 'Info panel closes via its own X on small viewport');
+  $('lightbox-close').click();
+  check($('lightbox').hidden && !document.body.classList.contains('is-locked'), 'lightbox close unlocks scroll');
+  check(document.body.style.top === '' && window.scrollY === 120, 'scroll position restored after closing lightbox');
+
+  console.log(`\nResults: ${passed} passed, ${failed} failed`);
+  process.exit(failed === 0 ? 0 : 1);
+})();

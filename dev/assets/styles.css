@@ -78,7 +78,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-body.is-locked { overflow: hidden; }
+body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-behavior: none; }
 
 /* Shared surface for floating menus (settings menu, lightbox Info panel) */
 .panel {
@@ -117,6 +117,8 @@ body.is-locked { overflow: hidden; }
 }
 
 .page {
+  position: relative;
+  z-index: 0; /* isolate page stacking context below settings menu & lightbox */
   max-width: var(--max);
   margin: 0 auto;
   padding: clamp(2.5rem, 7vw, 5.5rem) var(--space) 3rem;
@@ -131,9 +133,9 @@ body.is-locked { overflow: hidden; }
 /* Fixed top-right settings menu; closed = just the button, open = menu containing the X */
 .settings-menu {
   position: fixed;
-  top: clamp(0.85rem, 2.5vw, 1.5rem);
-  right: var(--space);
-  z-index: 60;
+  top: calc(clamp(0.85rem, 2.5vw, 1.5rem) + env(safe-area-inset-top, 0px));
+  right: calc(var(--space) + env(safe-area-inset-right, 0px));
+  z-index: 1000;
   display: flex;
   flex-direction: column;
   width: 1.85rem;
@@ -146,7 +148,7 @@ body.is-locked { overflow: hidden; }
 }
 
 .settings-menu.is-open {
-  width: min(250px, calc(100vw - 2 * var(--space)));
+  width: min(250px, calc(100vw - var(--space) - env(safe-area-inset-right, 0px) - 1rem));
   padding: 0 0 1.1rem 1.15rem;
 }
 
@@ -433,7 +435,10 @@ body.is-locked { overflow: hidden; }
   --focus-color: var(--dark-ink);
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 2000;
+  height: 100vh;
+  height: 100dvh;
+  overscroll-behavior: contain;
   color: var(--dark-ink);
   display: flex;
 }
@@ -545,6 +550,7 @@ body.is-locked { overflow: hidden; }
 .lightbox-stage img {
   max-width: 100%;
   max-height: calc(100vh - 9.5rem);
+  max-height: calc(100dvh - 9.5rem);
   object-fit: contain;
   display: block;
   cursor: pointer;
@@ -648,9 +654,19 @@ body.is-locked { overflow: hidden; }
 }
 
 @media (max-width: 600px) {
+  .page { padding-top: 4rem; }
+  .site-title { font-size: clamp(1.85rem, 8vw, 2.35rem); }
+  .controls { padding-top: 0.9rem; }
+  #main { padding-top: 1.1rem; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
   .nav-button { font-size: 1.9rem; padding: 0.35rem 0.45rem; }
   .info-row { gap: 0.55rem; }
+  .info-panel {
+    top: 0.5rem;
+    right: calc(0.5rem + env(safe-area-inset-right, 0px));
+    bottom: 0.5rem;
+    width: min(250px, calc(100vw - 1rem - env(safe-area-inset-right, 0px)));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
