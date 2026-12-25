@@ -19,7 +19,13 @@
   --panel-shadow: 0 10px 30px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.08);
   --panel-radius: 2px;
   --focus-color: var(--ink);
-  --space: clamp(1.25rem, 4vw, 3.5rem);
+  /* Compact spacing scale */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.25rem;
+  --space: clamp(1rem, 3vw, 2.5rem);
   --max: 1440px;
   --font-sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
@@ -121,12 +127,12 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   z-index: 0; /* isolate page stacking context below settings menu & lightbox */
   max-width: var(--max);
   margin: 0 auto;
-  padding: clamp(2.5rem, 7vw, 5.5rem) var(--space) 3rem;
+  padding: clamp(2rem, 5vw, 4rem) var(--space) var(--s-5);
 }
 
 /* Header */
 .site-header {
-  padding-bottom: clamp(1.75rem, 4.5vw, 3rem);
+  padding-bottom: clamp(1.25rem, 3vw, 2rem);
   border-bottom: 1px solid var(--hairline);
 }
 
@@ -139,7 +145,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   display: flex;
   flex-direction: column;
   /* Fixed width: no width animation, so inner elements never slide sideways. */
-  width: min(250px, calc(100vw - var(--space) - env(safe-area-inset-right, 0px) - 1rem));
+  width: min(250px, calc(100vw - var(--space) - env(safe-area-inset-right, 0px) - var(--s-4)));
   padding: 0;
   background: transparent;
   box-shadow: none;
@@ -150,7 +156,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 }
 
 .settings-menu.is-open {
-  padding: 0 0 1.1rem 1.15rem;
+  padding: 0 0 var(--s-4) var(--s-4);
   background: var(--panel-bg);
   box-shadow: var(--panel-shadow);
   pointer-events: auto;
@@ -167,7 +173,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 /* Padded clipping boundary inside the menu: contents are masked with breathing room. */
 .settings-viewport {
   overflow: hidden;
-  padding: 0.35rem 1.15rem 0.25rem 0;
+  padding: var(--s-1) var(--s-4) var(--s-1) 0;
   max-height: 0;
   margin-top: 0;
   transition: max-height 200ms cubic-bezier(0.22, 1, 0.36, 1), margin-top 200ms ease;
@@ -175,13 +181,13 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 
 .settings-menu.is-open .settings-viewport {
   max-height: 18rem;
-  margin-top: 0.65rem;
+  margin-top: var(--s-2);
 }
 
 .settings-content {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: var(--s-3);
   min-width: 0;
   opacity: 0;
   transition: opacity 110ms ease;
@@ -193,11 +199,12 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 }
 
 .settings-group,
-.settings-sort {
+.settings-sort,
+.info-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--s-4);
 }
 
 .settings-divider { height: 1px; background: var(--panel-line); }
@@ -205,13 +212,13 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 .theme-switcher {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: var(--s-2);
 }
 
 .swatch {
   appearance: none;
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   padding: 0;
   border: 1px solid var(--muted);
   border-radius: 50%;
@@ -243,10 +250,10 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   letter-spacing: -0.015em;
 }
 
-.site-meta { margin: 0.85rem 0 0; min-height: 1.3em; }
+.site-meta { margin: var(--s-2) 0 0; min-height: 1.3em; }
 
 /* Controls */
-#main { padding-top: clamp(1.35rem, 3vw, 2rem); }
+#main { padding-top: var(--s-4); }
 
 /* Tag row glides out from under the header separator when toggled off/on.
    max-height is set to the measured content height by app.js for symmetric motion. */
@@ -273,14 +280,14 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.85rem 1.5rem;
-  padding: 1.2rem 0 0.75rem;
+  gap: var(--s-2) var(--s-4);
+  padding: var(--s-3) 0 var(--s-3);
 }
 
 .tag-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: var(--s-2);
 }
 
 .chip {
@@ -289,7 +296,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   background: transparent;
   color: var(--muted);
   border-radius: 999px;
-  padding: 0.32rem 0.8rem;
+  padding: var(--s-1) var(--s-3);
   font: inherit;
   font-size: 0.78rem;
   letter-spacing: 0.04em;
@@ -313,7 +320,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 
 .chip-count {
   opacity: 0.55;
-  margin-left: 0.35rem;
+  margin-left: var(--s-1);
   font-variant-numeric: tabular-nums;
 }
 
@@ -321,11 +328,11 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--s-2);
   border: 0;
   background: transparent;
   cursor: pointer;
-  padding: 0.25rem 0;
+  padding: var(--s-1) 0;
 }
 
 .toggle[aria-pressed="true"] { color: var(--ink); }
@@ -350,7 +357,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   font: inherit;
   font-size: 0.78rem;
   letter-spacing: 0.05em;
-  padding: 0.2rem 1.1rem 0.2rem 0.1rem;
+  padding: var(--s-1) var(--s-4) var(--s-1) 0;
   cursor: pointer;
   background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
   background-position: calc(100% - 8px) 55%, calc(100% - 4px) 55%;
@@ -396,7 +403,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 1.25rem 0.7rem 0.55rem;
+  padding: var(--s-4) var(--s-3) var(--s-2);
   background: linear-gradient(transparent, rgba(12, 11, 10, 0.72));
   background: linear-gradient(transparent, color-mix(in srgb, var(--lb-backdrop) 72%, transparent));
   color: var(--dark-ink);
@@ -423,13 +430,13 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 @keyframes fade-in { from { opacity: 0.35; } to { opacity: 1; } }
 
 .status, .empty, .error {
-  padding: 4rem 0;
+  padding: var(--space) 0;
   color: var(--muted);
   text-align: center;
 }
 
 .empty-title, .error-title {
-  margin: 0 0 0.75rem;
+  margin: 0 0 var(--s-3);
   color: var(--ink);
   font-family: var(--font-serif);
   font-size: 1.2rem;
@@ -449,14 +456,14 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 }
 
 .site-footer {
-  margin-top: clamp(3rem, 7vw, 6rem);
-  padding-top: 1.25rem;
+  margin-top: clamp(2rem, 5vw, 4rem);
+  padding-top: var(--s-3);
   border-top: 1px solid var(--hairline);
 }
 
 .noscript {
   margin: 0;
-  padding: 1rem var(--space);
+  padding: var(--s-4) var(--space);
   background: var(--surface);
   text-align: center;
 }
@@ -504,8 +511,8 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.75rem clamp(0.75rem, 2vw, 1.5rem);
+  gap: var(--s-4);
+  padding: var(--s-3) var(--s-4);
   border-bottom: 1px solid var(--dark-line);
 }
 
@@ -524,7 +531,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 .lightbox-actions {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--s-2);
 }
 
 .icon-button, .icon-link {
@@ -534,7 +541,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   justify-content: center;
   height: 1.65rem;
   min-width: 1.65rem;
-  padding: 0 0.5rem;
+  padding: 0 var(--s-2);
   border: 1px solid var(--dark-line);
   background: transparent;
   color: var(--dark-ink);
@@ -576,8 +583,8 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   flex: 1;
   min-width: 0;
   min-height: 0;
-  gap: 0.75rem;
-  padding: 1rem clamp(0.5rem, 3vw, 2rem);
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
   cursor: zoom-out;
 }
 
@@ -628,7 +635,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   color: var(--dark-muted);
   font-size: 2.4rem;
   line-height: 1;
-  padding: 0.5rem 0.9rem;
+  padding: var(--s-2) var(--s-3);
   cursor: pointer;
 }
 
@@ -642,7 +649,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   bottom: 0.75rem;
   z-index: 3;
   width: min(250px, calc(100vw - 2 * var(--space)));
-  padding: 0.35rem 1.15rem 1.25rem;
+  padding: var(--s-1) var(--s-4) var(--s-4);
   overflow: hidden auto;
   transform: translateX(100%);
   opacity: 0;
@@ -654,22 +661,15 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   opacity: 1;
 }
 
-.info-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.info-heading { margin: 0 0 0.9rem; font-weight: 400; }
+.info-heading { margin: 0 0 var(--s-3); font-weight: 400; }
 
 .info-list { margin: 0; }
 
 .info-row {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 0.7rem;
-  padding: 0.45rem 0;
+  gap: var(--s-3);
+  padding: var(--s-2) 0;
   border-bottom: 1px solid var(--panel-line);
   font-size: 0.82rem;
 }
@@ -677,10 +677,10 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 .info-row dt { color: var(--panel-muted); font-size: 0.78rem; }
 .info-row dd { margin: 0; overflow-wrap: anywhere; }
 
-.info-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.info-tags { display: flex; flex-wrap: wrap; gap: var(--s-1); }
 .info-tag {
   display: inline-block;
-  padding: 0.1rem 0.5rem;
+  padding: 0 var(--s-2);
   border: 1px solid var(--panel-line);
   border-radius: 999px;
   font-size: 0.74rem;
@@ -688,18 +688,18 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 }
 
 @media (max-width: 600px) {
-  .page { padding-top: 4rem; }
+  .page { padding-top: 3.25rem; }
   .site-title { font-size: clamp(1.85rem, 8vw, 2.35rem); }
-  .controls { padding-top: 0.9rem; }
-  #main { padding-top: 1.1rem; }
+  .controls { padding-top: var(--s-2); }
+  #main { padding-top: var(--s-3); }
   .grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
-  .nav-button { font-size: 1.9rem; padding: 0.35rem 0.45rem; }
-  .info-row { gap: 0.55rem; }
+  .nav-button { font-size: 1.9rem; padding: var(--s-1) var(--s-2); }
+  .info-row { gap: var(--s-2); }
   .info-panel {
-    top: 0.5rem;
-    right: calc(0.5rem + env(safe-area-inset-right, 0px));
-    bottom: 0.5rem;
-    width: min(250px, calc(100vw - 1rem - env(safe-area-inset-right, 0px)));
+    top: var(--s-2);
+    right: calc(var(--s-2) + env(safe-area-inset-right, 0px));
+    bottom: var(--s-2);
+    width: min(250px, calc(100vw - var(--s-4) - env(safe-area-inset-right, 0px)));
   }
 }
 

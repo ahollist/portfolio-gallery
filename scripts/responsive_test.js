@@ -54,12 +54,13 @@ check(/width:\s*min\(250px,\s*calc\(100vw -/.test(menuRule) && !/width:/.test(me
 check(/background:\s*var\(--panel-bg\)/.test(menuOpenRule) && /box-shadow:\s*var\(--panel-shadow\)/.test(menuOpenRule), 'open settings menu is opaque with shadow so header text cannot show through');
 check(/box-shadow:\s*none/.test(menuRule) && /pointer-events:\s*none/.test(menuRule), 'closed settings button has no panel shadow or hit area');
 check(/pointer-events:\s*auto/.test(menuOpenRule), 'open settings menu accepts interaction');
-check(/overflow:\s*hidden/.test(viewportRule) && /padding:\s*0\.35rem 1\.15rem 0\.25rem 0/.test(viewportRule), 'settings viewport clips contents inside a padded inner boundary');
+check(/overflow:\s*hidden/.test(viewportRule) && /padding:\s*var\(--s-1\) var\(--s-4\) var\(--s-1\) 0/.test(viewportRule), 'settings viewport clips contents inside a padded inner boundary');
 check(/opacity 140ms ease 60ms/.test(ruleBlock('.settings-menu.is-open .settings-content')), 'settings content fades in gently after the menu opens');
 check(/overflow:\s*hidden auto/.test(ruleBlock('.info-panel')), 'Info panel clips horizontal overflow');
+check(/var\(--s-4\)/.test(menuOpenRule) && /var\(--s-4\)/.test(ruleBlock('.info-panel')) && /var\(--s-4\)/.test(ruleBlock('.lightbox-toolbar')), 'panels and toolbar share the same horizontal inset token');
 check(/max-height 220ms/.test(ruleBlock('.controls-viewport')) && /opacity 180ms ease/.test(ruleBlock('.controls-viewport')), 'tag row viewport animates symmetrically with measured max-height');
 check(/max-height:\s*0/.test(ruleBlock('[data-tags="0"] .controls-viewport')) && /translateY\(-6px\)/.test(ruleBlock('[data-tags="0"] .controls-viewport')), 'hidden tag row glides up under the header separator');
-check(/padding:\s*1\.2rem 0 0\.75rem/.test(ruleBlock('.controls')), 'tag row has generous bottom padding so chips are not clipped');
+check(/padding:\s*var\(--s-3\) 0 var\(--s-3\)/.test(ruleBlock('.controls')), 'tag row uses the shared spacing scale and is not clipped');
 
 console.log('Small-screen & mobile scrolling');
 check(/height:\s*100dvh/.test(lightboxRule) && /overscroll-behavior:\s*contain/.test(lightboxRule), 'lightbox uses dynamic viewport height and contains overscroll');
@@ -69,9 +70,9 @@ const mobileBlock = css.match(/@media \(max-width: 600px\) \{([\s\S]*?)\n\}/);
 check(Boolean(mobileBlock), 'mobile breakpoint present');
 if (mobileBlock) {
   const m = mobileBlock[1];
-  check(/\.page \{ padding-top: 4rem; \}/.test(m), 'mobile top padding clears the fixed settings button');
+  check(/\.page \{ padding-top: 3\.25rem; \}/.test(m), 'mobile top padding clears the fixed settings button');
   check(/minmax\(120px, 1fr\)/.test(m), 'mobile grid uses smaller columns');
-  check(/width:\s*min\(250px,\s*calc\(100vw - 1rem - env\(safe-area-inset-right/.test(m), 'mobile Info panel fits narrow viewport');
+  check(/width:\s*min\(250px,\s*calc\(100vw - var\(--s-4\) - env\(safe-area-inset-right/.test(m), 'mobile Info panel fits narrow viewport');
 }
 check(/@media \(prefers-reduced-motion: reduce\)/.test(css), 'reduced-motion support');
 
