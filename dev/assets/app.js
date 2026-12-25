@@ -372,7 +372,8 @@
   }
 
   // Shared glide open/close for the settings menu and lightbox Info panel.
-  // `classEl` receives .is-open; `hideEl` is hidden after the glide-out.
+  // Keep GLIDE_MS in sync with --dur-glide in assets/styles.css.
+  const GLIDE_MS = 220;
   const glideTimers = new WeakMap();
   function setGlideOpen(classEl, hideEl, toggleEl, open) {
     toggleEl.setAttribute('aria-expanded', String(open));
@@ -393,7 +394,7 @@
       glideTimers.set(hideEl, setTimeout(() => {
         hideEl.hidden = true;
         glideTimers.delete(hideEl);
-      }, 220));
+      }, GLIDE_MS));
     }
   }
 

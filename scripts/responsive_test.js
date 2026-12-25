@@ -55,10 +55,13 @@ check(/background:\s*var\(--panel-bg\)/.test(menuOpenRule) && /box-shadow:\s*var
 check(/box-shadow:\s*none/.test(menuRule) && /pointer-events:\s*none/.test(menuRule), 'closed settings button has no panel shadow or hit area');
 check(/pointer-events:\s*auto/.test(menuOpenRule), 'open settings menu accepts interaction');
 check(/overflow:\s*hidden/.test(viewportRule) && /padding:\s*var\(--s-1\) var\(--s-4\) var\(--s-1\) 0/.test(viewportRule), 'settings viewport clips contents inside a padded inner boundary');
-check(/opacity 140ms ease 60ms/.test(ruleBlock('.settings-menu.is-open .settings-content')), 'settings content fades in gently after the menu opens');
+check(/--dur-glide: 220ms/.test(css) && /--dur-fade: 180ms/.test(css) && /const GLIDE_MS = 220;/.test(appSource), 'shared glide/fade timing tokens match JS hide timer');
+check(/var\(--dur-glide\)/.test(menuRule) && /var\(--dur-glide\)/.test(viewportRule)
+  && /var\(--dur-glide\)/.test(ruleBlock('.controls-viewport'))
+  && /var\(--dur-glide\)/.test(ruleBlock('.info-panel')), 'settings, tags and Info panel share the same glide duration');
 check(/overflow:\s*hidden auto/.test(ruleBlock('.info-panel')), 'Info panel clips horizontal overflow');
 check(/var\(--s-4\)/.test(menuOpenRule) && /var\(--s-4\)/.test(ruleBlock('.info-panel')) && /var\(--s-4\)/.test(ruleBlock('.lightbox-toolbar')), 'panels and toolbar share the same horizontal inset token');
-check(/max-height 220ms/.test(ruleBlock('.controls-viewport')) && /opacity 180ms ease/.test(ruleBlock('.controls-viewport')), 'tag row viewport animates symmetrically with measured max-height');
+check(/max-height var\(--dur-glide\)/.test(ruleBlock('.controls-viewport')) && /opacity var\(--dur-fade\)/.test(ruleBlock('.controls-viewport')), 'tag row viewport animates symmetrically with measured max-height');
 check(/max-height:\s*0/.test(ruleBlock('[data-tags="0"] .controls-viewport')) && /translateY\(-6px\)/.test(ruleBlock('[data-tags="0"] .controls-viewport')), 'hidden tag row glides up under the header separator');
 check(/padding:\s*var\(--s-3\) 0 var\(--s-3\)/.test(ruleBlock('.controls')), 'tag row uses the shared spacing scale and is not clipped');
 
