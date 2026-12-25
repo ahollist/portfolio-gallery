@@ -280,12 +280,12 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   check($('footer-count').textContent === '1 of 3 photos', 'footer shows filtered count');
 
   $('tags-toggle').click();
-  check($('controls').hidden && $('tags-toggle').getAttribute('aria-pressed') === 'false', 'Tags toggle hides tag row');
+  check($('controls').getAttribute('aria-hidden') === 'true' && $('tags-toggle').getAttribute('aria-pressed') === 'false', 'Tags toggle glides tag row away');
   check($('grid').children.length === 1 && localStorage.getItem('portfolio-tags-visible') === '0'
     && localStorage.getItem('portfolio-tag') === 'golden-hour', 'active filter stays applied and remembered while tags hidden');
   check(window.location.search === '', 'URL stays clean');
   $('tags-toggle').click();
-  check(!$('controls').hidden && chips().find((c) => c.textContent.includes('golden-hour')).getAttribute('aria-pressed') === 'true', 're-showing tags restores selected chip');
+  check($('controls').getAttribute('aria-hidden') === 'false' && chips().find((c) => c.textContent.includes('golden-hour')).getAttribute('aria-pressed') === 'true', 're-showing tags restores selected chip');
 
   $('sort-select').value = 'oldest';
   $('sort-select').dispatchEvent({ type: 'change' });
@@ -467,7 +467,7 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
     fetch: async () => ({ ok: true, json: async () => manifest }),
   });
   await tick();
-  check(savedNodes.get('controls').hidden && savedDoc.documentElement.getAttribute('data-tags') === '0', 'initial hidden tags state loaded from localStorage');
+  check(savedDoc.documentElement.getAttribute('data-tags') === '0' && savedNodes.get('controls').getAttribute('aria-hidden') === 'true', 'initial hidden tags state loaded from localStorage');
   check(savedNodes.get('grid').children.length === 2, 'initial active tag filter loaded from localStorage');
   check(savedNodes.get('sort-select').value === 'oldest', 'initial sort order loaded from localStorage');
 

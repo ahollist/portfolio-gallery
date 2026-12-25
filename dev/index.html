@@ -12,7 +12,7 @@
       if (localStorage.getItem('portfolio-tags-visible') === '0') document.documentElement.setAttribute('data-tags', '0');
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="assets/styles.css?v=20">
+  <link rel="stylesheet" href="assets/styles.css?v=21">
   <script src="assets/app.js" defer></script>
 </head>
 <body>
@@ -62,9 +62,11 @@
       <p class="site-meta" id="site-meta" aria-live="polite"></p>
     </header>
 
-    <nav class="controls" id="controls" aria-label="Filter photos">
-      <div class="tag-row" id="tag-row" role="group" aria-label="Tags"></div>
-    </nav>
+    <div class="controls-viewport" id="controls-viewport">
+      <nav class="controls" id="controls" aria-label="Filter photos">
+        <div class="tag-row" id="tag-row" role="group" aria-label="Tags"></div>
+      </nav>
+    </div>
 
     <main id="main">
       <p class="status" id="status" role="status" aria-live="polite">Loading photos…</p>

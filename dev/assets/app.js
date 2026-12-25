@@ -220,7 +220,8 @@
       state.activeTag = null;
     }
     el.tagsToggle.setAttribute('aria-pressed', String(state.tagsVisible));
-    el.controls.hidden = !state.tagsVisible;
+    el.controls.setAttribute('aria-hidden', String(!state.tagsVisible));
+    if ('inert' in el.controls) el.controls.inert = !state.tagsVisible;
     if (state.tagsVisible) {
       document.documentElement.removeAttribute('data-tags');
     } else {

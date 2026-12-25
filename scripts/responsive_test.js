@@ -57,6 +57,8 @@ check(/pointer-events:\s*auto/.test(menuOpenRule), 'open settings menu accepts i
 check(/overflow:\s*hidden/.test(viewportRule) && /padding:\s*0\.35rem 1\.15rem 0\.25rem 0/.test(viewportRule), 'settings viewport clips contents inside a padded inner boundary');
 check(/opacity 140ms ease 60ms/.test(ruleBlock('.settings-menu.is-open .settings-content')), 'settings content fades in gently after the menu opens');
 check(/overflow:\s*hidden auto/.test(ruleBlock('.info-panel')), 'Info panel clips horizontal overflow');
+check(/grid-template-rows:\s*1fr/.test(ruleBlock('.controls-viewport')) && /grid-template-rows 220ms/.test(ruleBlock('.controls-viewport')), 'tag row viewport animates height smoothly');
+check(/grid-template-rows:\s*0fr/.test(ruleBlock('[data-tags="0"] .controls-viewport')) && /translateY\(-6px\)/.test(ruleBlock('[data-tags="0"] .controls-viewport')), 'hidden tag row glides up under the header separator');
 
 console.log('Small-screen & mobile scrolling');
 check(/height:\s*100dvh/.test(lightboxRule) && /overscroll-behavior:\s*contain/.test(lightboxRule), 'lightbox uses dynamic viewport height and contains overscroll');

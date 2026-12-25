@@ -248,6 +248,23 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 /* Controls */
 #main { padding-top: clamp(1.35rem, 3vw, 2rem); }
 
+/* Tag row glides out from under the header separator when toggled off/on. */
+.controls-viewport {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0);
+  transition: grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 150ms ease, transform 220ms ease;
+}
+
+[data-tags="0"] .controls-viewport {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;
@@ -255,6 +272,8 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   justify-content: space-between;
   gap: 0.85rem 1.5rem;
   padding: 1.2rem 0 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .tag-row {
@@ -458,8 +477,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   display: flex;
 }
 
-[data-tags="0"] .controls,
-.settings-content[hidden], .controls[hidden], .lightbox[hidden], .info-panel[hidden],
+.settings-content[hidden], .lightbox[hidden], .info-panel[hidden],
 .tile[hidden], .grid[hidden], .status[hidden], .empty[hidden], .error[hidden],
 .icon-link[hidden], .spinner[hidden] { display: none !important; }
 
