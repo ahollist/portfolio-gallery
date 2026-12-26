@@ -1,0 +1,19 @@
+/* Theme: Plum */
+/* Deep aubergine — palette variables and swatch preview. */
+html[data-theme="plum"] {
+  --bg: #241824;
+  --surface: #332333;
+  --ink: #f3e9f3;
+  --muted: #b79cb7;
+  --hairline: #463149;
+  --active: #f3e9f3;
+  --lb-backdrop: #120b13;
+  --lb-backdrop-overlay: rgba(18, 11, 19, 0.72);
+  --lb-backdrop-solid: rgba(18, 11, 19, 0.97);
+  --lb-panel: #1d1320;
+  --dark-ink: #f3e9f3;
+  --dark-muted: #b79cb7;
+  --dark-line: #36243a;
+}
+
+.swatch-plum { --swatch-preview: #8e5d92; }

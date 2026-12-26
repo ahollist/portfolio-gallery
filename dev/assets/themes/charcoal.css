@@ -1,0 +1,19 @@
+/* Theme: Charcoal */
+/* Cool neutral charcoal — palette variables and swatch preview. */
+html[data-theme="charcoal"] {
+  --bg: #1c1d1f;
+  --surface: #282a2d;
+  --ink: #f0f1f2;
+  --muted: #a3a7ab;
+  --hairline: #383b3f;
+  --active: #f0f1f2;
+  --lb-backdrop: #0d0e0f;
+  --lb-backdrop-overlay: rgba(13, 14, 15, 0.72);
+  --lb-backdrop-solid: rgba(13, 14, 15, 0.97);
+  --lb-panel: #18191b;
+  --dark-ink: #f0f1f2;
+  --dark-muted: #a3a7ab;
+  --dark-line: #2e3033;
+}
+
+.swatch-charcoal { --swatch-preview: #3d4044; }
