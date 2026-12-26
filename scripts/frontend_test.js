@@ -609,7 +609,7 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   };
   const immediateWindow = {
     PORTFOLIO_SITE: {
-      title: 'Andrew Hollister', pageTitle: 'Andrew Hollister — Photography',
+      title: 'Test Photographer', pageTitle: 'Test Photographer — Photography',
       description: 'Photos by Andrew', homeLabel: '← Home', homeHref: '/',
       defaultTheme: 'dark', defaultDensity: 'balanced', tagsVisible: false,
     },
@@ -623,8 +623,8 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
       ok: true, json: async () => themeManifest,
     }) : pendingApi),
   });
-  check(immediateDoc.title === 'Andrew Hollister — Photography'
-    && immediateNodes.get('site-title').textContent === 'Andrew Hollister'
+  check(immediateDoc.title === 'Test Photographer — Photography'
+    && immediateNodes.get('site-title').textContent === 'Test Photographer'
     && immediateNodes.get('home-link').href === '/', 'personalized title, heading and home link applied synchronously before gallery API responds');
   check(immediateDoc.documentElement.getAttribute('data-theme') === 'dark'
     && immediateDoc.documentElement.getAttribute('data-density') === 'balanced', 'configured default theme and density applied synchronously');

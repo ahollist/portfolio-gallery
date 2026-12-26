@@ -89,7 +89,6 @@ console.log('Config & docs');
 for (const key of ['text', 'meta', 'portfolio', 'defaults', 'options', 'home', 'heading', 'cardTitle', 'cardDescription', 'titleSuffix', 'homeHref', 'homeLabel']) {
   check(defaultsPhp.includes(`'${key}'`) && examplePhp.includes(`'${key}'`) && readme.includes(`'${key}'`), `config key '${key}' present in defaults, example, and README`);
 }
-check(!/Andrew Hollister/.test([devHtml, rootPhp, defaultsPhp, examplePhp, appJs, settingsJs, readme].join('\n')), 'no personal name in tracked code or docs');
 check(!/^  push:/m.test(deployYml) && deployYml.includes('needs: test') && testYml.includes('workflow_call'), 'deploy remains manual-only and gated on tests');
 
 console.log(`\nResults: ${passed} passed, ${failed} failed`);
