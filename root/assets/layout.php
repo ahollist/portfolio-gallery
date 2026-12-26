@@ -24,8 +24,13 @@ function rootLayoutHead(array $cfg, string $pageTitle, string $description, stri
   <script src="/assets/prefs.js"></script>
   <link rel="stylesheet" href="<?= rootLayoutEscape($appBase) ?>assets/themes.php?v=3">
   <link rel="stylesheet" href="<?= rootLayoutEscape($appBase) ?>assets/styles.css?v=43">
-  <link rel="stylesheet" href="assets/site.css?v=8">
+  <link rel="stylesheet" href="/assets/site.css?v=9">
   <?php if ($extraCss !== ''): ?>
+    <?php
+    if (preg_match('#^(?:[a-z]+:|/)#i', $extraCss) !== 1) {
+        $extraCss = '/' . $extraCss;
+    }
+    ?>
     <link rel="stylesheet" href="<?= rootLayoutEscape($extraCss) ?>">
   <?php endif; ?>
   <script src="/assets/settings.js?v=1" defer></script>

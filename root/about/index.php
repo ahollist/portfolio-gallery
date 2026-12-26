@@ -38,7 +38,7 @@ $paragraphs = $body !== '' ? preg_split('/\n\s*\n/', $body) ?: [] : [];
 ?><!doctype html>
 <html lang="en">
 <head>
-<?php rootLayoutHead($cfg, $pageTitle, $description, 'assets/about.css?v=4'); ?>
+<?php rootLayoutHead($cfg, $pageTitle, $description, '/assets/about.css?v=5'); ?>
 </head>
 <body <?php rootLayoutBodyAttrs($cfg); ?>>
   <a class="home-link" href="/">← Home</a>

@@ -50,7 +50,7 @@ for (const [name, pattern, devFile, rootFile] of [
   const b = (rootFile === rootPhp ? layoutPhp : rootFile).match(pattern);
   check(Boolean(a && b && a[1] === b[1]), `${name} cache-busting version matches across both pages`);
 }
-const siteCssVersion = layoutPhp.match(/assets\/site\.css\?v=(\d+)/);
+const siteCssVersion = layoutPhp.match(/\/assets\/site\.css\?v=(\d+)/);
 check(Boolean(siteCssVersion && rootSmoke.includes(`assets/site.css?v=${siteCssVersion[1]}`)), 'site.css version matches landing smoke test');
 check(devHtml.includes('<script src="assets/site-text.php?v=1"></script>')
   && devHtml.indexOf('assets/site-text.php') < devHtml.indexOf('assets/app.js'), 'synchronous site config precedes app.js');
@@ -92,7 +92,9 @@ check(!/#[0-9a-fA-F]{3,6}|rgba?\(/.test(siteCss)
   && !/#[0-9a-fA-F]{3,6}|rgba?\(/.test(aboutCss)
   && !/rgba\(12, 11, 10/.test(stylesCss), 'structural CSS has no hardcoded palette colors');
 check(/rootLayoutHead\(/.test(rootPhp) && /rootLayoutHead\(/.test(read('root/about/index.php'))
-  && deployYml.includes('about/*.jpg'), 'root pages share layout helpers and deploys exclude uploaded about images');
+  && /href="\/assets\/site\.css/.test(layoutPhp)
+  && !/href="assets\//.test(layoutPhp)
+  && deployYml.includes('about/*.jpg'), 'root pages share layout helpers with root-absolute assets and deploys exclude uploaded about images');
 check(/grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1\.4fr\)/.test(aboutCss)
   && !/60ch/.test(aboutCss)
   && /@media \(max-width: 760px\)/.test(aboutCss)
