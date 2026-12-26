@@ -104,6 +104,9 @@ if (mobileBlock) {
   check(/width:\s*min\(250px,\s*calc\(100vw - var\(--s-4\) - env\(safe-area-inset-right/.test(m), 'mobile Info panel fits narrow viewport');
 }
 check(/@media \(prefers-reduced-motion: reduce\)/.test(css), 'reduced-motion support');
+check(html.indexOf('id="theme-switcher"') < html.indexOf('id="density-slider"')
+  && html.indexOf('id="density-slider"') < html.indexOf('id="sort-select"')
+  && html.indexOf('id="sort-select"') < html.indexOf('id="tags-toggle"'), 'settings menu order: theme, spacing, sort, tags');
 check(/id="density-slider"[^>]*min="0" max="3" step="1"/.test(html), 'spacing slider has four discrete detents');
 check(/data-density="tight"/.test(css) && /data-density="compact"/.test(css)
   && /data-density="balanced"/.test(css) && /data-density="spacious"/.test(css), 'all four density detents defined');

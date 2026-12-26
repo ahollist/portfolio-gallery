@@ -21,7 +21,7 @@ php scripts/doctor.php                 # check PHP version, extensions, limits
 php scripts/smoke_test.php             # 50 backend checks (isolated temp fixtures)
 php scripts/root_smoke_test.php        # 19 landing page checks (isolated temp web root)
 node scripts/frontend_test.js /tmp/oc-gallery-fixture.json   # 90 frontend checks
-node scripts/responsive_test.js                              # 54 responsive/theming checks
+node scripts/responsive_test.js                              # 55 responsive/theming checks
 
 mkdir -p dev/photos dev/cache
 cp test_photos/*.jpg dev/photos/       # gitignored copies; never commit photos

@@ -7,7 +7,7 @@
   <meta name="description" content="A minimalist photography portfolio.">
   <script src="/assets/prefs.js"></script>
   <link rel="stylesheet" href="assets/themes.php?v=3">
-  <link rel="stylesheet" href="assets/styles.css?v=31">
+  <link rel="stylesheet" href="assets/styles.css?v=32">
   <script src="/assets/settings.js?v=1" defer></script>
   <script src="assets/app.js" defer></script>
 </head>
@@ -32,18 +32,6 @@
           <div class="theme-switcher" id="theme-switcher" role="group" aria-label="Color theme"></div>
         </div>
         <div class="settings-divider"></div>
-        <button type="button" class="toggle" id="tags-toggle" aria-pressed="true">
-          <span class="toggle-dot" aria-hidden="true"></span>
-          <span>Tags</span>
-        </button>
-        <div class="settings-sort">
-          <label class="sort-label" for="sort-select">Sort</label>
-          <select id="sort-select" class="sort-select">
-            <option value="newest">Newest</option>
-            <option value="oldest">Oldest</option>
-          </select>
-        </div>
-        <div class="settings-divider"></div>
         <div class="settings-density">
           <div class="settings-group">
             <label class="settings-label" for="density-slider">Spacing</label>
@@ -55,6 +43,18 @@
             <option value="2"></option><option value="3"></option>
           </datalist>
         </div>
+        <div class="settings-divider"></div>
+        <div class="settings-sort">
+          <label class="sort-label" for="sort-select">Sort</label>
+          <select id="sort-select" class="sort-select">
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
+          </select>
+        </div>
+        <button type="button" class="toggle" id="tags-toggle" aria-pressed="true">
+          <span class="toggle-dot" aria-hidden="true"></span>
+          <span>Tags</span>
+        </button>
       </div>
     </div>
   </div>
