@@ -415,7 +415,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   gap: var(--s-2);
   border: 0;
   background: transparent;
-  font: inherit;
+  font-family: inherit;
   cursor: pointer;
   padding: var(--s-1) 0;
 }
