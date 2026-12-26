@@ -10,8 +10,15 @@ declare(strict_types=1);
  */
 $repoRoot = dirname(__DIR__);
 $devRoot = $repoRoot . '/dev';
-$exiftool = '/opt/local/bin/exiftool';
-$hasExiftool = is_executable($exiftool);
+$exiftoolCandidates = ['/opt/local/bin/exiftool', '/usr/bin/exiftool', trim((string) shell_exec('command -v exiftool 2>/dev/null'))];
+$exiftool = '';
+foreach ($exiftoolCandidates as $candidate) {
+    if ($candidate !== '' && is_executable($candidate)) {
+        $exiftool = $candidate;
+        break;
+    }
+}
+$hasExiftool = $exiftool !== '';
 
 $pass = 0;
 $fail = 0;

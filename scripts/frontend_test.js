@@ -490,7 +490,7 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   const configuredData = {
     ...manifest,
     site: {
-      ...manifest.site, title: 'Configured Name', titleSuffix: ' | Photos',
+      ...manifest.site, title: 'Configured Name', pageTitle: 'Configured Name | Photos', titleSuffix: ' | Photos',
       description: 'Configured description', homeHref: '/', homeLabel: 'Back to home', defaultTheme: 'dark',
       defaultDensity: 'spacious', tagsVisible: false,
     },

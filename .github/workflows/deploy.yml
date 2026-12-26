@@ -14,7 +14,12 @@ permissions:
   contents: read
 
 jobs:
+  # Gate manual deploys on the full test suite for this commit.
+  test:
+    uses: ./.github/workflows/test.yml
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     environment: env
     steps:

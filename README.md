@@ -32,7 +32,7 @@ php -S 127.0.0.1:8002 -t root scripts/serve.php
 
 `scripts/serve.php` is a tiny local router that mirrors the deployed URL layout (`/` → `root/`, `/portfolio/...` → `dev/`), so links, subpath-anchored JS, and local `site.config.php` personalization behave exactly as on the host.
 
-`scripts/frontend_test.js` takes an optional path to a `gallery.php` JSON manifest (defaults to `/tmp/oc-gallery-fixture.json`); produce one with `curl -sS http://127.0.0.1:8002/portfolio/api/gallery.php > /tmp/oc-gallery-fixture.json`.
+`scripts/frontend_test.js` takes an optional path to a `gallery.php` JSON manifest (defaults to `/tmp/oc-gallery-fixture.json`); produce one with `curl -sS http://127.0.0.1:8002/portfolio/api/gallery.php > /tmp/oc-gallery-fixture.json`. These same checks (plus PHP/JS lint and exiftool-assisted backend checks) run in GitHub Actions via `.github/workflows/test.yml`.
 
 ## One-time host setup (Namecheap example)
 
@@ -44,7 +44,7 @@ php -S 127.0.0.1:8002 -t root scripts/serve.php
 
 ### Deploying (manual only)
 
-Pushing to `main` **never deploys** — the workflow runs only via **Actions → Deploy to web host (manual) → Run workflow**, with **Dry run** checked by default.
+Pushing to `main` **never deploys** — the workflow runs only via **Actions → Deploy to web host (manual) → Run workflow**, with **Dry run** checked by default. It first calls `.github/workflows/test.yml` and will not deploy unless the full test suite passes; that same **Tests** workflow also runs automatically on pushes and pull requests.
 
 1. Run with **Dry run** checked. Confirm zero changes under `portfolio/photos/`, `portfolio/cache/`, or host-local files (`site.config.php`, `cgi-bin/`).
 2. When satisfied, run again with **Dry run** unchecked to sync code. For an extra approval gate, enable **Required reviewers** on the `env` GitHub Environment.

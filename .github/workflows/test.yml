@@ -1,0 +1,67 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  # Called by deploy.yml so manual deploys are gated on a passing test run.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: exif, gd, imagick, mbstring, fileinfo
+          coverage: none
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install exiftool
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libimage-exiftool-perl
+
+      - name: PHP lint
+        run: find dev root scripts -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: JavaScript syntax
+        run: find dev root scripts -name '*.js' -print0 | xargs -0 -n1 node --check
+
+      - name: Generate gallery fixture from local router
+        run: |
+          mkdir -p dev/photos dev/cache
+          cp test_photos/*.jpg dev/photos/
+          php -S 127.0.0.1:8002 -t root scripts/serve.php >/tmp/portfolio-serve.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8002/portfolio/api/gallery.php -o /tmp/oc-gallery-fixture.json; then
+              break
+            fi
+            sleep 1
+          done
+          test -s /tmp/oc-gallery-fixture.json
+
+      - name: Backend smoke tests
+        run: php scripts/smoke_test.php
+
+      - name: Landing page smoke tests
+        run: php scripts/root_smoke_test.php
+
+      - name: Frontend behavior tests
+        run: node scripts/frontend_test.js /tmp/oc-gallery-fixture.json
+
+      - name: Responsive & theming tests
+        run: node scripts/responsive_test.js
