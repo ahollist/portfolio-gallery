@@ -48,7 +48,7 @@ try {
     $siteCss = (string) file_get_contents($repoRoot . '/root/assets/site.css');
     check(str_contains($siteCss, 'var(--density)') && !preg_match('/margin-top:\s*[0-9.]+rem/', $siteCss)
       && !preg_match('/#[0-9a-fA-F]{3,6}|rgba?\(/', $siteCss)
-      && str_contains($html, 'assets/site.css?v=3'), 'landing CSS uses themed colors, scales spacing with density, and is versioned');
+      && str_contains($html, 'assets/site.css?v=4'), 'landing CSS uses themed colors, scales spacing with density, and is versioned');
     check(str_contains($html, 'id="settings-menu"') && str_contains($html, 'id="theme-switcher"')
       && str_contains($html, 'id="density-slider"'), 'shared settings menu markup present on landing page');
     check(str_contains($html, '/assets/prefs.js') && str_contains($html, '/assets/settings.js?v=1'), 'shared prefs and settings scripts loaded');

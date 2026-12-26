@@ -90,6 +90,8 @@ check(!/#[0-9a-fA-F]{3,6}|rgba?\(/.test(siteCss)
   && !/rgba\(12, 11, 10/.test(stylesCss), 'structural CSS has no hardcoded palette colors');
 check(/color:\s*var\(--muted\)/.test(read('dev/assets/styles.css').match(/\.social-link\s*\{([^}]*)\}/)?.[1] || '')
   && /class="site-social"/.test(devHtml) && /socialRender\(/.test(rootPhp), 'social links are themed and shared across both headers');
+check(!/:root|\.page\s*\{|\.site-header\s*\{|\.site-title\s*\{/.test(siteCss)
+  && /<div class="site-heading">/.test(rootPhp) && /<div class="site-heading">/.test(devHtml), 'both pages share identical page container and header sizing');
 
 console.log('Duplication');
 for (const [file, source] of [['styles.css', stylesCss], ['site.css', siteCss]]) {

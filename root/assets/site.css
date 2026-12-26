@@ -1,15 +1,5 @@
-/* Landing page overrides. Palette and settings menu come from the shared
-   themes.php + styles.css loaded from the portfolio directory. */
-:root { --max: 960px; }
-
-.page {
-  max-width: var(--max);
-  padding: clamp(calc(2.5rem * var(--density)), 7vw, calc(5rem * var(--density))) var(--space) var(--s-5);
-}
-
-.site-header {
-  padding-bottom: clamp(calc(1.25rem * var(--density)), 3vw, calc(2rem * var(--density)));
-}
+/* Landing page overrides. Page container, header sizing, typography,
+   palette, and settings menu are shared with the portfolio (styles.css). */
 
 .site-tagline {
   margin: var(--s-2) 0 0;
@@ -43,9 +33,8 @@
 .card-title { font-family: var(--font-serif); font-size: 1.25rem; }
 .card-description { color: var(--muted); font-size: 0.85rem; }
 
-.empty, .site-footer { color: var(--muted); }
-.empty { margin-top: calc(2rem * var(--density)); }
-.site-footer { margin-top: calc(3rem * var(--density)); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; }
+.empty { margin-top: calc(2rem * var(--density)); color: var(--muted); }
+.site-footer { margin-top: calc(3rem * var(--density)); color: var(--muted); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; }
 
 @media (prefers-reduced-motion: reduce) {
   .card { transition: none; }
