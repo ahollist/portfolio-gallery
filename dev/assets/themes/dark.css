@@ -8,7 +8,12 @@
   --hairline: #302c27;
   --active: #f3f0ea;
   --lb-backdrop: #090807;
+  --lb-backdrop-overlay: rgba(9, 8, 7, 0.72);
+  --lb-backdrop-solid: rgba(9, 8, 7, 0.97);
   --lb-panel: #1e1b18;
+  --dark-ink: #f3f0ea;
+  --dark-muted: #a09a90;
+  --dark-line: #302c27;
 }
 
 .swatch-dark { --swatch-preview: #1c1a17; }

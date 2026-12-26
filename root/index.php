@@ -4,14 +4,15 @@ declare(strict_types=1);
 require_once __DIR__ . '/site_config.php';
 
 $cfg = siteConfigLoad(dirname(__DIR__), __DIR__);
-$site = $cfg['site'] ?? [];
+$siteText = $cfg['text'] ?? [];
+$siteMeta = $cfg['meta'] ?? [];
 $portfolio = $cfg['portfolio'] ?? [];
 
-$title = (string) ($site['title'] ?? 'Photography Portfolio');
-$tagline = (string) ($site['tagline'] ?? '');
-$description = (string) ($site['description'] ?? 'A minimalist photography portfolio.');
-$titleSuffix = (string) ($site['titleSuffix'] ?? ' — Photography');
-$footer = (string) ($site['footer'] ?? '');
+$title = (string) ($siteText['title'] ?? 'Photography Portfolio');
+$tagline = (string) ($siteText['tagline'] ?? '');
+$footer = (string) ($siteText['footer'] ?? '');
+$description = (string) ($siteMeta['description'] ?? 'A minimalist photography portfolio.');
+$titleSuffix = (string) ($siteMeta['titleSuffix'] ?? ' — Photography');
 $pageTitle = $title . $titleSuffix;
 
 $pagePath = trim((string) ($portfolio['path'] ?? 'portfolio'), '/');
@@ -68,10 +69,11 @@ foreach ($files as $path) {
     if ($manifest === null || ($manifest['visible'] ?? true) === false) {
         continue;
     }
+    $isPortfolioCard = $name === 'portfolio';
     $cards[] = [
-        'title' => (string) ($manifest['title'] ?? rootLabelFromName($name)),
+        'title' => (string) ($manifest['title'] ?? ($isPortfolioCard ? ($portfolio['cardTitle'] ?? 'Portfolio') : rootLabelFromName($name))),
         'href' => rootCardHref($manifest, $defaultHref),
-        'description' => (string) ($manifest['description'] ?? ''),
+        'description' => (string) ($manifest['description'] ?? ($isPortfolioCard ? ($portfolio['cardDescription'] ?? '') : '')),
         'order' => isset($manifest['order']) && is_numeric($manifest['order']) ? (float) $manifest['order'] : 100.0,
     ];
 }

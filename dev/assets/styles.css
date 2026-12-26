@@ -434,8 +434,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   right: 0;
   bottom: 0;
   padding: var(--s-4) var(--s-3) var(--s-2);
-  background: linear-gradient(transparent, rgba(12, 11, 10, 0.72));
-  background: linear-gradient(transparent, color-mix(in srgb, var(--lb-backdrop) 72%, transparent));
+  background: linear-gradient(transparent, var(--lb-backdrop-overlay, var(--lb-backdrop)));
   color: var(--dark-ink);
   font-family: var(--font-serif);
   font-size: 0.88rem;
@@ -522,8 +521,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 .lightbox-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(12, 11, 10, 0.97);
-  background: color-mix(in srgb, var(--lb-backdrop) 97%, transparent);
+  background: var(--lb-backdrop-solid, var(--lb-backdrop));
   cursor: zoom-out;
 }
 

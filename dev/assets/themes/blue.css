@@ -8,6 +8,8 @@
   --hairline: #314963;
   --active: #eaf1f8;
   --lb-backdrop: #0b1420;
+  --lb-backdrop-overlay: rgba(11, 20, 32, 0.72);
+  --lb-backdrop-solid: rgba(11, 20, 32, 0.97);
   --lb-panel: #142233;
   --dark-ink: #eaf1f8;
   --dark-muted: #9bb2c8;

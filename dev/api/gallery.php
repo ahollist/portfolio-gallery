@@ -113,6 +113,8 @@ try {
             'site' => [
                 'title' => (string) ($cfg['site']['title'] ?? 'Gallery'),
                 'tagline' => (string) ($cfg['site']['tagline'] ?? ''),
+                'footer' => (string) ($cfg['site']['footer'] ?? ''),
+                'homeLabel' => (string) ($cfg['site']['homeLabel'] ?? '← Home'),
                 'description' => (string) ($cfg['site']['description'] ?? 'A minimalist photography portfolio.'),
                 'titleSuffix' => (string) ($cfg['site']['titleSuffix'] ?? ' — Photography'),
                 'homeHref' => (string) ($cfg['site']['homeHref'] ?? '/'),

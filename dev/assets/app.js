@@ -271,6 +271,7 @@
       if (el.homeLink) {
         if (typeof site.homeHref === 'string' && site.homeHref !== '') {
           el.homeLink.href = site.homeHref;
+          el.homeLink.textContent = site.homeLabel || '← Home';
           el.homeLink.hidden = false;
         } else {
           el.homeLink.hidden = true;

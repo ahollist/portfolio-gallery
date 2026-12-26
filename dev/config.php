@@ -15,17 +15,20 @@ require_once is_file($webRoot . '/site_config.php')
     ? $webRoot . '/site_config.php'
     : $webRoot . '/root/site_config.php';
 $siteConfig = siteConfigLoad($webRoot, $webRoot . '/root');
-$sitePrefs = $siteConfig['site'] ?? [];
+$siteText = $siteConfig['text'] ?? [];
+$siteMeta = $siteConfig['meta'] ?? [];
 $siteOptions = $siteConfig['options'] ?? [];
 $siteDefaults = $siteConfig['defaults'] ?? [];
 
 return [
     'site' => [
-        'title' => (string) ($sitePrefs['title'] ?? 'Photography Portfolio'),
-        'tagline' => (string) ($sitePrefs['tagline'] ?? ''),
-        'description' => (string) ($sitePrefs['description'] ?? 'A minimalist photography portfolio.'),
-        'titleSuffix' => (string) ($sitePrefs['titleSuffix'] ?? ' — Photography'),
-        'homeHref' => (string) ($sitePrefs['homeHref'] ?? '/'),
+        'title' => (string) ($siteText['title'] ?? 'Photography Portfolio'),
+        'tagline' => (string) ($siteText['tagline'] ?? ''),
+        'footer' => (string) ($siteText['footer'] ?? ''),
+        'homeLabel' => (string) ($siteText['homeLabel'] ?? '← Home'),
+        'description' => (string) ($siteMeta['description'] ?? 'A minimalist photography portfolio.'),
+        'titleSuffix' => (string) ($siteMeta['titleSuffix'] ?? ' — Photography'),
+        'homeHref' => (string) ($siteMeta['homeHref'] ?? '/'),
         'gpsEnabled' => (bool) ($siteOptions['gpsEnabled'] ?? false),
         'linkOriginals' => (bool) ($siteOptions['linkOriginals'] ?? false),
         // Load the untouched original in the lightbox for true full-resolution

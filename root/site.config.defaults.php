@@ -10,19 +10,24 @@ declare(strict_types=1);
  * code updates. One file configures both the root landing page and dev/.
  */
 return [
-    'site' => [
+    // Visible on-page copy ("text boxes").
+    'text' => [
         'title' => 'Photography Portfolio',
         'tagline' => 'A quiet collection of photographs.',
+        'footer' => '',
+        'homeLabel' => '← Home',
+    ],
+    // Browser title and site description metadata (not visible on the page).
+    'meta' => [
         'description' => 'A minimalist photography portfolio.',
         'titleSuffix' => ' — Photography',
-        'footer' => '',
-        // Link from the portfolio header back to the root landing page.
-        // Set to '' to hide the link.
+        // Portfolio header link back to the landing page; '' hides the link.
         'homeHref' => '/',
     ],
     'portfolio' => [
         // Web-root-relative path; 'portfolio' => example.com/portfolio/
         'path' => 'portfolio',
+        // Fallbacks when root/pages/portfolio.json omits title/description.
         'cardTitle' => 'Portfolio',
         'cardDescription' => 'Browse the photo gallery, tags, and EXIF details.',
     ],

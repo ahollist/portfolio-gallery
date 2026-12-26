@@ -8,15 +8,24 @@ declare(strict_types=1);
  * overwritten. Only override the keys you want to change.
  */
 return [
-    'site' => [
+    // Visible on-page text ("text boxes"): headings, subtitle, footer, back link.
+    'text' => [
         'title' => 'Your Name',
-        'tagline' => 'A quiet collection of photographs.',
+        'tagline' => 'Selected works.',
+        'footer' => '',
+        // 'homeLabel' => '← Home',
+    ],
+    // Site description and browser-title metadata (separate from visible text).
+    'meta' => [
         'description' => 'Photography by Your Name.',
         'titleSuffix' => ' — Photography',
-        'footer' => '',
         // 'homeHref' => '/',
     ],
-    // 'portfolio' => ['path' => 'portfolio'],
+    // 'portfolio' => [
+    //     'path' => 'portfolio',
+    //     'cardTitle' => 'Portfolio',
+    //     'cardDescription' => 'Browse the photo gallery, tags, and EXIF details.',
+    // ],
     // 'defaults' => ['theme' => 'cream', 'density' => 'compact', 'tagsVisible' => true],
     // 'options' => ['gpsEnabled' => false, 'linkOriginals' => false, 'lightboxOriginals' => true],
 ];

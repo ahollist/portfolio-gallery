@@ -150,7 +150,8 @@ try {
     check(isset($gallery['generatedAt'], $gallery['site'], $gallery['tags'], $gallery['autoTags'], $gallery['photos']), 'top-level contract keys');
     check($gallery['site']['gpsEnabled'] === false && $gallery['site']['linkOriginals'] === false, 'privacy defaults');
     check($gallery['site']['lightboxOriginals'] === true, 'lightboxOriginals enabled by default');
-    check($gallery['site']['title'] === 'Photography Portfolio', 'site title from shared config defaults');
+    check($gallery['site']['title'] === 'Photography Portfolio' && $gallery['site']['homeLabel'] === '← Home', 'shared text config exposed');
+    check($gallery['site']['description'] === 'A minimalist photography portfolio.' && $gallery['site']['homeHref'] === '/', 'shared meta config exposed');
     check($gallery['site']['defaultTheme'] === 'cream' && $gallery['site']['defaultDensity'] === 'compact', 'site view defaults exposed');
     check(count($gallery['photos']) === 5, '5 valid photos indexed (corrupt.jpg skipped, skip.jpg excluded)');
 

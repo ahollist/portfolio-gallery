@@ -2,7 +2,7 @@
 
 A minimalist, dependency-free photography portfolio and landing site for **PHP-capable web hosting** (cPanel/LiteSpeed such as Namecheap Stellar Plus, other Apache or Nginx+PHP-FPM hosts, or a VPS). It is **not for static-only hosts** (GitHub Pages, S3-only, etc.) because PHP indexes `photos/` on demand and discovers drop-in themes/pages at runtime.
 
-The web root serves a small landing page (`root/`) with a card linking to the portfolio (`dev/` → `example.com/portfolio/`). Photos uploaded to `public_html/portfolio/photos/` are auto-indexed on the next page load — no cron, build step, database, or GitHub push for content. GitHub hosts code only and deploys via FTPS.
+The web root serves a landing page (`root/`) with a card linking to the portfolio (`dev/` → `example.com/portfolio/`). Photos uploaded to `public_html/portfolio/photos/` are auto-indexed on the next page load — no cron, build step, database, or GitHub push for content. GitHub hosts code only and deploys via FTPS.
 
 ## How it works
 
@@ -10,7 +10,7 @@ The web root serves a small landing page (`root/`) with a card linking to the po
 - `dev/api/gallery.php` fingerprints the `photos/` tree (paths, mtimes, sizes, `tags.json` content hash, classifier version, and shared config), serves a cached JSON manifest when unchanged, and otherwise rescans under `flock()`.
 - EXIF/IPTC metadata is read with PHP core extensions; Tier 1 auto tags are computed locally by `dev/api/classify.php` (no cloud vision API).
 - WebP thumbnails (480px) and display copies (1600px) are generated incrementally in `cache/thumbs/` with EXIF stripped. Originals are never modified.
-- The front end (`dev/index.html`, `dev/assets/`) is vanilla HTML/CSS/JS; `dev/assets/themes.php` auto-discovers theme files in `dev/assets/themes/`.
+- The front end (`dev/index.html`, `dev/assets/`) and shared settings (`root/assets/`) are vanilla HTML/CSS/JS; `dev/assets/themes.php` auto-discovers theme files in `dev/assets/themes/`.
 
 ## Local development
 
@@ -18,10 +18,10 @@ Requires PHP 8.4 with `exif`, `gd` (WebP), and `imagick`.
 
 ```bash
 php scripts/doctor.php                 # check PHP version, extensions, limits
-php scripts/smoke_test.php             # 49 backend checks (isolated temp fixtures)
-php scripts/root_smoke_test.php        # 17 landing page checks (isolated temp web root)
-node scripts/frontend_test.js /tmp/oc-gallery-fixture.json   # 89 frontend checks
-node scripts/responsive_test.js                              # 52 mobile/layering/density checks
+php scripts/smoke_test.php             # 50 backend checks (isolated temp fixtures)
+php scripts/root_smoke_test.php        # 19 landing page checks (isolated temp web root)
+node scripts/frontend_test.js /tmp/oc-gallery-fixture.json   # 90 frontend checks
+node scripts/responsive_test.js                              # 53 responsive/theming checks
 
 mkdir -p dev/photos dev/cache
 cp test_photos/*.jpg dev/photos/       # gitignored copies; never commit photos
@@ -32,7 +32,7 @@ php -S 127.0.0.1:8002 -t root scripts/serve.php
 
 `scripts/serve.php` is a tiny local router that mirrors the deployed URL layout (`/` → `root/`, `/portfolio/...` → `dev/`), so links, subpath-anchored JS, and local `site.config.php` personalization behave exactly as on the host.
 
-`scripts/frontend_test.js` takes an optional path to a `gallery.php` JSON manifest (defaults to `/tmp/oc-gallery-fixture.json`); produce one with `curl -sS http://127.0.0.1:8000/dev/api/gallery.php > /tmp/oc-gallery-fixture.json`.
+`scripts/frontend_test.js` takes an optional path to a `gallery.php` JSON manifest (defaults to `/tmp/oc-gallery-fixture.json`); produce one with `curl -sS http://127.0.0.1:8002/portfolio/api/gallery.php > /tmp/oc-gallery-fixture.json`.
 
 ## One-time host setup (Namecheap example)
 
@@ -49,7 +49,7 @@ Pushing to `main` **never deploys** — the workflow runs only via **Actions →
 1. Run with **Dry run** checked. Confirm zero changes under `portfolio/photos/`, `portfolio/cache/`, or host-local files (`site.config.php`, `cgi-bin/`).
 2. When satisfied, run again with **Dry run** unchecked to sync code. For an extra approval gate, enable **Required reviewers** on the `env` GitHub Environment.
 
-Two separate FTP sync state files are kept (`site.config.php`-adjacent root state `.ftp-deploy-sync-state-root.json`, and `.ftp-deploy-sync-state.json` in `portfolio/`). `.htaccess` blocks direct access to local config and state files on Apache/LiteSpeed; Nginx hosts should add equivalent `deny` rules. Core behavior does not depend on `.htaccess`.
+Two separate FTP sync state files are kept (`.ftp-deploy-sync-state-root.json` at the web root, and `.ftp-deploy-sync-state.json` in `portfolio/`). `.htaccess` blocks direct access to local config and state files on Apache/LiteSpeed; Nginx hosts should add equivalent `deny` rules. Core behavior does not depend on `.htaccess`.
 
 ## Daily workflow
 
@@ -80,11 +80,11 @@ Curated tags are merged from three sources into `tags` (authoritative); `autoTag
 
 ### View preferences
 
-Theme (cream, dark, slate blue, moss), Spacing detent (Tight / Compact / Balanced / Spacious), Tags visibility, active tag filter, and sort order persist in `localStorage` under `portfolio-*` keys. Hiding the tag row keeps the active filter applied and remembers it for when Tags is shown again.
+Theme (cream, dark, slate blue, moss plus any dropped-in theme), Spacing detent (Tight / Compact / Balanced / Spacious), Tags visibility, active tag filter, and sort order persist in `localStorage` under `portfolio-*` keys. Hiding the tag row keeps the active filter applied and remembers it for when Tags is shown again. The landing page and portfolio share `root/assets/prefs.js` (pre-paint theme/density/tags) and `root/assets/settings.js` (settings glide, theme swatches from `themes.php?manifest=1`, spacing detents), so Theme and Spacing carry across both pages.
 
 ### Themes (drop-in files)
 
-Each theme is a standalone file in `dev/assets/themes/` defining its palette variables (`--bg`, `--surface`, `--ink`, `--muted`, `--hairline`, `--active`, `--lb-backdrop`, `--lb-panel`, `--dark-ink`, `--dark-muted`, `--dark-line`) plus `--swatch-preview`. Optionally start the file with `/* Theme: Your Label */` for the swatch tooltip/aria label (otherwise the filename is converted to a label). `dev/assets/themes.php` emits `@import` for every allowlisted `*.css` file, and `?manifest=1` returns JSON of discovered `{name, label, preview}` entries used by the settings menu to render swatches dynamically. Adding a theme requires **only** dropping in one CSS file — no HTML, JS, or registry edits, and the settings menu wraps/scrolls for many themes. `styles.css` contains no palette or preview colors.
+Each theme is a standalone file in `dev/assets/themes/` defining its palette variables (`--bg`, `--surface`, `--ink`, `--muted`, `--hairline`, `--active`, `--lb-backdrop`, `--lb-backdrop-overlay`, `--lb-backdrop-solid`, `--lb-panel`, `--dark-ink`, `--dark-muted`, `--dark-line`) plus `--swatch-preview`. Optionally start the file with `/* Theme: Your Label */` for the swatch tooltip/aria label (otherwise the filename is converted to a label). `dev/assets/themes.php` emits `@import` for every allowlisted `*.css` file, and `?manifest=1` returns JSON of discovered `{name, label, preview}` entries used by the settings menu to render swatches dynamically. Adding a theme requires **only** dropping in one CSS file — no HTML, JS, or registry edits, and the settings menu wraps/scrolls for many themes. `styles.css` contains structural tokens only, with no hardcoded palette or preview colors.
 
 The registry takes no user input, allowlists filenames to `[a-z0-9_-]+\.css`, serves `text/css` (or `application/json`) with `nosniff` and `no-cache`, and only parses preview/label values.
 
@@ -95,26 +95,32 @@ The repository contains no personal data. To personalize a host, copy `site.conf
 ```php
 <?php
 return [
-    'site' => [
+    // Visible on-page copy ("text boxes")
+    'text' => [
         'title' => 'Your Name',
         'tagline' => 'Selected works.',
+        'footer' => '',
+        'homeLabel' => '← Home', // portfolio header back-link label
+    ],
+    // Browser title & site description metadata (distinct from visible text)
+    'meta' => [
         'description' => 'Photography by Your Name.',
         'titleSuffix' => ' — Photography',
-        'footer' => '',
-        'homeHref' => '/', // portfolio header link back to the landing page; '' hides it
+        'homeHref' => '/', // back link target; '' hides the link
     ],
-    'portfolio' => ['path' => 'portfolio'], // web-root-relative
+    'portfolio' => ['path' => 'portfolio', 'cardTitle' => 'Portfolio', 'cardDescription' => '...'],
     'defaults' => ['theme' => 'cream', 'density' => 'compact', 'tagsVisible' => true],
     'options' => ['gpsEnabled' => false, 'linkOriginals' => false, 'lightboxOriginals' => true],
 ];
 ```
 
-- `site.*` — owner name, tagline, meta description, page-title suffix, footer (landing page + portfolio header/title), and `homeHref` (back link to the landing page from the portfolio header).
-- `portfolio.path` — web-root-relative portfolio path; also sets the default link on landing cards that omit `href`.
+- `text.*` — visible on-page copy: heading (landing + portfolio), tagline and footer (landing), and the portfolio's back-link label.
+- `meta.*` — `<meta name="description">`, browser `<title>` suffix, and the portfolio's `homeHref` link target; kept separate from visible `text.*` so SEO/copy can be edited independently.
+- `portfolio.*` — web-root-relative path (`path`, also the default link for cards without `href`) and fallback `cardTitle`/`cardDescription` for `root/pages/portfolio.json`.
 - `defaults.*` — starting theme, density detent, and Tags visibility for new visitors (visitor `localStorage` preferences win).
 - `options.*` — portfolio privacy/fidelity flags (see below).
 
-Both pages share `root/assets/prefs.js` (pre-paint theme/density/tags) and `root/assets/settings.js` (settings glide, theme swatches from the portfolio's `themes.php?manifest=1`, spacing detents), so theme and spacing preferences carry across the landing page and portfolio.
+Earlier flat `'site' => [...]` configs from prior versions are still accepted and mapped to `text.*` / `meta.*` automatically.
 
 Low-level portfolio settings live in `dev/config.php`:
 - `thumb` / `display` — derivative dimensions and WebP quality.
@@ -137,7 +143,7 @@ Omit `href` to use `/<portfolio.path>/`; set `"visible": false` to hide a card. 
 
 ### Privacy note
 
-`public_html/portfolio/photos/` lives inside the web root and original `src` paths appear in the public JSON, so originals are URL-accessible regardless of UI flags — `gpsEnabled`, `linkOriginals`, and the context-menu/drag deterrent are UI-level, not access control. Strip GPS before upload (`exiftool -gps:all=`) if you need strict GPS privacy, or set `lightboxOriginals: false` in `site.config.php` to serve only EXIF-stripped derivatives.
+`public_html/portfolio/photos/` lives inside the web root and original `src` paths appear in the public JSON, so originals are URL-accessible regardless of UI flags — `gpsEnabled`, `linkOriginals`, and the context-menu/drag deterrent are UI-level, not access control. Strip GPS before upload (`exiftool -gps:all=`) if you need strict GPS privacy, or set `lightboxOriginals: false` under `options` in `site.config.php` to serve only EXIF-stripped derivatives.
 
 ## Troubleshooting
 

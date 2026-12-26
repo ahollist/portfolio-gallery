@@ -40,18 +40,25 @@ file_put_contents($tmp . '/pages/portfolio.json', json_encode([
 copy($repoRoot . '/root/pages/example.json', $tmp . '/pages/example.json');
 
 try {
-    echo "Defaults & drop-in pages\n";
+    echo "Defaults, drop-in pages & shared settings\n";
     $html = runRoot($tmp);
     check(str_contains($html, '<h1 class="site-title">Photography Portfolio</h1>'), 'generic default title rendered');
     check(str_contains($html, '<title>Photography Portfolio — Photography</title>'), 'page title uses suffix');
     check(str_contains($html, 'href="/portfolio/"'), 'default portfolio card links to /portfolio/');
+    check(!str_contains($html, 'Example Page'), 'invisible example manifest is hidden');
     check(str_contains($html, 'id="settings-menu"') && str_contains($html, 'id="theme-switcher"')
       && str_contains($html, 'id="density-slider"'), 'shared settings menu markup present on landing page');
     check(str_contains($html, '/assets/prefs.js') && str_contains($html, '/assets/settings.js?v=1'), 'shared prefs and settings scripts loaded');
     check(str_contains($html, 'href="/portfolio/assets/themes.php?v=3"')
       && str_contains($html, 'href="/portfolio/assets/styles.css?v=31"'), 'landing page loads portfolio theme and structural CSS');
     check(str_contains($html, 'data-themes-url="/portfolio/assets/themes.php?manifest=1"'), 'settings menu points to portfolio theme manifest');
-    check(!str_contains($html, 'Example Page'), 'invisible example manifest is hidden');
+
+    file_put_contents($tmp . '/pages/portfolio.json', '{}');
+    $html = runRoot($tmp);
+    check(str_contains($html, '>Portfolio<') && str_contains($html, 'Browse the photo gallery, tags, and EXIF details.'), 'portfolio card config provides title/description fallbacks');
+    file_put_contents($tmp . '/pages/portfolio.json', json_encode([
+        'title' => 'Portfolio', 'description' => 'Browse the photo gallery.', 'order' => 10,
+    ]));
 
     file_put_contents($tmp . '/pages/notes.json', json_encode([
         'title' => 'Field Notes',
@@ -70,14 +77,23 @@ try {
     $html = runRoot($tmp);
     check(str_contains($html, 'Field Notes') && str_contains($html, 'href="/portfolio/"'), 'malformed manifest does not break page');
 
-    echo "Host-local personalization\n";
-    file_put_contents($tmp . '/site.config.php', "<?php\nreturn ['site' => ['title' => 'Jane Doe & Co.', 'tagline' => 'Selected works', 'description' => 'Photos by Jane'], 'portfolio' => ['path' => 'photos']];\n");
+    echo "Host-local personalization (text, meta & legacy compat)\n";
+    file_put_contents($tmp . '/site.config.php', "<?php\nreturn [
+        'text' => ['title' => 'Jane Doe & Co.', 'tagline' => 'Selected works', 'footer' => 'All rights reserved'],
+        'meta' => ['description' => 'Photos by Jane', 'titleSuffix' => ' | Gallery'],
+        'portfolio' => ['path' => 'photos'],
+    ];\n");
     $html = runRoot($tmp);
-    check(str_contains($html, '<h1 class="site-title">Jane Doe &amp; Co.</h1>'), 'host config overrides title and escapes HTML');
-    check(str_contains($html, '<title>Jane Doe &amp; Co. — Photography</title>'), 'host config flows to page title');
-    check(str_contains($html, 'Selected works'), 'host config tagline rendered');
-    check(str_contains($html, 'content="Photos by Jane"'), 'host config meta description rendered');
-    check(str_contains($html, 'href="/photos/"'), 'host config changes path for an existing card');
+    check(str_contains($html, '<h1 class="site-title">Jane Doe &amp; Co.</h1>'), 'host text.title overrides heading and escapes HTML');
+    check(str_contains($html, '<title>Jane Doe &amp; Co. | Gallery</title>'), 'host meta.titleSuffix flows to page title');
+    check(str_contains($html, 'Selected works') && str_contains($html, 'All rights reserved'), 'host tagline and footer rendered');
+    check(str_contains($html, 'content="Photos by Jane"'), 'host meta.description is distinct from visible text');
+    check(str_contains($html, 'href="/photos/"'), 'host portfolio.path changes default card link');
+
+    file_put_contents($tmp . '/site.config.php', "<?php\nreturn ['site' => ['title' => 'Legacy Name', 'description' => 'Legacy description']];\n");
+    $html = runRoot($tmp);
+    check(str_contains($html, '<h1 class="site-title">Legacy Name</h1>')
+      && str_contains($html, 'content="Legacy description"'), 'legacy flat site config still maps to text/meta');
 } finally {
     exec('rm -rf ' . escapeshellarg($tmp));
 }

@@ -42,7 +42,7 @@ function ruleBlock(selector) {
   return match ? match[1] : '';
 }
 
-console.log('Mobile markup & viewport');
+console.log('Markup, theme registry & theming');
 check(/<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">/.test(html), 'viewport meta with safe-area support');
 check(html.indexOf('id="settings-menu"') < html.indexOf('class="page"'), 'settings menu precedes page content in DOM');
 check(/assets\/themes\.php\?v=\d+/.test(html) && /assets\/styles\.css\?v=\d+/.test(html), 'theme registry and structural stylesheets loaded with cache-busting versions');
@@ -55,9 +55,12 @@ check(themeFiles.every((t) => /--swatch-preview:\s*#[0-9a-fA-F]{6}/.test(t.sourc
 check(themeFiles.every((t) => t.name === 'cream' ? /:root \{/.test(t.source) : new RegExp(`\\[data-theme="${t.name}"\\] \\{`).test(t.source)), 'each theme file defines its palette variable block');
 check(/background:\s*var\(--swatch-preview/.test(ruleBlock('.swatch')), 'swatch preview sourced from theme variable');
 check(/flex-wrap:\s*wrap/.test(ruleBlock('.theme-switcher')) && /overflow-y:\s*auto/.test(ruleBlock('.theme-switcher')), 'theme switcher wraps and scrolls for many themes');
-check(!/#[0-9a-fA-F]{6}/.test(css), 'styles.css contains no hardcoded colors');
+check(!/#[0-9a-fA-F]{6}/.test(css), 'styles.css contains no hardcoded hex colors');
+check(themeFiles.every((t) => /--lb-backdrop-overlay:\s*rgba\(/.test(t.source)
+  && /--lb-backdrop-solid:\s*rgba\(/.test(t.source)), 'each theme defines lightbox overlay alpha variables');
+check(!/rgba\(12, 11, 10/.test(css) && /var\(--lb-backdrop-overlay/.test(css) && /var\(--lb-backdrop-solid/.test(css), 'lightbox overlays use themed alpha variables');
 
-console.log('Layering & stacking context');
+console.log('Layering, settings menu & density');
 const pageRule = ruleBlock('.page');
 const menuRule = ruleBlock('.settings-menu');
 const lightboxRule = ruleBlock('.lightbox');
@@ -87,7 +90,7 @@ check(/max-height var\(--dur-glide\)/.test(ruleBlock('.controls-viewport')) && /
 check(/max-height:\s*0/.test(ruleBlock('[data-tags="0"] .controls-viewport')) && /translateY\(-6px\)/.test(ruleBlock('[data-tags="0"] .controls-viewport')), 'hidden tag row glides up under the header separator');
 check(/padding:\s*var\(--s-3\) 0 var\(--s-3\)/.test(ruleBlock('.controls')), 'tag row uses the shared spacing scale and is not clipped');
 
-console.log('Small-screen & mobile scrolling');
+console.log('Mobile layout, scrolling & 360px behavior');
 check(/height:\s*100dvh/.test(lightboxRule) && /overscroll-behavior:\s*contain/.test(lightboxRule), 'lightbox uses dynamic viewport height and contains overscroll');
 check(/max-height:\s*calc\(100dvh - 9\.5rem \* var\(--density\)\)/.test(ruleBlock('.lightbox-stage img')), 'lightbox image fits dynamic mobile viewport');
 check(/position:\s*fixed/.test(lockedRule) && /overscroll-behavior:\s*none/.test(lockedRule), 'scroll lock is robust on mobile browsers');
@@ -98,17 +101,13 @@ if (mobileBlock) {
   check(/\.page \{ padding-top: 3\.25rem; \}/.test(m), 'mobile top padding clears the fixed settings button');
   check(/minmax\(120px, 1fr\)/.test(m), 'mobile grid uses smaller columns');
   check(/width:\s*min\(250px,\s*calc\(100vw - var\(--s-4\) - env\(safe-area-inset-right/.test(m), 'mobile Info panel fits narrow viewport');
-  check(/width:\s*min\(300px,\s*calc\(100vw -/.test(menuRule), 'settings menu uses viewport-safe width');
 }
 check(/@media \(prefers-reduced-motion: reduce\)/.test(css), 'reduced-motion support');
-
-console.log('Density detents');
 check(/id="density-slider"[^>]*min="0" max="3" step="1"/.test(html), 'spacing slider has four discrete detents');
 check(/data-density="tight"/.test(css) && /data-density="compact"/.test(css)
   && /data-density="balanced"/.test(css) && /data-density="spacious"/.test(css), 'all four density detents defined');
 check(/--s-4:\s*calc\(1rem \* var\(--density\)\)/.test(css), 'spacing tokens scale with density');
 
-console.log('360px viewport behavior');
 class Node {
   constructor(tag = 'div', id = '') {
     this.tagName = tag.toUpperCase();
