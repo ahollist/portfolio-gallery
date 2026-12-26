@@ -30,6 +30,21 @@
 [data-density="balanced"] { --density: 1.25; }
 [data-density="spacious"] { --density: 1.5; }
 
+/* Smooth cross-page navigation where supported, plus a gentle fade fallback
+   so switching between home and portfolio doesn't snap/flicker. */
+@view-transition {
+  navigation: auto;
+}
+
+@keyframes page-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@supports not (view-transition-name: none) {
+  .page { animation: page-fade-in var(--dur-fade) ease both; }
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 
 html { -webkit-text-size-adjust: 100%; }
@@ -773,4 +788,5 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }

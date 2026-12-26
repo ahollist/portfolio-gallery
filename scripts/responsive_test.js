@@ -117,6 +117,10 @@ if (mobileBlock) {
   check(/width:\s*min\(250px,\s*calc\(100vw - var\(--s-4\) - env\(safe-area-inset-right/.test(m), 'mobile Info panel fits narrow viewport');
 }
 check(/@media \(prefers-reduced-motion: reduce\)/.test(css), 'reduced-motion support');
+check(/@view-transition\s*\{\s*navigation:\s*auto/.test(css)
+  && /@keyframes page-fade-in/.test(css)
+  && /@supports not \(view-transition-name: none\)/.test(css)
+  && /animation:\s*page-fade-in var\(--dur-fade\)/.test(css), 'cross-page fade transition with fallback using shared fade timing');
 check(html.indexOf('id="theme-switcher"') < html.indexOf('id="density-slider"')
   && html.indexOf('id="density-slider"') < html.indexOf('id="sort-select"')
   && html.indexOf('id="sort-select"') < html.indexOf('id="tags-toggle"'), 'settings menu order: theme, spacing, sort, tags');
