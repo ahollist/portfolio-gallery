@@ -51,8 +51,26 @@ for (const [name, pattern, devFile, rootFile] of [
 }
 const siteCssVersion = rootPhp.match(/assets\/site\.css\?v=(\d+)/);
 check(Boolean(siteCssVersion && rootSmoke.includes(`assets/site.css?v=${siteCssVersion[1]}`)), 'site.css version matches landing smoke test');
-check(devHtml.includes('<script src="assets/config.php?v=1"></script>')
-  && devHtml.indexOf('assets/config.php') < devHtml.indexOf('assets/app.js'), 'synchronous site config precedes app.js');
+check(devHtml.includes('<script src="assets/site-text.php?v=1"></script>')
+  && devHtml.indexOf('assets/site-text.php') < devHtml.indexOf('assets/app.js'), 'synchronous site config precedes app.js');
+
+// Apache/LiteSpeed <FilesMatch> in .htaccess matches basenames recursively.
+for (const [scope, htaccess] of [['dev', read('dev/.htaccess')], ['root', read('root/.htaccess')]]) {
+  const denied = [...htaccess.matchAll(/([a-z0-9_.-]+\\\.php)/g)].map((m) => m[1].replace('\\.', '.'));
+  const files = fs.readdirSync(path.join(root, scope), { withFileTypes: true });
+  const subFiles = [];
+  for (const entry of files) {
+    if (entry.isDirectory()) {
+      for (const nested of fs.readdirSync(path.join(root, scope, entry.name))) {
+        if (nested.endsWith('.php')) subFiles.push(`${entry.name}/${nested}`);
+      }
+    } else if (entry.name.endsWith('.php')) {
+      subFiles.push(entry.name);
+    }
+  }
+  const collisions = subFiles.filter((f) => denied.includes(path.basename(f)) && f.includes('/'));
+  check(collisions.length === 0, `${scope}/.htaccess does not shadow nested PHP endpoints${collisions.length ? ': ' + collisions.join(', ') : ''}`);
+}
 
 console.log('Theme contract & theming');
 const requiredVars = [

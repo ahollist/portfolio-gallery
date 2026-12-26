@@ -10,7 +10,7 @@ The web root serves a landing page (`root/`) with a card linking to the portfoli
 - `dev/api/gallery.php` fingerprints the `photos/` tree (paths, mtimes, sizes, `tags.json` content hash, classifier version, and shared config), serves a cached JSON manifest when unchanged, and otherwise rescans under `flock()`.
 - EXIF/IPTC metadata is read with PHP core extensions; Tier 1 auto tags are computed locally by `dev/api/classify.php` (no cloud vision API).
 - WebP thumbnails (480px) and display copies (1600px) are generated incrementally in `cache/thumbs/` with EXIF stripped. Originals are never modified.
-- The front end (`dev/index.html`, `dev/assets/`) and shared settings (`root/assets/`) are vanilla HTML/CSS/JS; `dev/assets/themes.php` auto-discovers theme files in `dev/assets/themes/`, and `dev/assets/config.php` injects the portfolio's personalized title/text synchronously before first paint.
+- The front end (`dev/index.html`, `dev/assets/`) and shared settings (`root/assets/`) are vanilla HTML/CSS/JS; `dev/assets/themes.php` auto-discovers theme files in `dev/assets/themes/`, and `dev/assets/site-text.php` injects the portfolio's personalized title/text synchronously before first paint.
 
 ## Local development
 
@@ -22,7 +22,7 @@ php scripts/smoke_test.php             # 50 backend checks (isolated temp fixtur
 php scripts/root_smoke_test.php        # 22 landing page checks (isolated temp web root)
 node scripts/frontend_test.js /tmp/oc-gallery-fixture.json   # 92 frontend checks
 node scripts/responsive_test.js                              # 58 responsive/theming checks
-node scripts/consistency_test.js                             # 29 consistency/duplication checks
+node scripts/consistency_test.js                             # 31 consistency/duplication checks
 
 mkdir -p dev/photos dev/cache
 cp test_photos/*.jpg dev/photos/       # gitignored copies; never commit photos
@@ -133,7 +133,7 @@ return [
 - `defaults.*` — starting theme, density detent, and Tags visibility for new visitors (visitor `localStorage` preferences win).
 - `options.*` — portfolio privacy/fidelity flags (see below).
 
-Earlier `'site' => [...]` and shared `'text'`/`'meta'` configs are still accepted and normalized into the per-page keys automatically. The portfolio page's title/heading are injected synchronously by `dev/assets/config.php` so there is no flash of generic text before the gallery API responds.
+Earlier `'site' => [...]` and shared `'text'`/`'meta'` configs are still accepted and normalized into the per-page keys automatically. The portfolio page's title/heading are injected synchronously by `dev/assets/site-text.php` so there is no flash of generic text before the gallery API responds.
 
 Low-level portfolio settings live in `dev/config.php`:
 - `thumb` / `display` — derivative dimensions and WebP quality.

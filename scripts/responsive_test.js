@@ -45,8 +45,8 @@ function ruleBlock(selector) {
 console.log('Markup, theme registry & theming');
 check(/<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">/.test(html), 'viewport meta with safe-area support');
 check(html.indexOf('id="settings-menu"') < html.indexOf('class="page"'), 'settings menu precedes page content in DOM');
-check(/<script src="assets\/config\.php\?v=\d+"><\/script>/.test(html)
-  && html.indexOf('assets/config.php') < html.indexOf('assets/app.js'), 'synchronous site config script precedes app.js to avoid title flash');
+check(/<script src="assets\/site-text\.php\?v=\d+"><\/script>/.test(html)
+  && html.indexOf('assets/site-text.php') < html.indexOf('assets/app.js'), 'synchronous site config script precedes app.js to avoid title flash');
 check(/assets\/themes\.php\?v=\d+/.test(html) && /assets\/styles\.css\?v=\d+/.test(html), 'theme registry and structural stylesheets loaded with cache-busting versions');
 check(/glob\(__DIR__ \. '\/themes\/\*\.css'\)/.test(themesRegistry), 'theme registry scans the themes directory automatically');
 check(/preg_match\(\x27\/\^\(\[a-z0-9_-\]\+\)\\\.css\$\/i\x27/.test(themesRegistry)

@@ -58,7 +58,7 @@
     lastFocus: null,
   };
 
-  // Apply host-configured text synchronously (assets/config.php) so the
+  // Apply host-configured text synchronously (assets/site-text.php) so the
   // personalized title/heading are present before the gallery API responds.
   function applySiteText(site) {
     if (!site || typeof site !== 'object') return;
