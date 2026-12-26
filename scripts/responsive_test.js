@@ -70,6 +70,10 @@ const lightboxRule = ruleBlock('.lightbox');
 const lockedRule = ruleBlock('body.is-locked');
 check(/position:\s*relative/.test(pageRule) && /z-index:\s*0/.test(pageRule), 'page isolated in its own stacking context');
 check(/position:\s*fixed/.test(menuRule) && /z-index:\s*1000/.test(menuRule), 'settings menu fixed above page content');
+const homeRule = ruleBlock('.home-link');
+check(/position:\s*fixed/.test(homeRule) && /z-index:\s*1000/.test(homeRule)
+  && /env\(safe-area-inset-top/.test(homeRule) && /env\(safe-area-inset-left/.test(homeRule)
+  && html.indexOf('id="home-link"') < html.indexOf('class="page"'), 'home link fixed top-left outside page stacking context, mirroring settings button');
 check(/z-index:\s*2000/.test(lightboxRule), 'lightbox above settings menu');
 check(/env\(safe-area-inset-top/.test(menuRule) && /env\(safe-area-inset-right/.test(menuRule), 'settings menu respects safe-area insets');
 const menuOpenRule = ruleBlock('.settings-menu.is-open');

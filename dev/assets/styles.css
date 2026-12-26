@@ -128,9 +128,15 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 .social-link:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 3px; }
 .social-link svg { display: block; width: 16px; height: 16px; fill: currentColor; }
 
+/* Fixed top-left return link, mirroring the top-right settings button. */
 .home-link {
-  display: inline-block;
-  margin-bottom: var(--s-2);
+  position: fixed;
+  top: calc(clamp(0.85rem, 2.5vw, 1.5rem) + env(safe-area-inset-top, 0px));
+  left: calc(var(--space) + env(safe-area-inset-left, 0px));
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  height: 1.85rem;
   color: var(--muted);
   font-size: 0.7rem;
   letter-spacing: 0.14em;
@@ -138,6 +144,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   text-decoration: none;
 }
 
+.home-link[hidden] { display: none; }
 .home-link:hover { color: var(--ink); }
 .home-link:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 3px; }
 
