@@ -104,6 +104,9 @@ check(!/:root|\.page\s*\{|\.site-header\s*\{|\.site-title\s*\{|\.site-tagline/.t
   && /\.site-meta, \.site-tagline \{ margin: var\(--s-2\) 0 0; min-height: 1\.3em; \}/.test(stylesCss)
   && /<p class="site-tagline">/.test(rootPhp) && /<p class="site-meta"/.test(devHtml),
   'both pages share identical header subtitle styling and min-height so separator and social links stay aligned');
+const cardDescriptionRule = siteCss.match(/\.card-description\s*\{([^}]*)\}/)?.[1] || '';
+check(/font-size:\s*0\.8rem/.test(cardDescriptionRule) && /color:\s*var\(--muted\)/.test(cardDescriptionRule),
+  'card description uses the 0.8rem themed muted style');
 
 console.log('Duplication');
 for (const [file, source] of [['styles.css', stylesCss], ['site.css', siteCss]]) {

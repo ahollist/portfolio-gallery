@@ -49,7 +49,7 @@ try {
     check(str_contains($siteCss, 'var(--density)') && !preg_match('/margin-top:\s*[0-9.]+rem/', $siteCss)
       && !preg_match('/#[0-9a-fA-F]{3,6}|rgba?\(/', $siteCss)
       && !str_contains($siteCss, '.site-tagline')
-      && str_contains($html, 'assets/site.css?v=5'), 'landing CSS uses themed colors, scales spacing with density, and is versioned');
+      && str_contains($html, 'assets/site.css?v=7'), 'landing CSS uses themed colors, scales spacing with density, and is versioned');
     check(str_contains($html, '<p class="site-tagline">'), 'landing always renders the shared tagline element for stable header height');
     check(str_contains($html, 'id="settings-menu"') && str_contains($html, 'id="theme-switcher"')
       && str_contains($html, 'id="density-slider"'), 'shared settings menu markup present on landing page');
