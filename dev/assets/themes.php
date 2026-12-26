@@ -15,7 +15,14 @@ $manifest = isset($_GET['manifest']) && $_GET['manifest'] === '1';
 header('Content-Type: ' . ($manifest ? 'application/json; charset=utf-8' : 'text/css; charset=utf-8'));
 
 $files = glob(__DIR__ . '/themes/*.css') ?: [];
+// cream.css holds the :root defaults; import it first so theme selectors
+// (which have equal specificity) are never overridden by :root source order.
+$cream = __DIR__ . '/themes/cream.css';
+$files = array_values(array_filter($files, static fn (string $p): bool => $p !== $cream));
 sort($files, SORT_STRING);
+if (is_file($cream)) {
+    array_unshift($files, $cream);
+}
 
 $themes = [];
 foreach ($files as $path) {

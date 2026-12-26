@@ -21,7 +21,7 @@ php scripts/doctor.php                 # check PHP version, extensions, limits
 php scripts/smoke_test.php             # 50 backend checks (isolated temp fixtures)
 php scripts/root_smoke_test.php        # 19 landing page checks (isolated temp web root)
 node scripts/frontend_test.js /tmp/oc-gallery-fixture.json   # 90 frontend checks
-node scripts/responsive_test.js                              # 53 responsive/theming checks
+node scripts/responsive_test.js                              # 54 responsive/theming checks
 
 mkdir -p dev/photos dev/cache
 cp test_photos/*.jpg dev/photos/       # gitignored copies; never commit photos
@@ -84,7 +84,7 @@ Theme (cream, dark, slate blue, moss plus any dropped-in theme), Spacing detent 
 
 ### Themes (drop-in files)
 
-Each theme is a standalone file in `dev/assets/themes/` defining its palette variables (`--bg`, `--surface`, `--ink`, `--muted`, `--hairline`, `--active`, `--lb-backdrop`, `--lb-backdrop-overlay`, `--lb-backdrop-solid`, `--lb-panel`, `--dark-ink`, `--dark-muted`, `--dark-line`) plus `--swatch-preview`. Optionally start the file with `/* Theme: Your Label */` for the swatch tooltip/aria label (otherwise the filename is converted to a label). `dev/assets/themes.php` emits `@import` for every allowlisted `*.css` file, and `?manifest=1` returns JSON of discovered `{name, label, preview}` entries used by the settings menu to render swatches dynamically. Adding a theme requires **only** dropping in one CSS file — no HTML, JS, or registry edits, and the settings menu wraps/scrolls for many themes. `styles.css` contains structural tokens only, with no hardcoded palette or preview colors.
+Each theme is a standalone file in `dev/assets/themes/` defining its palette variables under an `html[data-theme="your-name"] { ... }` block (`--bg`, `--surface`, `--ink`, `--muted`, `--hairline`, `--active`, `--lb-backdrop`, `--lb-backdrop-overlay`, `--lb-backdrop-solid`, `--lb-panel`, `--dark-ink`, `--dark-muted`, `--dark-line`) plus a `.swatch-your-name { --swatch-preview: #...; }` rule. Optionally start the file with `/* Theme: Your Label */` for the swatch tooltip/aria label (otherwise the filename is converted to a label). Use `html[data-theme=...]` rather than `[data-theme=...]` so the selector outranks the `:root` defaults in `cream.css` regardless of load order. `dev/assets/themes.php` imports `cream.css` first (the `:root` base), then every other allowlisted `*.css` file, and `?manifest=1` returns JSON of discovered `{name, label, preview}` entries used by the settings menu to render swatches dynamically. Adding a theme requires **only** dropping in one CSS file — no HTML, JS, or registry edits, and the settings menu wraps/scrolls for many themes. `styles.css` contains structural tokens only, with no hardcoded palette or preview colors.
 
 The registry takes no user input, allowlists filenames to `[a-z0-9_-]+\.css`, serves `text/css` (or `application/json`) with `nosniff` and `no-cache`, and only parses preview/label values.
 

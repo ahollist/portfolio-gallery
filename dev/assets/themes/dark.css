@@ -1,6 +1,6 @@
 /* Theme: Dark */
 /* Dark — palette variables and swatch preview. */
-[data-theme="dark"] {
+html[data-theme="dark"] {
   --bg: #141210;
   --surface: #24211d;
   --ink: #f3f0ea;

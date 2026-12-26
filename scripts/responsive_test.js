@@ -52,7 +52,8 @@ check(/preg_match\(\x27\/\^\(\[a-z0-9_-\]\+\)\\\.css\$\/i\x27/.test(themesRegist
   && /manifest=1/.test(themesRegistry), 'theme registry allowlists filenames, sets nosniff, and offers a theme manifest');
 check(themeFiles.every((t) => themesCss.includes(`@import url("themes/${t.name}.css")`)), 'PHP registry emits an import for every theme file');
 check(themeFiles.every((t) => /--swatch-preview:\s*#[0-9a-fA-F]{6}/.test(t.source)), 'each theme file defines its own swatch preview color');
-check(themeFiles.every((t) => t.name === 'cream' ? /:root \{/.test(t.source) : new RegExp(`\\[data-theme="${t.name}"\\] \\{`).test(t.source)), 'each theme file defines its palette variable block');
+check(themeFiles.every((t) => t.name === 'cream' ? /:root \{/.test(t.source) : new RegExp(`html\\[data-theme="${t.name}"\\] \\{`).test(t.source)), 'each theme file defines its palette variable block with sufficient specificity');
+check(themesCss.trimStart().startsWith('@import url("themes/cream.css")'), 'default :root cream palette imported first');
 check(/background:\s*var\(--swatch-preview/.test(ruleBlock('.swatch')), 'swatch preview sourced from theme variable');
 check(/flex-wrap:\s*wrap/.test(ruleBlock('.theme-switcher')) && /overflow-y:\s*auto/.test(ruleBlock('.theme-switcher')), 'theme switcher wraps and scrolls for many themes');
 check(!/#[0-9a-fA-F]{6}/.test(css), 'styles.css contains no hardcoded hex colors');

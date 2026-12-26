@@ -1,6 +1,6 @@
 /* Theme: Moss */
 /* Moss — palette variables and swatch preview. */
-[data-theme="moss"] {
+html[data-theme="moss"] {
   --bg: #1e281b;
   --surface: #2a3726;
   --ink: #eef2e9;

@@ -1,6 +1,6 @@
 /* Theme: Slate blue */
 /* Slate blue — palette variables and swatch preview. */
-[data-theme="blue"] {
+html[data-theme="blue"] {
   --bg: #1b2c3d;
   --surface: #253b52;
   --ink: #eaf1f8;
