@@ -43,6 +43,17 @@ return [
             // 'facebook' => 'https://facebook.com/yourname',
         ],
     ],
+    // Optional About page at /about/ (card hidden while 'enabled' is false).
+    // Upload your picture to public_html/about/portrait.jpg (or set 'image').
+    'about' => [
+        'enabled' => false,
+        'title' => 'About',
+        'cardDescription' => 'A little about me and this collection.',
+        'order' => 20,
+        'description' => "Write about yourself here.\n\nBlank lines start a new paragraph.",
+        'image' => 'portrait.jpg',
+        'imageAlt' => 'Portrait',
+    ],
     // 'portfolio' => [
     //     'path' => 'portfolio',
     //     'cardTitle' => 'Portfolio',

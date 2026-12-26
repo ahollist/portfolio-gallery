@@ -19,10 +19,10 @@ Requires PHP 8.4 with `exif`, `gd` (WebP), and `imagick`.
 ```bash
 php scripts/doctor.php                 # check PHP version, extensions, limits
 php scripts/smoke_test.php             # 50 backend checks (isolated temp fixtures)
-php scripts/root_smoke_test.php        # 29 landing page checks (isolated temp web root)
+php scripts/root_smoke_test.php        # 37 landing page checks (isolated temp web root)
 node scripts/frontend_test.js                               # 95 frontend checks
 node scripts/responsive_test.js                              # 62 responsive/theming checks
-node scripts/consistency_test.js                             # 42 consistency/duplication checks
+node scripts/consistency_test.js                             # 44 consistency/duplication checks
 
 mkdir -p dev/photos dev/cache
 cp test_photos/*.jpg dev/photos/       # gitignored copies; never commit photos
@@ -129,6 +129,15 @@ return [
             // 'facebook' => 'https://facebook.com/yourname',
         ],
     ],
+    'about' => [
+        'enabled' => true,
+        'title' => 'About',
+        'cardDescription' => 'A little about me and this collection.',
+        'order' => 20,
+        'description' => "A paragraph about you.\n\nBlank lines start a new paragraph.",
+        'image' => 'portrait.jpg', // file inside public_html/about/
+        'imageAlt' => 'Portrait',
+    ],
     'portfolio' => ['path' => 'portfolio', 'cardTitle' => 'Portfolio', 'cardDescription' => '...'],
     'defaults' => ['theme' => 'cream', 'density' => 'compact', 'tagsVisible' => true],
     'options' => ['gpsEnabled' => false, 'linkOriginals' => false, 'lightboxOriginals' => true],
@@ -138,6 +147,7 @@ return [
 - `text.home.*` / `text.portfolio.*` — distinct visible copy per page: `heading` (each page's `<h1>`), plus `tagline`/`footer` (home) and `homeLabel` (portfolio back-link text).
 - `meta.home.*` / `meta.portfolio.*` — distinct browser `<title>` (optional `title`, else `heading` + `titleSuffix`) and `<meta name="description">` per page; `meta.titleSuffix` and `meta.homeHref` are shared.
 - `social.mode` / `social.links` — header social links anchored bottom-right on both pages, rendered in config order. `mode` is `'icon'` (theme-consistent SVG icons), `'text'` (labels), or `'both'`. Each key is a platform name (e.g. `github`, `instagram`, `facebook`, `x`, `linkedin`, `youtube`, `bluesky`, `flickr`, `pinterest`, `mastodon`, `email`, or any custom key with a generic icon); the value is a URL string (`https://` or `mailto:`) or `['url' => ..., 'label' => ...]` for a custom display name. Icons use `currentColor` so they follow the active theme, and no icon SVG markup is emitted when `links` is empty.
+- `about.*` — optional About page at `example.com/about/` and its landing card. Card and page are hidden (404) while `enabled` is `false`; `title`, `cardDescription`, `order`, and `description` (blank lines separate paragraphs, HTML-escaped) are all config-driven. Upload a picture directly to `public_html/about/portrait.jpg` (or set `image` to another filename) — no deploy needed for the picture, and deploy excludes `about/*.{jpg,jpeg,png,webp,avif,gif}` so your upload is never overwritten. Until a picture is uploaded, a subtle placeholder reserves the space.
 - `portfolio.*` — web-root-relative path (`path`, also the default link for cards without `href`) and authoritative `cardTitle`/`cardDescription` for the portfolio card on the landing page (they take priority over `root/pages/portfolio.json`; that manifest only sets `order`, `href`, and `visible`).
 - `defaults.*` — starting theme, density detent, and Tags visibility for new visitors (visitor `localStorage` preferences win).
 - `options.*` — portfolio privacy/fidelity flags (see below).
@@ -162,6 +172,10 @@ Low-level portfolio settings live in `dev/config.php`:
 ```
 
 Omit `href` to use `/<portfolio.path>/`; set `"visible": false` to hide a card. The portfolio card's title/description come from `portfolio.cardTitle` / `portfolio.cardDescription` in `site.config.php` (so `root/pages/portfolio.json` only needs `order`, plus optional `href`/`visible`). To add a page, drop a folder or file in the web root (e.g. `public_html/notes/index.html`) and add a JSON manifest to `root/pages/` (deployed by GitHub, or added directly on the host). Invalid JSON is skipped safely; values are HTML-escaped.
+
+### About page
+
+Enable the `about` section in `site.config.php`, write your `description`, and upload `public_html/about/portrait.jpg` (or set `about.image` to another filename). The landing page shows an **About** card and `/about/` renders the description beside the picture, using the same themes, settings menu, and header social links. When `enabled` is `false`, no card is shown and `/about/` returns 404.
 
 ### Privacy note
 

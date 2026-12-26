@@ -12,6 +12,7 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 const devHtml = read('dev/index.html');
 const rootPhp = read('root/index.php');
+const layoutPhp = read('root/assets/layout.php');
 const rootSmoke = read('scripts/root_smoke_test.php');
 const stylesCss = read('dev/assets/styles.css');
 const siteCss = read('root/assets/site.css');
@@ -46,10 +47,10 @@ for (const [name, pattern, devFile, rootFile] of [
   ['settings.js', /\/assets\/settings\.js\?v=(\d+)/, devHtml, rootPhp],
 ]) {
   const a = devFile.match(pattern);
-  const b = rootFile.match(pattern);
+  const b = (rootFile === rootPhp ? layoutPhp : rootFile).match(pattern);
   check(Boolean(a && b && a[1] === b[1]), `${name} cache-busting version matches across both pages`);
 }
-const siteCssVersion = rootPhp.match(/assets\/site\.css\?v=(\d+)/);
+const siteCssVersion = layoutPhp.match(/assets\/site\.css\?v=(\d+)/);
 check(Boolean(siteCssVersion && rootSmoke.includes(`assets/site.css?v=${siteCssVersion[1]}`)), 'site.css version matches landing smoke test');
 check(devHtml.includes('<script src="assets/site-text.php?v=1"></script>')
   && devHtml.indexOf('assets/site-text.php') < devHtml.indexOf('assets/app.js'), 'synchronous site config precedes app.js');
@@ -85,9 +86,13 @@ check(themeFiles.every((file) => {
     && (file === 'cream.css' ? /:root \{/.test(src) : new RegExp(`html\\[data-theme="${path.basename(file, '.css')}"\\] \\{`).test(src));
 }), 'every theme defines the full variable contract with correct selector specificity');
 check(themesPhp.includes("'/themes/cream.css'") && themesPhp.includes('array_unshift'), 'cream :root defaults imported first');
+const aboutCss = read('root/assets/about.css');
 check(!/#[0-9a-fA-F]{3,6}|rgba?\(/.test(siteCss)
   && !/#[0-9a-fA-F]{3,6}/.test(stylesCss)
+  && !/#[0-9a-fA-F]{3,6}|rgba?\(/.test(aboutCss)
   && !/rgba\(12, 11, 10/.test(stylesCss), 'structural CSS has no hardcoded palette colors');
+check(/rootLayoutHead\(/.test(rootPhp) && /rootLayoutHead\(/.test(read('root/about/index.php'))
+  && deployYml.includes('about/*.jpg'), 'root pages share layout helpers and deploys exclude uploaded about images');
 const fontFamilies = [...`${stylesCss}\n${siteCss}`.matchAll(/font-family:\s*([^;]+);/g)].map((m) => m[1].trim());
 check(fontFamilies.every((f) => /^(?:var\(--font-(sans|serif)\)|inherit)$/.test(f))
   && /--font-sans:/.test(stylesCss) && /--font-serif:/.test(stylesCss), 'all text uses the two shared font tokens');
@@ -123,7 +128,7 @@ for (const helper of ['function setGlideOpen', 'function applyTheme', 'function 
 }
 
 console.log('Config & docs');
-for (const key of ['text', 'meta', 'social', 'portfolio', 'defaults', 'options', 'home', 'heading', 'cardTitle', 'cardDescription', 'titleSuffix', 'homeHref', 'homeLabel']) {
+for (const key of ['text', 'meta', 'social', 'about', 'portfolio', 'defaults', 'options', 'home', 'heading', 'cardTitle', 'cardDescription', 'titleSuffix', 'homeHref', 'homeLabel']) {
   check(defaultsPhp.includes(`'${key}'`) && examplePhp.includes(`'${key}'`) && readme.includes(`'${key}'`), `config key '${key}' present in defaults, example, and README`);
 }
 check(!/^  push:/m.test(deployYml) && deployYml.includes('needs: test') && testYml.includes('workflow_call'), 'deploy remains manual-only and gated on tests');

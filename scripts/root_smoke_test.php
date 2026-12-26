@@ -34,7 +34,11 @@ copy($repoRoot . '/root/site.config.defaults.php', $tmp . '/site.config.defaults
 copy($repoRoot . '/root/site_config.php', $tmp . '/site_config.php');
 copy($repoRoot . '/root/social.php', $tmp . '/social.php');
 copy($repoRoot . '/root/index.php', $tmp . '/index.php');
+copy($repoRoot . '/root/assets/layout.php', $tmp . '/assets/layout.php');
 copy($repoRoot . '/root/assets/site.css', $tmp . '/assets/site.css');
+mkdir($tmp . '/about', 0775, true);
+copy($repoRoot . '/root/about/index.php', $tmp . '/about/index.php');
+copy($repoRoot . '/root/assets/about.css', $tmp . '/assets/about.css');
 copy($repoRoot . '/root/pages/portfolio.json', $tmp . '/pages/portfolio.json');
 copy($repoRoot . '/root/pages/example.json', $tmp . '/pages/example.json');
 
@@ -127,6 +131,29 @@ try {
     file_put_contents($tmp . '/site.config.php', "<?php\nreturn [];\n");
     $html = runRoot($tmp);
     check(!str_contains($html, 'class="site-social"') && !str_contains($html, '<svg viewBox="0 0 24 24"'), 'no social markup or icons loaded when unconfigured');
+
+    echo "About page\n";
+    check(!str_contains($html, 'href="/about/"'), 'about card hidden when section is disabled');
+    check(trim((string) shell_exec('php ' . escapeshellarg($tmp . '/about/index.php'))) === 'Not found', 'about page returns 404 when disabled');
+
+    file_put_contents($tmp . '/site.config.php', "<?php\nreturn ['about' => [
+        'enabled' => true, 'title' => 'About Me', 'cardDescription' => 'My story & <b>notes</b>',
+        'description' => \"First paragraph & <chars>.\n\nSecond paragraph with <script>alert(1)</script>.\",
+        'image' => 'portrait.jpg', 'imageAlt' => 'My portrait',
+    ]];\n");
+    $html = runRoot($tmp);
+    check(str_contains($html, 'href="/about/"') && str_contains($html, '>About Me<')
+      && str_contains($html, 'My story &amp; &lt;b&gt;notes&lt;/b&gt;'), 'enabled about section adds escaped card');
+    $aboutHtml = (string) shell_exec('php ' . escapeshellarg($tmp . '/about/index.php'));
+    check(str_contains($aboutHtml, '<h1 class="site-title">About Me</h1>'), 'about page renders configured heading');
+    check(str_contains($aboutHtml, '<p>First paragraph &amp; &lt;chars&gt;.</p>')
+      && str_contains($aboutHtml, '<p>Second paragraph with &lt;script&gt;alert(1)&lt;/script&gt;.</p>'), 'about description renders escaped paragraphs');
+    check(str_contains($aboutHtml, 'class="about-photo is-empty"') && !str_contains($aboutHtml, '<img'), 'about photo space is a placeholder until an image is uploaded');
+    check(str_contains($aboutHtml, 'assets/about.css?v=1') && str_contains($aboutHtml, 'id="settings-menu"'), 'about page shares theme, settings menu, and about styles');
+
+    file_put_contents($tmp . '/about/portrait.jpg', 'fake image bytes');
+    $aboutHtml = (string) shell_exec('php ' . escapeshellarg($tmp . '/about/index.php'));
+    check(str_contains($aboutHtml, '<img src="portrait.jpg" alt="My portrait">'), 'uploaded about image renders from the about directory');
 } finally {
     exec('rm -rf ' . escapeshellarg($tmp));
 }

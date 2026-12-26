@@ -53,6 +53,12 @@ jobs:
             cgi-bin/**
             photos/**
             cache/**
+            about/*.jpg
+            about/*.jpeg
+            about/*.png
+            about/*.webp
+            about/*.avif
+            about/*.gif
 
       - name: Sync portfolio app to portfolio/ via FTPS
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0

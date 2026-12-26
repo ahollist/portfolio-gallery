@@ -45,6 +45,17 @@ return [
         'mode' => 'icon',
         'links' => [],
     ],
+    // Optional About page at /about/. Enable after adding your description.
+    // Drop a picture at public_html/about/portrait.jpg (or set 'image').
+    'about' => [
+        'enabled' => false,
+        'title' => 'About',
+        'cardDescription' => 'A little about me and this collection.',
+        'order' => 20,
+        'description' => '', // blank lines separate paragraphs
+        'image' => 'portrait.jpg',
+        'imageAlt' => 'Portrait',
+    ],
     'portfolio' => [
         // Web-root-relative path; 'portfolio' => example.com/portfolio/
         'path' => 'portfolio',

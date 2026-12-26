@@ -1,0 +1,55 @@
+/* About page layout — shared palette, typography, and spacing tokens. */
+.about-layout {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 1.4fr);
+  gap: clamp(calc(1.5rem * var(--density)), 5vw, calc(3rem * var(--density)));
+  align-items: start;
+}
+
+.about-photo {
+  border: 1px solid var(--hairline);
+  border-radius: var(--panel-radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.about-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.about-photo.is-empty {
+  aspect-ratio: 3 / 4;
+  background: transparent;
+  border-style: dashed;
+}
+
+.about-copy {
+  color: var(--ink);
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.about-copy p {
+  margin: 0 0 var(--s-4);
+  max-width: 60ch;
+}
+
+.about-back {
+  display: inline-block;
+  margin-top: var(--s-3);
+  color: var(--muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.about-back:hover { color: var(--ink); }
+.about-back:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 3px; }
+
+@media (max-width: 600px) {
+  .about-layout { grid-template-columns: 1fr; }
+  .about-photo.is-empty { aspect-ratio: 4 / 3; }
+}

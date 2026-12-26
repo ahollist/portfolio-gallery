@@ -2,4 +2,10 @@ test_photos/
 dev/photos/
 dev/cache/
 site.config.php
+root/about/*.jpg
+root/about/*.jpeg
+root/about/*.png
+root/about/*.webp
+root/about/*.avif
+root/about/*.gif
 .DS_Store
