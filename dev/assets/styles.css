@@ -123,7 +123,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   background: transparent;
   box-shadow: none;
   border: 0;
-  border-radius: 2px;
+  border-radius: var(--panel-radius);
   pointer-events: none;
   transition: padding var(--dur-glide) var(--ease-glide),
               background var(--dur-fade) ease, box-shadow var(--dur-fade) ease;
@@ -288,8 +288,6 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
               opacity var(--dur-fade) ease, transform var(--dur-glide) var(--ease-glide);
 }
 
-.controls-viewport.is-open { opacity: 1; transform: none; }
-
 [data-tags="0"] .controls-viewport {
   max-height: 0;
   opacity: 0;
@@ -357,7 +355,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   padding: var(--s-1) 0;
 }
 
-.toggle[aria-pressed="true"] { color: var(--ink); }
+.toggle[aria-pressed="true"] { color: var(--panel-ink); }
 
 .toggle-dot {
   width: 9px;
@@ -373,19 +371,23 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 .sort-select {
   appearance: none;
   border: 0;
-  border-bottom: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--panel-line);
   background: transparent;
-  color: var(--ink);
+  color: var(--panel-muted);
   font: inherit;
-  font-size: 0.78rem;
-  letter-spacing: 0.05em;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   padding: var(--s-1) var(--s-4) var(--s-1) 0;
   cursor: pointer;
-  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-image: linear-gradient(45deg, transparent 50%, var(--panel-muted) 50%), linear-gradient(135deg, var(--panel-muted) 50%, transparent 50%);
   background-position: calc(100% - 8px) 55%, calc(100% - 4px) 55%;
   background-size: 4px 4px, 4px 4px;
   background-repeat: no-repeat;
 }
+
+.sort-select:hover { color: var(--panel-ink); }
+.sort-select option { background: var(--panel-bg); color: var(--panel-ink); }
 
 /* Grid */
 .grid {

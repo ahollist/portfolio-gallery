@@ -184,7 +184,7 @@
         .catch(() => { /* keep current swatches, if any */ });
     }
 
-    return { setOpen, applyDefaults, applyTheme, applyDensity, renderSwatches, getTheme: () => swatches.find((s) => s.getAttribute('aria-pressed') === 'true')?.getAttribute('data-theme') };
+    return { setOpen, applyDefaults };
   }
 
   window.PortfolioSettings = {
@@ -193,8 +193,6 @@
     getPref,
     setPref,
     removePref,
-    densityDetents,
-    GLIDE_MS,
   };
 
   // Landing page auto-init via body data attributes; portfolio calls create()

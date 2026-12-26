@@ -84,6 +84,10 @@ check(/:focus-visible::-webkit-slider-thumb/.test(css) && /:focus-visible::-moz-
 check(/background:\s*var\(--panel-muted\)/.test(ruleBlock('.density-slider::-webkit-slider-thumb'))
   && /background:\s*var\(--panel-muted\)/.test(ruleBlock('.density-slider::-moz-range-thumb'))
   && /\.settings-label, \.density-label,/.test(css), 'density slider thumb and label use the same muted color as section names');
+const sortRule = ruleBlock('.sort-select');
+check(/color:\s*var\(--panel-muted\)/.test(sortRule) && /font-size:\s*0\.7rem/.test(sortRule)
+  && /border-bottom:\s*1px solid var\(--panel-line\)/.test(sortRule)
+  && /\.sort-select option/.test(css), 'sort dropdown matches themed settings menu labels');
 check(/--dur-glide: 220ms/.test(css) && /--dur-fade: 180ms/.test(css) && /const GLIDE_MS = 220;/.test(settingsSource), 'shared glide/fade timing tokens match JS hide timer');
 check(/var\(--dur-glide\)/.test(menuRule) && /var\(--dur-glide\)/.test(viewportRule)
   && /var\(--dur-glide\)/.test(ruleBlock('.controls-viewport'))
