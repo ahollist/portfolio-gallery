@@ -90,7 +90,7 @@ usort($cards, static fn (array $a, array $b): int => ($a['order'] <=> $b['order'
   <meta name="description" content="<?= rootEscape($description) ?>">
   <script src="/assets/prefs.js"></script>
   <link rel="stylesheet" href="<?= rootEscape($appBase) ?>assets/themes.php?v=3">
-  <link rel="stylesheet" href="<?= rootEscape($appBase) ?>assets/styles.css?v=36">
+  <link rel="stylesheet" href="<?= rootEscape($appBase) ?>assets/styles.css?v=37">
   <link rel="stylesheet" href="assets/site.css?v=5">
   <script src="/assets/settings.js?v=1" defer></script>
 </head>

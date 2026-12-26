@@ -390,6 +390,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   gap: var(--s-2);
   border: 0;
   background: transparent;
+  font: inherit;
   cursor: pointer;
   padding: var(--s-1) 0;
 }
@@ -694,6 +695,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   border: 0;
   background: transparent;
   color: var(--dark-muted);
+  font: inherit;
   font-size: 2.4rem;
   line-height: 1;
   padding: var(--s-2) var(--s-3);

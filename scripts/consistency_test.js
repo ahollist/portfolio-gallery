@@ -88,6 +88,14 @@ check(themesPhp.includes("'/themes/cream.css'") && themesPhp.includes('array_uns
 check(!/#[0-9a-fA-F]{3,6}|rgba?\(/.test(siteCss)
   && !/#[0-9a-fA-F]{3,6}/.test(stylesCss)
   && !/rgba\(12, 11, 10/.test(stylesCss), 'structural CSS has no hardcoded palette colors');
+const fontFamilies = [...`${stylesCss}\n${siteCss}`.matchAll(/font-family:\s*([^;]+);/g)].map((m) => m[1].trim());
+check(fontFamilies.every((f) => /^var\(--font-(sans|serif)\)$/.test(f))
+  && /--font-sans:/.test(stylesCss) && /--font-serif:/.test(stylesCss), 'all text uses the two shared font tokens');
+for (const control of ['.toggle', '.chip', '.sort-select', '.text-button', '.icon-button', '.nav-button']) {
+  const blocks = [...stylesCss.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+    .filter(([, selectors]) => selectors.split(',').some((s) => s.trim() === control));
+  check(blocks.some(([, , body]) => /font:\s*inherit/.test(body)), `${control} inherits the shared body font`);
+}
 check(/color:\s*var\(--muted\)/.test(read('dev/assets/styles.css').match(/\.social-link\s*\{([^}]*)\}/)?.[1] || '')
   && /class="site-social"/.test(devHtml) && /socialRender\(/.test(rootPhp), 'social links are themed and shared across both headers');
 check(!/:root|\.page\s*\{|\.site-header\s*\{|\.site-title\s*\{|\.site-tagline/.test(siteCss)
