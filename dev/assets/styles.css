@@ -8,6 +8,9 @@
   --s-4: calc(1rem * var(--density));
   --s-5: calc(1.25rem * var(--density));
   --space: clamp(calc(1rem * var(--density)), 3vw, calc(2.5rem * var(--density)));
+  /* Shared vertical gap from the header separator to photos (tags hidden)
+     and from the photos to the footer separator. */
+  --gap-section: clamp(calc(1.5rem * var(--density)), 3.75vw, calc(3rem * var(--density)));
   --max: 1440px;
   /* Shared surface/panel & focus tokens (remapped inside .lightbox) */
   --panel-bg: var(--surface);
@@ -329,7 +332,14 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 .site-meta, .site-tagline { margin: var(--s-2) 0 0; min-height: 1.3em; }
 
 /* Controls */
-#main { padding-top: var(--s-4); }
+/* With tags expanded, the tag row fills part of the header-to-gallery zone;
+   with tags hidden, #main takes the full --gap-section to match the footer gap. */
+#main {
+  padding-top: var(--s-3);
+  transition: padding-top var(--dur-glide) var(--ease-glide);
+}
+
+[data-tags="0"] #main { padding-top: var(--gap-section); }
 
 /* Tag row glides out from under the header separator when toggled off/on.
    max-height is set to the measured content height by app.js for symmetric motion. */
@@ -534,7 +544,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 }
 
 .site-footer {
-  margin-top: clamp(calc(2rem * var(--density)), 5vw, calc(4rem * var(--density)));
+  margin-top: var(--gap-section);
   padding-top: var(--s-3);
   border-top: 1px solid var(--hairline);
 }
@@ -771,7 +781,6 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   .site-social { margin-left: auto; }
   .site-title { font-size: clamp(1.85rem, 8vw, 2.35rem); }
   .controls { padding-top: var(--s-2); }
-  #main { padding-top: var(--s-3); }
   .grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
   .nav-button { font-size: 1.9rem; padding: var(--s-1) var(--s-2); }
   .info-row { gap: var(--s-2); }

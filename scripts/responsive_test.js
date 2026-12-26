@@ -103,6 +103,11 @@ check(/var\(--s-4\)/.test(menuOpenRule) && /var\(--s-4\)/.test(ruleBlock('.info-
 check(/max-height var\(--dur-glide\)/.test(ruleBlock('.controls-viewport')) && /opacity var\(--dur-fade\)/.test(ruleBlock('.controls-viewport')), 'tag row viewport animates symmetrically with measured max-height');
 check(/max-height:\s*0/.test(ruleBlock('[data-tags="0"] .controls-viewport')) && /translateY\(-6px\)/.test(ruleBlock('[data-tags="0"] .controls-viewport')), 'hidden tag row glides up under the header separator');
 check(/padding:\s*var\(--s-3\) 0 var\(--s-3\)/.test(ruleBlock('.controls')), 'tag row uses the shared spacing scale and is not clipped');
+check(/--gap-section:\s*clamp\(calc\(1\.5rem \* var\(--density\)\), 3\.75vw, calc\(3rem \* var\(--density\)\)\)/.test(ruleBlock(':root'))
+  && /margin-top:\s*var\(--gap-section\)/.test(ruleBlock('.site-footer'))
+  && /padding-top:\s*var\(--gap-section\)/.test(ruleBlock('[data-tags="0"] #main')),
+  'header-to-gallery and gallery-to-footer gaps share --gap-section when tags are hidden');
+check(/transition:\s*padding-top var\(--dur-glide\)/.test(ruleBlock('#main')), 'main padding glides in sync with tag row toggle');
 
 console.log('Mobile layout, scrolling & 360px behavior');
 check(/height:\s*100dvh/.test(lightboxRule) && /overscroll-behavior:\s*contain/.test(lightboxRule), 'lightbox uses dynamic viewport height and contains overscroll');
