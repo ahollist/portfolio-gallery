@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/site_config.php';
+require_once __DIR__ . '/social.php';
 
 $cfg = siteConfigLoad(dirname(__DIR__), __DIR__);
 $homeText = $cfg['text']['home'] ?? [];
@@ -133,10 +134,13 @@ usort($cards, static fn (array $a, array $b): int => ($a['order'] <=> $b['order'
 
   <div class="page">
     <header class="site-header">
-      <h1 class="site-title"><?= rootEscape($title) ?></h1>
-      <?php if ($tagline !== ''): ?>
-        <p class="site-tagline"><?= rootEscape($tagline) ?></p>
-      <?php endif; ?>
+      <div class="site-heading">
+        <h1 class="site-title"><?= rootEscape($title) ?></h1>
+        <?php if ($tagline !== ''): ?>
+          <p class="site-tagline"><?= rootEscape($tagline) ?></p>
+        <?php endif; ?>
+      </div>
+      <?= socialRender(socialConfig($cfg)) ?>
     </header>
 
     <main id="main">

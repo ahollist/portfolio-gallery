@@ -33,6 +33,16 @@ return [
         'titleSuffix' => ' — Photography',
         // 'homeHref' => '/',
     ],
+    // Header social links, bottom-right of the header, in config order.
+    // 'mode' => 'icon' | 'text' | 'both'
+    'social' => [
+        'mode' => 'icon',
+        'links' => [
+            // 'github' => 'https://github.com/yourname',
+            // 'instagram' => ['url' => 'https://instagram.com/yourname', 'label' => '@yourname'],
+            // 'facebook' => 'https://facebook.com/yourname',
+        ],
+    ],
     // 'portfolio' => [
     //     'path' => 'portfolio',
     //     'cardTitle' => 'Portfolio',

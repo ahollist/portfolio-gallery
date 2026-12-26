@@ -117,6 +117,7 @@ try {
                 'description' => (string) ($cfg['site']['description'] ?? 'A minimalist photography portfolio.'),
                 'titleSuffix' => (string) ($cfg['site']['titleSuffix'] ?? ' — Photography'),
                 'homeHref' => (string) ($cfg['site']['homeHref'] ?? '/'),
+                'social' => $cfg['site']['social'] ?? ['mode' => 'icon', 'links' => []],
                 'defaultTheme' => (string) ($cfg['site']['defaultTheme'] ?? 'cream'),
                 'defaultDensity' => (string) ($cfg['site']['defaultDensity'] ?? 'compact'),
                 'tagsVisible' => (bool) ($cfg['site']['tagsVisible'] ?? true),

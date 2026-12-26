@@ -19,6 +19,7 @@
     siteTitle: $('site-title'),
     siteMeta: $('site-meta'),
     homeLink: $('home-link'),
+    siteSocial: $('site-social'),
     controls: $('controls'),
     controlsViewport: $('controls-viewport'),
     tagRow: $('tag-row'),
@@ -58,8 +59,43 @@
     lastFocus: null,
   };
 
+  function renderSocial(social) {
+    if (!el.siteSocial) return;
+    el.siteSocial.replaceChildren();
+    const links = social && Array.isArray(social.links) ? social.links : [];
+    if (!links.length) return;
+    const mode = social.mode === 'text' ? 'text' : (social.mode === 'both' ? 'both' : 'icon');
+    const showIcon = mode !== 'text';
+    const showText = mode !== 'icon';
+    for (const link of links) {
+      if (!link || typeof link.url !== 'string' || !/^(?:https?:\/\/|mailto:)/i.test(link.url)) continue;
+      const label = String(link.label || link.platform || 'Link');
+      const anchor = document.createElement('a');
+      anchor.className = 'social-link';
+      anchor.href = link.url;
+      anchor.setAttribute('aria-label', label);
+      anchor.setAttribute('title', label);
+      if (/^https?:\/\//i.test(link.url)) {
+        anchor.setAttribute('target', '_blank');
+        anchor.setAttribute('rel', 'noopener');
+      }
+      if (showIcon && typeof link.iconSvg === 'string' && link.iconSvg.startsWith('<svg')) {
+        const icon = document.createElement('span');
+        icon.className = 'social-icon';
+        icon.innerHTML = link.iconSvg;
+        anchor.append(icon);
+      }
+      if (showText) {
+        const text = document.createElement('span');
+        text.textContent = label;
+        anchor.append(text);
+      }
+      el.siteSocial.append(anchor);
+    }
+  }
+
   // Apply host-configured text synchronously (assets/site-text.php) so the
-  // personalized title/heading are present before the gallery API responds.
+  // personalized title/heading/social links are present before the API responds.
   function applySiteText(site) {
     if (!site || typeof site !== 'object') return;
     const title = site.title || 'Photography Portfolio';
@@ -76,6 +112,7 @@
         el.homeLink.hidden = true;
       }
     }
+    renderSocial(site.social);
   }
   applySiteText(window.PORTFOLIO_SITE);
 

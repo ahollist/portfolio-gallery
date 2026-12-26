@@ -132,6 +132,7 @@ class Node {
     this.hidden = false;
     this.textContentValue = '';
     this.value = '';
+    this.innerHTML = '';
     this.className = '';
     this.offsetParent = {};
     this.scrollHeight = 0;
@@ -213,7 +214,7 @@ class Node {
 }
 
 const ids = [
-  'site-title', 'site-meta', 'settings-toggle', 'settings-menu', 'settings-content',
+  'site-title', 'site-meta', 'home-link', 'site-social', 'settings-toggle', 'settings-menu', 'settings-content',
   'theme-switcher', 'density-slider', 'density-label',
   'controls', 'controls-viewport', 'tag-row', 'tags-toggle', 'sort-select', 'status', 'grid', 'empty',
   'clear-filter', 'error', 'retry', 'footer-count', 'lightbox', 'lightbox-close',

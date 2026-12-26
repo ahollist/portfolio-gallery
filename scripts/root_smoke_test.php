@@ -32,6 +32,7 @@ mkdir($tmp . '/pages', 0775, true);
 mkdir($tmp . '/assets', 0775, true);
 copy($repoRoot . '/root/site.config.defaults.php', $tmp . '/site.config.defaults.php');
 copy($repoRoot . '/root/site_config.php', $tmp . '/site_config.php');
+copy($repoRoot . '/root/social.php', $tmp . '/social.php');
 copy($repoRoot . '/root/index.php', $tmp . '/index.php');
 copy($repoRoot . '/root/assets/site.css', $tmp . '/assets/site.css');
 copy($repoRoot . '/root/pages/portfolio.json', $tmp . '/pages/portfolio.json');
@@ -106,6 +107,24 @@ try {
     $html = runRoot($tmp);
     check(str_contains($html, '<h1 class="site-title">Legacy Name</h1>')
       && str_contains($html, 'content="Legacy description"'), 'legacy flat site config still maps to per-page text/meta');
+    echo "Header social links (landing)\n";
+    file_put_contents($tmp . '/site.config.php', "<?php\nreturn [\n    'social' => ['mode' => 'both', 'links' => [\n        'github' => 'https://github.com/example',\n        'instagram' => ['url' => 'https://instagram.com/example', 'label' => '@example & Co.'],\n        'facebook' => 'https://facebook.com/example',\n        'bad' => 'javascript:alert(1)',\n    ]],\n];\n");
+    $html = runRoot($tmp);
+    $gh = strpos($html, 'https://github.com/example');
+    $ig = strpos($html, 'https://instagram.com/example');
+    $fb = strpos($html, 'https://facebook.com/example');
+    check($gh !== false && $ig !== false && $fb !== false && $gh < $ig && $ig < $fb, 'social links render in config order');
+    check(str_contains($html, '@example &amp; Co.') && !str_contains($html, 'javascript:alert(1)'), 'social labels escaped and unsafe URLs skipped');
+    check(substr_count($html, '<svg viewBox="0 0 24 24"') === 3 && str_contains($html, 'target="_blank" rel="noopener"'), 'themed SVG icons and safe external attributes emitted');
+    check(str_contains($html, 'class="site-social"') && strpos($html, 'class="site-heading"') < $gh, 'social section sits in header after heading');
+
+    file_put_contents($tmp . '/site.config.php', "<?php\nreturn ['social' => ['mode' => 'text', 'links' => ['github' => 'https://github.com/example']]];\n");
+    $html = runRoot($tmp);
+    check(!str_contains($html, '<svg viewBox="0 0 24 24"') && str_contains($html, '>github<'), 'text mode shows label without loading icons');
+
+    file_put_contents($tmp . '/site.config.php', "<?php\nreturn [];\n");
+    $html = runRoot($tmp);
+    check(!str_contains($html, 'class="site-social"') && !str_contains($html, '<svg viewBox="0 0 24 24"'), 'no social markup or icons loaded when unconfigured');
 } finally {
     exec('rm -rf ' . escapeshellarg($tmp));
 }

@@ -14,6 +14,9 @@ $webRoot = dirname(__DIR__);
 require_once is_file($webRoot . '/site_config.php')
     ? $webRoot . '/site_config.php'
     : $webRoot . '/root/site_config.php';
+require_once is_file($webRoot . '/social.php')
+    ? $webRoot . '/social.php'
+    : $webRoot . '/root/social.php';
 $siteConfig = siteConfigLoad($webRoot, $webRoot . '/root');
 $portfolioText = $siteConfig['text']['portfolio'] ?? [];
 $portfolioMeta = $siteConfig['meta']['portfolio'] ?? [];
@@ -29,6 +32,7 @@ return [
         'description' => (string) ($portfolioMeta['description'] ?? 'A minimalist photography portfolio.'),
         'titleSuffix' => (string) ($siteMeta['titleSuffix'] ?? ' — Photography'),
         'homeHref' => (string) ($siteMeta['homeHref'] ?? '/'),
+        'social' => socialConfig($siteConfig),
         'gpsEnabled' => (bool) ($siteOptions['gpsEnabled'] ?? false),
         'linkOriginals' => (bool) ($siteOptions['linkOriginals'] ?? false),
         // Load the untouched original in the lightbox for true full-resolution

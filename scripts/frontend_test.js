@@ -47,6 +47,7 @@ class FakeNode {
     this.href = '';
     this.src = '';
     this.value = '';
+    this.innerHTML = '';
     this.alt = '';
     this.loading = '';
     this.decoding = '';
@@ -147,7 +148,7 @@ class FakeNode {
 }
 
 const ids = [
-  'site-title', 'site-meta', 'home-link', 'settings-toggle', 'settings-menu', 'settings-content',
+  'site-title', 'site-meta', 'home-link', 'site-social', 'settings-toggle', 'settings-menu', 'settings-content',
   'theme-switcher', 'density-slider', 'density-label',
   'controls', 'controls-viewport', 'tag-row', 'tags-toggle', 'sort-select',
   'status', 'grid', 'empty', 'clear-filter', 'error', 'retry', 'footer-count',
@@ -629,6 +630,41 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   check(immediateDoc.documentElement.getAttribute('data-theme') === 'dark'
     && immediateDoc.documentElement.getAttribute('data-density') === 'balanced', 'configured default theme and density applied synchronously');
   resolveApi({ ok: true, json: async () => manifest });
+
+  console.log('Header social links (portfolio)');
+  const socialLinks = [
+    { platform: 'github', url: 'https://github.com/example', label: 'GitHub', iconSvg: '<svg viewBox="0 0 24 24"><path d="M0 0"/></svg>' },
+    { platform: 'instagram', url: 'https://instagram.com/example', label: '@example', iconSvg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg>' },
+  ];
+  for (const [mode, expectedIcons, expectedText] of [['icon', 2, 0], ['text', 0, 2], ['both', 2, 2]]) {
+    const socialNodes = new Map(ids.map((id) => [id, new FakeNode('div', id)]));
+    const socialDoc = {
+      title: '', activeElement: null, body: new FakeNode('body'),
+      documentElement: new FakeNode('html'),
+      getElementById: (id) => socialNodes.get(id) || null,
+      querySelector: () => null, querySelectorAll: () => [],
+      createElement: (tag) => new FakeNode(tag),
+      createDocumentFragment: () => new FakeNode('fragment'),
+      addEventListener() {}, contains: () => true,
+    };
+    boot({
+      document: socialDoc,
+      window: {
+        PORTFOLIO_SITE: { title: 'Test', pageTitle: 'Test', social: { mode, links: socialLinks } },
+        location: { pathname: '/', search: '', hash: '' }, addEventListener() {},
+      },
+      console, URL, Intl, Date, Number, String, Array, Boolean, Math,
+      Image: class FakeImage {}, localStorage, setTimeout, clearTimeout,
+      fetch: () => new Promise(() => {}),
+    });
+    const anchors = socialNodes.get('site-social').children;
+    const icons = anchors.filter((a) => a.children.some((c) => c.className === 'social-icon')).length;
+    const texts = anchors.filter((a) => a.children.some((c) => c.className === '' && c.textContent)).length;
+    check(anchors.length === 2 && anchors[0].href === 'https://github.com/example'
+      && anchors[1].href === 'https://instagram.com/example'
+      && anchors[0].getAttribute('target') === '_blank' && anchors[0].getAttribute('rel') === 'noopener'
+      && icons === expectedIcons && texts === expectedText, `social links honor config order and '${mode}' mode`);
+  }
 
   console.log('Subpath install & initial load from localStorage');
   store.set('portfolio-tag', 'warm');

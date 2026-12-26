@@ -88,6 +88,8 @@ check(themesPhp.includes("'/themes/cream.css'") && themesPhp.includes('array_uns
 check(!/#[0-9a-fA-F]{3,6}|rgba?\(/.test(siteCss)
   && !/#[0-9a-fA-F]{3,6}/.test(stylesCss)
   && !/rgba\(12, 11, 10/.test(stylesCss), 'structural CSS has no hardcoded palette colors');
+check(/color:\s*var\(--muted\)/.test(read('dev/assets/styles.css').match(/\.social-link\s*\{([^}]*)\}/)?.[1] || '')
+  && /class="site-social"/.test(devHtml) && /socialRender\(/.test(rootPhp), 'social links are themed and shared across both headers');
 
 console.log('Duplication');
 for (const [file, source] of [['styles.css', stylesCss], ['site.css', siteCss]]) {
@@ -104,7 +106,7 @@ for (const helper of ['function setGlideOpen', 'function applyTheme', 'function 
 }
 
 console.log('Config & docs');
-for (const key of ['text', 'meta', 'portfolio', 'defaults', 'options', 'home', 'heading', 'cardTitle', 'cardDescription', 'titleSuffix', 'homeHref', 'homeLabel']) {
+for (const key of ['text', 'meta', 'social', 'portfolio', 'defaults', 'options', 'home', 'heading', 'cardTitle', 'cardDescription', 'titleSuffix', 'homeHref', 'homeLabel']) {
   check(defaultsPhp.includes(`'${key}'`) && examplePhp.includes(`'${key}'`) && readme.includes(`'${key}'`), `config key '${key}' present in defaults, example, and README`);
 }
 check(!/^  push:/m.test(deployYml) && deployYml.includes('needs: test') && testYml.includes('workflow_call'), 'deploy remains manual-only and gated on tests');

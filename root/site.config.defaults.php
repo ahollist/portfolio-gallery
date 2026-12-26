@@ -37,6 +37,14 @@ return [
         // Portfolio header link back to the landing page; '' hides the link.
         'homeHref' => '/',
     ],
+    // Header social links. Order in 'links' is display order.
+    // mode: 'icon' (theme-consistent icons), 'text' (labels), or 'both'.
+    // Each link is a URL string, or ['url' => ..., 'label' => ...].
+    // Icons/SVG are only emitted when at least one link is configured.
+    'social' => [
+        'mode' => 'icon',
+        'links' => [],
+    ],
     'portfolio' => [
         // Web-root-relative path; 'portfolio' => example.com/portfolio/
         'path' => 'portfolio',

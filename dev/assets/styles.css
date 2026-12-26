@@ -92,9 +92,41 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 
 /* Header */
 .site-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-4);
   padding-bottom: clamp(calc(1.25rem * var(--density)), 3vw, calc(2rem * var(--density)));
   border-bottom: 1px solid var(--hairline);
 }
+
+.site-heading { min-width: 0; }
+
+/* Social links anchored bottom-right of the header; theme-consistent colors. */
+.site-social {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-2) var(--s-3);
+  flex: 0 0 auto;
+}
+
+.social-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  color: var(--muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: color 140ms ease;
+}
+
+.social-link:hover { color: var(--ink); }
+.social-link:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 3px; }
+.social-link svg { display: block; width: 16px; height: 16px; fill: currentColor; }
 
 .home-link {
   display: inline-block;
@@ -711,6 +743,8 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 
 @media (max-width: 600px) {
   .page { padding-top: 3.25rem; }
+  .site-header { flex-wrap: wrap; }
+  .site-social { margin-left: auto; }
   .site-title { font-size: clamp(1.85rem, 8vw, 2.35rem); }
   .controls { padding-top: var(--s-2); }
   #main { padding-top: var(--s-3); }
