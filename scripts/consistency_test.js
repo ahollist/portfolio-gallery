@@ -1,0 +1,96 @@
+/**
+ * Consistency & duplication checks across tracked project files.
+ * Run: node scripts/consistency_test.js
+ */
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
+
+const devHtml = read('dev/index.html');
+const rootPhp = read('root/index.php');
+const rootSmoke = read('scripts/root_smoke_test.php');
+const stylesCss = read('dev/assets/styles.css');
+const siteCss = read('root/assets/site.css');
+const appJs = read('dev/assets/app.js');
+const settingsJs = read('root/assets/settings.js');
+const defaultsPhp = read('root/site.config.defaults.php');
+const examplePhp = read('site.config.example.php');
+const themesPhp = read('dev/assets/themes.php');
+const deployYml = read('.github/workflows/deploy.yml');
+const testYml = read('.github/workflows/test.yml');
+const readme = read('README.md');
+const themeFiles = fs.readdirSync(path.join(root, 'dev/assets/themes'))
+  .filter((f) => f.endsWith('.css'))
+  .sort();
+
+let passed = 0;
+let failed = 0;
+function check(condition, label) {
+  if (condition) {
+    passed++;
+    console.log(`  ok   ${label}`);
+  } else {
+    failed++;
+    console.log(`  FAIL ${label}`);
+  }
+}
+
+console.log('Asset versions & shared references');
+for (const [name, pattern, devFile, rootFile] of [
+  ['styles.css', /assets\/styles\.css\?v=(\d+)/, devHtml, rootPhp],
+  ['themes.php', /assets\/themes\.php\?v=(\d+)/, devHtml, rootPhp],
+  ['settings.js', /\/assets\/settings\.js\?v=(\d+)/, devHtml, rootPhp],
+]) {
+  const a = devFile.match(pattern);
+  const b = rootFile.match(pattern);
+  check(Boolean(a && b && a[1] === b[1]), `${name} cache-busting version matches across both pages`);
+}
+const siteCssVersion = rootPhp.match(/assets\/site\.css\?v=(\d+)/);
+check(Boolean(siteCssVersion && rootSmoke.includes(`assets/site.css?v=${siteCssVersion[1]}`)), 'site.css version matches landing smoke test');
+check(devHtml.includes('<script src="assets/config.php?v=1"></script>')
+  && devHtml.indexOf('assets/config.php') < devHtml.indexOf('assets/app.js'), 'synchronous site config precedes app.js');
+
+console.log('Theme contract & theming');
+const requiredVars = [
+  '--bg', '--surface', '--ink', '--muted', '--hairline', '--active',
+  '--lb-backdrop', '--lb-backdrop-overlay', '--lb-backdrop-solid', '--lb-panel',
+  '--dark-ink', '--dark-muted', '--dark-line', '--swatch-preview',
+];
+check(themeFiles.length >= 4 && themeFiles.includes('cream.css'), 'default cream theme plus additional themes present');
+check(themeFiles.every((file) => {
+  const src = read(`dev/assets/themes/${file}`);
+  return requiredVars.every((v) => src.includes(v + ':'))
+    && (file === 'cream.css' ? /:root \{/.test(src) : new RegExp(`html\\[data-theme="${path.basename(file, '.css')}"\\] \\{`).test(src));
+}), 'every theme defines the full variable contract with correct selector specificity');
+check(themesPhp.includes("'/themes/cream.css'") && themesPhp.includes('array_unshift'), 'cream :root defaults imported first');
+check(!/#[0-9a-fA-F]{3,6}|rgba?\(/.test(siteCss)
+  && !/#[0-9a-fA-F]{3,6}/.test(stylesCss)
+  && !/rgba\(12, 11, 10/.test(stylesCss), 'structural CSS has no hardcoded palette colors');
+
+console.log('Duplication');
+for (const [file, source] of [['styles.css', stylesCss], ['site.css', siteCss]]) {
+  const selectors = source.split('\n')
+    .filter((line) => /^[.#:a-zA-Z\[][^{]*\{\s*$/.test(line))
+    .map((line) => line.replace(/\s*\{\s*$/, '').trim());
+  const duplicates = selectors.filter((sel, i) => selectors.indexOf(sel) !== i);
+  check(duplicates.length === 0, `${file} has no duplicate top-level selectors${duplicates.length ? ': ' + duplicates.join(', ') : ''}`);
+}
+for (const helper of ['function setGlideOpen', 'function applyTheme', 'function applyDensity', 'function renderSwatches', 'function getPref']) {
+  const inApp = appJs.includes(helper);
+  const inSettings = settingsJs.includes(helper);
+  check(!(inApp && inSettings), `${helper} defined in only one shared module`);
+}
+
+console.log('Config & docs');
+for (const key of ['text', 'meta', 'portfolio', 'defaults', 'options', 'home', 'heading', 'cardTitle', 'cardDescription', 'titleSuffix', 'homeHref', 'homeLabel']) {
+  check(defaultsPhp.includes(`'${key}'`) && examplePhp.includes(`'${key}'`) && readme.includes(`'${key}'`), `config key '${key}' present in defaults, example, and README`);
+}
+check(!/Andrew Hollister/.test([devHtml, rootPhp, defaultsPhp, examplePhp, appJs, settingsJs, readme].join('\n')), 'no personal name in tracked code or docs');
+check(!/^  push:/m.test(deployYml) && deployYml.includes('needs: test') && testYml.includes('workflow_call'), 'deploy remains manual-only and gated on tests');
+
+console.log(`\nResults: ${passed} passed, ${failed} failed`);
+process.exit(failed === 0 ? 0 : 1);

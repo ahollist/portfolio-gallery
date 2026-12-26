@@ -65,3 +65,6 @@ jobs:
 
       - name: Responsive & theming tests
         run: node scripts/responsive_test.js
+
+      - name: Consistency & duplication checks
+        run: node scripts/consistency_test.js
