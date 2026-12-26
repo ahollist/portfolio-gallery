@@ -8,16 +8,28 @@ declare(strict_types=1);
  * overwritten. Only override the keys you want to change.
  */
 return [
-    // Visible on-page text ("text boxes"): headings, subtitle, footer, back link.
+    // Visible on-page text ("text boxes"), grouped by page location.
     'text' => [
-        'title' => 'Your Name',
-        'tagline' => 'Selected works.',
-        'footer' => '',
-        // 'homeLabel' => '← Home',
+        'home' => [
+            'heading' => 'Your Name',          // landing page <h1>
+            'tagline' => 'Selected works.',    // landing page subtitle
+            'footer' => '',                    // landing page footer
+        ],
+        'portfolio' => [
+            'heading' => 'Your Name',          // portfolio page <h1>
+            'homeLabel' => '← Home',           // portfolio back-link label
+        ],
     ],
-    // Site description and browser-title metadata (separate from visible text).
+    // Browser title & site description metadata (distinct from visible text).
     'meta' => [
-        'description' => 'Photography by Your Name.',
+        'home' => [
+            // 'title' => 'Your Name — Photography', // optional; defaults to heading + titleSuffix
+            'description' => 'Photography by Your Name.',
+        ],
+        'portfolio' => [
+            // 'title' => 'Your Photographs — Photography', // optional; defaults to heading + titleSuffix
+            'description' => 'A selection of photographs by Your Name.',
+        ],
         'titleSuffix' => ' — Photography',
         // 'homeHref' => '/',
     ],

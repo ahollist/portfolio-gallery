@@ -10,7 +10,7 @@ The web root serves a landing page (`root/`) with a card linking to the portfoli
 - `dev/api/gallery.php` fingerprints the `photos/` tree (paths, mtimes, sizes, `tags.json` content hash, classifier version, and shared config), serves a cached JSON manifest when unchanged, and otherwise rescans under `flock()`.
 - EXIF/IPTC metadata is read with PHP core extensions; Tier 1 auto tags are computed locally by `dev/api/classify.php` (no cloud vision API).
 - WebP thumbnails (480px) and display copies (1600px) are generated incrementally in `cache/thumbs/` with EXIF stripped. Originals are never modified.
-- The front end (`dev/index.html`, `dev/assets/`) and shared settings (`root/assets/`) are vanilla HTML/CSS/JS; `dev/assets/themes.php` auto-discovers theme files in `dev/assets/themes/`.
+- The front end (`dev/index.html`, `dev/assets/`) and shared settings (`root/assets/`) are vanilla HTML/CSS/JS; `dev/assets/themes.php` auto-discovers theme files in `dev/assets/themes/`, and `dev/assets/config.php` injects the portfolio's personalized title/text synchronously before first paint.
 
 ## Local development
 
@@ -20,8 +20,8 @@ Requires PHP 8.4 with `exif`, `gd` (WebP), and `imagick`.
 php scripts/doctor.php                 # check PHP version, extensions, limits
 php scripts/smoke_test.php             # 50 backend checks (isolated temp fixtures)
 php scripts/root_smoke_test.php        # 19 landing page checks (isolated temp web root)
-node scripts/frontend_test.js /tmp/oc-gallery-fixture.json   # 90 frontend checks
-node scripts/responsive_test.js                              # 57 responsive/theming checks
+node scripts/frontend_test.js /tmp/oc-gallery-fixture.json   # 91 frontend checks
+node scripts/responsive_test.js                              # 58 responsive/theming checks
 
 mkdir -p dev/photos dev/cache
 cp test_photos/*.jpg dev/photos/       # gitignored copies; never commit photos
@@ -95,18 +95,30 @@ The repository contains no personal data. To personalize a host, copy `site.conf
 ```php
 <?php
 return [
-    // Visible on-page copy ("text boxes")
+    // Visible on-page copy ("text boxes"), grouped by page: home (/) and portfolio (/portfolio/)
     'text' => [
-        'title' => 'Your Name',
-        'tagline' => 'Selected works.',
-        'footer' => '',
-        'homeLabel' => '← Home', // portfolio header back-link label
+        'home' => [
+            'heading' => 'Your Name',
+            'tagline' => 'Selected works.',
+            'footer' => '',
+        ],
+        'portfolio' => [
+            'heading' => 'Your Photographs',
+            'homeLabel' => '← Home', // portfolio header back-link label
+        ],
     ],
-    // Browser title & site description metadata (distinct from visible text)
+    // Browser title & site description metadata, separate from visible text
     'meta' => [
-        'description' => 'Photography by Your Name.',
+        'home' => [
+            // 'title' => 'Your Name — Photography', // optional; defaults to text.home.heading + titleSuffix
+            'description' => 'Photography by Your Name.',
+        ],
+        'portfolio' => [
+            // 'title' => 'Your Photographs — Photography', // optional; defaults to text.portfolio.heading + titleSuffix
+            'description' => 'A selection of photographs by Your Name.',
+        ],
         'titleSuffix' => ' — Photography',
-        'homeHref' => '/', // back link target; '' hides the link
+        'homeHref' => '/', // portfolio back link target; '' hides the link
     ],
     'portfolio' => ['path' => 'portfolio', 'cardTitle' => 'Portfolio', 'cardDescription' => '...'],
     'defaults' => ['theme' => 'cream', 'density' => 'compact', 'tagsVisible' => true],
@@ -114,13 +126,13 @@ return [
 ];
 ```
 
-- `text.*` — visible on-page copy: heading (landing + portfolio), tagline and footer (landing), and the portfolio's back-link label.
-- `meta.*` — `<meta name="description">`, browser `<title>` suffix, and the portfolio's `homeHref` link target; kept separate from visible `text.*` so SEO/copy can be edited independently.
+- `text.home.*` / `text.portfolio.*` — distinct visible copy per page: `heading` (each page's `<h1>`), plus `tagline`/`footer` (home) and `homeLabel` (portfolio back-link text).
+- `meta.home.*` / `meta.portfolio.*` — distinct browser `<title>` (optional `title`, else `heading` + `titleSuffix`) and `<meta name="description">` per page; `meta.titleSuffix` and `meta.homeHref` are shared.
 - `portfolio.*` — web-root-relative path (`path`, also the default link for cards without `href`) and fallback `cardTitle`/`cardDescription` for `root/pages/portfolio.json`.
 - `defaults.*` — starting theme, density detent, and Tags visibility for new visitors (visitor `localStorage` preferences win).
 - `options.*` — portfolio privacy/fidelity flags (see below).
 
-Earlier flat `'site' => [...]` configs from prior versions are still accepted and mapped to `text.*` / `meta.*` automatically.
+Earlier `'site' => [...]` and shared `'text'`/`'meta'` configs are still accepted and normalized into the per-page keys automatically. The portfolio page's title/heading are injected synchronously by `dev/assets/config.php` so there is no flash of generic text before the gallery API responds.
 
 Low-level portfolio settings live in `dev/config.php`:
 - `thumb` / `display` — derivative dimensions and WebP quality.

@@ -592,6 +592,40 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   landingDoc.dispatchKey('Escape');
   check(!landingNodes.get('settings-menu').classList.contains('is-open'), 'Escape closes landing settings menu');
 
+  console.log('Immediate personalized title (before API responds)');
+  const immediateNodes = new Map(ids.map((id) => [id, new FakeNode('div', id)]));
+  immediateNodes.get('density-slider').value = '1';
+  let resolveApi;
+  const pendingApi = new Promise((resolve) => { resolveApi = resolve; });
+  const immediateDoc = {
+    title: '', activeElement: null, body: new FakeNode('body'),
+    documentElement: new FakeNode('html'),
+    getElementById: (id) => immediateNodes.get(id) || null,
+    querySelector: () => null, querySelectorAll: () => [],
+    createElement: (tag) => new FakeNode(tag),
+    createDocumentFragment: () => new FakeNode('fragment'),
+    addEventListener() {}, contains: () => true,
+  };
+  const immediateWindow = {
+    PORTFOLIO_SITE: {
+      title: 'Andrew Hollister', pageTitle: 'Andrew Hollister — Photography',
+      description: 'Photos by Andrew', homeLabel: '← Home', homeHref: '/',
+    },
+    location: { pathname: '/', search: '', hash: '' }, addEventListener() {},
+  };
+  boot({
+    document: immediateDoc, window: immediateWindow, console, URL, Intl, Date,
+    Number, String, Array, Boolean, Math,
+    Image: class FakeImage {}, localStorage, setTimeout, clearTimeout,
+    fetch: (url) => (String(url).includes('themes.php') ? Promise.resolve({
+      ok: true, json: async () => themeManifest,
+    }) : pendingApi),
+  });
+  check(immediateDoc.title === 'Andrew Hollister — Photography'
+    && immediateNodes.get('site-title').textContent === 'Andrew Hollister'
+    && immediateNodes.get('home-link').href === '/', 'personalized title, heading and home link applied synchronously before gallery API responds');
+  resolveApi({ ok: true, json: async () => manifest });
+
   console.log('Subpath install & initial load from localStorage');
   store.set('portfolio-tag', 'warm');
   store.set('portfolio-tags-visible', '0');

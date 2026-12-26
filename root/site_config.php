@@ -43,22 +43,52 @@ function siteConfigLoad(string $primary, string $fallback = ''): array
 /** @param array<string,mixed> $config */
 function siteConfigNormalize(array $config): array
 {
-    // Backwards compatibility with the earlier flat 'site' section.
+    // Backwards compatibility: earlier flat 'site' section.
     if (isset($config['site']) && is_array($config['site'])) {
-        $legacy = [
+        $map = [
             'title' => ['text', 'title'],
             'tagline' => ['text', 'tagline'],
             'footer' => ['text', 'footer'],
+            'homeLabel' => ['text', 'homeLabel'],
             'description' => ['meta', 'description'],
             'titleSuffix' => ['meta', 'titleSuffix'],
             'homeHref' => ['meta', 'homeHref'],
         ];
-        foreach ($legacy as $old => [$section, $new]) {
+        foreach ($map as $old => [$section, $new]) {
             if (array_key_exists($old, $config['site']) && !isset($config[$section][$new])) {
                 $config[$section][$new] = $config['site'][$old];
             }
         }
         unset($config['site']);
+    }
+
+    // Backwards compatibility: earlier shared 'text'/'meta' keys.
+    $text = is_array($config['text'] ?? null) ? $config['text'] : [];
+    $legacyText = [
+        'title' => [['text', 'home', 'heading'], ['text', 'portfolio', 'heading']],
+        'tagline' => [['text', 'home', 'tagline']],
+        'footer' => [['text', 'home', 'footer']],
+        'homeLabel' => [['text', 'portfolio', 'homeLabel']],
+    ];
+    foreach ($legacyText as $old => $targets) {
+        if (array_key_exists($old, $text)) {
+            foreach ($targets as [$section, $page, $key]) {
+                if (!isset($config[$section][$page][$key])) {
+                    $config[$section][$page][$key] = $text[$old];
+                }
+            }
+            unset($config['text'][$old]);
+        }
+    }
+
+    $meta = is_array($config['meta'] ?? null) ? $config['meta'] : [];
+    if (array_key_exists('description', $meta)) {
+        foreach (['home', 'portfolio'] as $page) {
+            if (!isset($config['meta'][$page]['description'])) {
+                $config['meta'][$page]['description'] = $meta['description'];
+            }
+        }
+        unset($config['meta']['description']);
     }
     return $config;
 }
@@ -74,4 +104,15 @@ function siteConfigMerge(array $base, array $override): array
         }
     }
     return $base;
+}
+
+/** Resolve a page's browser <title>: explicit title, else heading + suffix. */
+function siteConfigPageTitle(array $config, string $page): string
+{
+    $suffix = (string) ($config['meta']['titleSuffix'] ?? ' — Photography');
+    $explicit = trim((string) ($config['meta'][$page]['title'] ?? ''));
+    if ($explicit !== '') {
+        return $explicit;
+    }
+    return (string) ($config['text'][$page]['heading'] ?? 'Photography Portfolio') . $suffix;
 }

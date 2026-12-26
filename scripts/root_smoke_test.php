@@ -77,23 +77,31 @@ try {
     $html = runRoot($tmp);
     check(str_contains($html, 'Field Notes') && str_contains($html, 'href="/portfolio/"'), 'malformed manifest does not break page');
 
-    echo "Host-local personalization (text, meta & legacy compat)\n";
+    echo "Host-local personalization (per-page text, meta & legacy compat)\n";
     file_put_contents($tmp . '/site.config.php', "<?php\nreturn [
-        'text' => ['title' => 'Jane Doe & Co.', 'tagline' => 'Selected works', 'footer' => 'All rights reserved'],
-        'meta' => ['description' => 'Photos by Jane', 'titleSuffix' => ' | Gallery'],
+        'text' => [
+            'home' => ['heading' => 'Jane Doe & Co.', 'tagline' => 'Selected works', 'footer' => 'All rights reserved'],
+            'portfolio' => ['heading' => 'Jane Photography', 'homeLabel' => '← Index'],
+        ],
+        'meta' => [
+            'home' => ['description' => 'Home description', 'title' => 'Jane Doe | Home'],
+            'portfolio' => ['description' => 'Portfolio description'],
+            'titleSuffix' => ' | Gallery',
+            'homeHref' => '/',
+        ],
         'portfolio' => ['path' => 'photos'],
     ];\n");
     $html = runRoot($tmp);
-    check(str_contains($html, '<h1 class="site-title">Jane Doe &amp; Co.</h1>'), 'host text.title overrides heading and escapes HTML');
-    check(str_contains($html, '<title>Jane Doe &amp; Co. | Gallery</title>'), 'host meta.titleSuffix flows to page title');
-    check(str_contains($html, 'Selected works') && str_contains($html, 'All rights reserved'), 'host tagline and footer rendered');
-    check(str_contains($html, 'content="Photos by Jane"'), 'host meta.description is distinct from visible text');
+    check(str_contains($html, '<h1 class="site-title">Jane Doe &amp; Co.</h1>'), 'host text.home.heading overrides landing heading and escapes HTML');
+    check(str_contains($html, '<title>Jane Doe | Home</title>'), 'host meta.home.title overrides landing browser title');
+    check(str_contains($html, 'Selected works') && str_contains($html, 'All rights reserved'), 'host home tagline and footer rendered');
+    check(str_contains($html, 'content="Home description"'), 'host meta.home.description is distinct from visible text');
     check(str_contains($html, 'href="/photos/"'), 'host portfolio.path changes default card link');
 
     file_put_contents($tmp . '/site.config.php', "<?php\nreturn ['site' => ['title' => 'Legacy Name', 'description' => 'Legacy description']];\n");
     $html = runRoot($tmp);
     check(str_contains($html, '<h1 class="site-title">Legacy Name</h1>')
-      && str_contains($html, 'content="Legacy description"'), 'legacy flat site config still maps to text/meta');
+      && str_contains($html, 'content="Legacy description"'), 'legacy flat site config still maps to per-page text/meta');
 } finally {
     exec('rm -rf ' . escapeshellarg($tmp));
 }

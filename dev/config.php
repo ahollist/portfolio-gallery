@@ -15,18 +15,18 @@ require_once is_file($webRoot . '/site_config.php')
     ? $webRoot . '/site_config.php'
     : $webRoot . '/root/site_config.php';
 $siteConfig = siteConfigLoad($webRoot, $webRoot . '/root');
-$siteText = $siteConfig['text'] ?? [];
+$portfolioText = $siteConfig['text']['portfolio'] ?? [];
+$portfolioMeta = $siteConfig['meta']['portfolio'] ?? [];
 $siteMeta = $siteConfig['meta'] ?? [];
 $siteOptions = $siteConfig['options'] ?? [];
 $siteDefaults = $siteConfig['defaults'] ?? [];
 
 return [
     'site' => [
-        'title' => (string) ($siteText['title'] ?? 'Photography Portfolio'),
-        'tagline' => (string) ($siteText['tagline'] ?? ''),
-        'footer' => (string) ($siteText['footer'] ?? ''),
-        'homeLabel' => (string) ($siteText['homeLabel'] ?? '← Home'),
-        'description' => (string) ($siteMeta['description'] ?? 'A minimalist photography portfolio.'),
+        'title' => (string) ($portfolioText['heading'] ?? 'Photography Portfolio'),
+        'pageTitle' => siteConfigPageTitle($siteConfig, 'portfolio'),
+        'homeLabel' => (string) ($portfolioText['homeLabel'] ?? '← Home'),
+        'description' => (string) ($portfolioMeta['description'] ?? 'A minimalist photography portfolio.'),
         'titleSuffix' => (string) ($siteMeta['titleSuffix'] ?? ' — Photography'),
         'homeHref' => (string) ($siteMeta['homeHref'] ?? '/'),
         'gpsEnabled' => (bool) ($siteOptions['gpsEnabled'] ?? false),

@@ -7,19 +7,32 @@ declare(strict_types=1);
  * Personalize a deployed host by uploading site.config.php (copied from
  * site.config.example.php) beside this file on the host. That file is
  * gitignored, denied by .htaccess, and excluded from deploys so it survives
- * code updates. One file configures both the root landing page and dev/.
+ * code updates. One file configures both the root landing page (home) and
+ * the portfolio (portfolio).
  */
 return [
-    // Visible on-page copy ("text boxes").
+    // Visible on-page copy ("text boxes"), grouped by page location.
     'text' => [
-        'title' => 'Photography Portfolio',
-        'tagline' => 'A quiet collection of photographs.',
-        'footer' => '',
-        'homeLabel' => '← Home',
+        'home' => [
+            'heading' => 'Photography Portfolio',
+            'tagline' => 'A quiet collection of photographs.',
+            'footer' => '',
+        ],
+        'portfolio' => [
+            'heading' => 'Photography Portfolio',
+            'homeLabel' => '← Home',
+        ],
     ],
-    // Browser title and site description metadata (not visible on the page).
+    // Browser title & site description metadata, grouped by page location.
     'meta' => [
-        'description' => 'A minimalist photography portfolio.',
+        'home' => [
+            // 'title' => '...', // optional; defaults to text.home.heading + titleSuffix
+            'description' => 'A minimalist photography portfolio.',
+        ],
+        'portfolio' => [
+            // 'title' => '...', // optional; defaults to text.portfolio.heading + titleSuffix
+            'description' => 'A minimalist photography portfolio.',
+        ],
         'titleSuffix' => ' — Photography',
         // Portfolio header link back to the landing page; '' hides the link.
         'homeHref' => '/',

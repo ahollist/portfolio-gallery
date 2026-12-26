@@ -4,16 +4,16 @@ declare(strict_types=1);
 require_once __DIR__ . '/site_config.php';
 
 $cfg = siteConfigLoad(dirname(__DIR__), __DIR__);
-$siteText = $cfg['text'] ?? [];
-$siteMeta = $cfg['meta'] ?? [];
+$homeText = $cfg['text']['home'] ?? [];
+$homeMeta = $cfg['meta']['home'] ?? [];
 $portfolio = $cfg['portfolio'] ?? [];
+$siteDefaults = $cfg['defaults'] ?? [];
 
-$title = (string) ($siteText['title'] ?? 'Photography Portfolio');
-$tagline = (string) ($siteText['tagline'] ?? '');
-$footer = (string) ($siteText['footer'] ?? '');
-$description = (string) ($siteMeta['description'] ?? 'A minimalist photography portfolio.');
-$titleSuffix = (string) ($siteMeta['titleSuffix'] ?? ' — Photography');
-$pageTitle = $title . $titleSuffix;
+$title = (string) ($homeText['heading'] ?? 'Photography Portfolio');
+$tagline = (string) ($homeText['tagline'] ?? '');
+$footer = (string) ($homeText['footer'] ?? '');
+$description = (string) ($homeMeta['description'] ?? 'A minimalist photography portfolio.');
+$pageTitle = siteConfigPageTitle($cfg, 'home');
 
 $pagePath = trim((string) ($portfolio['path'] ?? 'portfolio'), '/');
 $appBase = $pagePath !== '' ? '/' . rawurlencode($pagePath) . '/' : '/';
@@ -92,8 +92,8 @@ usort($cards, static fn (array $a, array $b): int => ($a['order'] <=> $b['order'
   <script src="/assets/settings.js?v=1" defer></script>
 </head>
 <body data-themes-url="<?= rootEscape($appBase . 'assets/themes.php?manifest=1') ?>"
-      data-default-theme="<?= rootEscape((string) ($cfg['defaults']['theme'] ?? 'cream')) ?>"
-      data-default-density="<?= rootEscape((string) ($cfg['defaults']['density'] ?? 'compact')) ?>">
+      data-default-theme="<?= rootEscape((string) ($siteDefaults['theme'] ?? 'cream')) ?>"
+      data-default-density="<?= rootEscape((string) ($siteDefaults['density'] ?? 'compact')) ?>">
   <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
     <symbol id="icon-close" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
       <path d="M4 4l8 8M12 4l-8 8"/>

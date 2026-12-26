@@ -58,6 +58,27 @@
     lastFocus: null,
   };
 
+  // Apply host-configured text synchronously (assets/config.php) so the
+  // personalized title/heading are present before the gallery API responds.
+  function applySiteText(site) {
+    if (!site || typeof site !== 'object') return;
+    const title = site.title || 'Photography Portfolio';
+    el.siteTitle.textContent = title;
+    document.title = site.pageTitle || (title + (site.titleSuffix || ' — Photography'));
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta && site.description) meta.setAttribute('content', site.description);
+    if (el.homeLink) {
+      if (typeof site.homeHref === 'string' && site.homeHref !== '') {
+        el.homeLink.href = site.homeHref;
+        el.homeLink.textContent = site.homeLabel || '← Home';
+        el.homeLink.hidden = false;
+      } else {
+        el.homeLink.hidden = true;
+      }
+    }
+  }
+  applySiteText(window.PORTFOLIO_SITE);
+
   function loadPreferences() {
     if (getPref('portfolio-tags-visible') === null) {
       state.tagsVisible = defaultTagsVisible;
@@ -263,20 +284,7 @@
         site: data.site && typeof data.site === 'object' ? data.site : {},
       };
       const site = state.data.site;
-      const title = site.title || 'Photography Portfolio';
-      el.siteTitle.textContent = title;
-      document.title = title + (site.titleSuffix || ' — Photography');
-      const meta = document.querySelector('meta[name="description"]');
-      if (meta && site.description) meta.setAttribute('content', site.description);
-      if (el.homeLink) {
-        if (typeof site.homeHref === 'string' && site.homeHref !== '') {
-          el.homeLink.href = site.homeHref;
-          el.homeLink.textContent = site.homeLabel || '← Home';
-          el.homeLink.hidden = false;
-        } else {
-          el.homeLink.hidden = true;
-        }
-      }
+      if (!window.PORTFOLIO_SITE) applySiteText(site);
       applySiteDefaults(site);
       render();
     } catch (err) {
