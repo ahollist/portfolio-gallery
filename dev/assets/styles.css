@@ -75,7 +75,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 .icon-toggle[aria-expanded="true"] { color: var(--panel-ink); }
 
 /* Shared uppercase eyebrow label */
-.site-meta, .settings-label, .toggle, .sort-label, .site-footer, .info-heading {
+.site-meta, .settings-label, .density-label, .toggle, .sort-label, .site-footer, .info-heading {
   color: var(--panel-muted);
   font-size: 0.7rem;
   letter-spacing: 0.14em;
@@ -190,12 +190,6 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   gap: var(--s-1);
 }
 
-.density-label {
-  color: var(--panel-muted);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-}
-
 .density-slider {
   appearance: none;
   /* Fixed 8px inset keeps the thumb ring clear of the viewport clip at tight density. */
@@ -213,8 +207,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   height: 12px;
   border: 2px solid var(--panel-bg);
   border-radius: 50%;
-  background: var(--panel-ink);
-  box-shadow: 0 0 0 1px var(--panel-ink);
+  background: var(--panel-muted);
   cursor: pointer;
 }
 
@@ -223,8 +216,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   height: 12px;
   border: 2px solid var(--panel-bg);
   border-radius: 50%;
-  background: var(--panel-ink);
-  box-shadow: 0 0 0 1px var(--panel-ink);
+  background: var(--panel-muted);
   cursor: pointer;
 }
 

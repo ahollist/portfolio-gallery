@@ -81,6 +81,9 @@ check(/padding:\s*var\(--s-2\)/.test(ruleBlock('.theme-switcher')) && /margin:\s
 const sliderRule = ruleBlock('.density-slider');
 check(/width:\s*calc\(100% - 16px\)/.test(sliderRule) && /margin:\s*max\(var\(--s-3\), 12px\) 8px/.test(sliderRule), 'density slider insets thumb so its ring is never clipped at tight density');
 check(/:focus-visible::-webkit-slider-thumb/.test(css) && /:focus-visible::-moz-range-thumb/.test(css), 'density slider focus ring wraps the thumb');
+check(/background:\s*var\(--panel-muted\)/.test(ruleBlock('.density-slider::-webkit-slider-thumb'))
+  && /background:\s*var\(--panel-muted\)/.test(ruleBlock('.density-slider::-moz-range-thumb'))
+  && /\.settings-label, \.density-label,/.test(css), 'density slider thumb and label use the same muted color as section names');
 check(/--dur-glide: 220ms/.test(css) && /--dur-fade: 180ms/.test(css) && /const GLIDE_MS = 220;/.test(settingsSource), 'shared glide/fade timing tokens match JS hide timer');
 check(/var\(--dur-glide\)/.test(menuRule) && /var\(--dur-glide\)/.test(viewportRule)
   && /var\(--dur-glide\)/.test(ruleBlock('.controls-viewport'))
