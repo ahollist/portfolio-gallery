@@ -24,7 +24,7 @@ function rootLayoutHead(array $cfg, string $pageTitle, string $description, stri
   <script src="/assets/prefs.js"></script>
   <link rel="stylesheet" href="<?= rootLayoutEscape($appBase) ?>assets/themes.php?v=3">
   <link rel="stylesheet" href="<?= rootLayoutEscape($appBase) ?>assets/styles.css?v=42">
-  <link rel="stylesheet" href="assets/site.css?v=7">
+  <link rel="stylesheet" href="assets/site.css?v=8">
   <?php if ($extraCss !== ''): ?>
     <link rel="stylesheet" href="<?= rootLayoutEscape($extraCss) ?>">
   <?php endif; ?>

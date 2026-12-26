@@ -11,6 +11,8 @@
 .about-photo {
   grid-column: 1;
   grid-row: 1;
+  display: flex;
+  justify-content: center;
   border: 1px solid var(--hairline);
   border-radius: var(--panel-radius);
   background: var(--surface);
@@ -19,11 +21,15 @@
 
 .about-photo img {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: min(100%, 24rem);
+  max-height: 32rem;
   height: auto;
+  object-fit: contain;
 }
 
 .about-photo.is-empty {
+  width: min(100%, 24rem);
   aspect-ratio: 3 / 4;
   background: transparent;
   border-style: dashed;

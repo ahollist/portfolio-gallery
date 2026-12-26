@@ -35,7 +35,7 @@ $paragraphs = $body !== '' ? preg_split('/\n\s*\n/', $body) ?: [] : [];
 ?><!doctype html>
 <html lang="en">
 <head>
-<?php rootLayoutHead($cfg, $pageTitle, $description, 'assets/about.css?v=2'); ?>
+<?php rootLayoutHead($cfg, $pageTitle, $description, 'assets/about.css?v=3'); ?>
 </head>
 <body <?php rootLayoutBodyAttrs($cfg); ?>>
   <a class="home-link" href="/">← Home</a>
@@ -68,9 +68,7 @@ $paragraphs = $body !== '' ? preg_split('/\n\s*\n/', $body) ?: [] : [];
       </div>
     </main>
 
-    <?php if ($footer !== ''): ?>
-      <footer class="site-footer"><?= rootLayoutEscape($footer) ?></footer>
-    <?php endif; ?>
+    <footer class="site-footer"><?= rootLayoutEscape($footer) ?></footer>
   </div>
 </body>
 </html>

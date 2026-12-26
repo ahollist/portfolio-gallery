@@ -120,9 +120,7 @@ usort($cards, static fn (array $a, array $b): int => ($a['order'] <=> $b['order'
       <?php endif; ?>
     </main>
 
-    <?php if ($footer !== ''): ?>
-      <footer class="site-footer"><?= rootLayoutEscape($footer) ?></footer>
-    <?php endif; ?>
+    <footer class="site-footer"><?= rootLayoutEscape($footer) ?></footer>
   </div>
 </body>
 </html>

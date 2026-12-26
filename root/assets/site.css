@@ -28,7 +28,6 @@
 .card-description { color: var(--muted); font-size: 0.8rem; }
 
 .empty { margin-top: calc(2rem * var(--density)); color: var(--muted); }
-.site-footer { margin-top: calc(3rem * var(--density)); color: var(--muted); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; }
 
 @media (prefers-reduced-motion: reduce) {
   .card { transition: none; }

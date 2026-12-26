@@ -53,7 +53,8 @@ try {
     check(str_contains($siteCss, 'var(--density)') && !preg_match('/margin-top:\s*[0-9.]+rem/', $siteCss)
       && !preg_match('/#[0-9a-fA-F]{3,6}|rgba?\(/', $siteCss)
       && !str_contains($siteCss, '.site-tagline')
-      && str_contains($html, 'assets/site.css?v=7'), 'landing CSS uses themed colors, scales spacing with density, and is versioned');
+      && str_contains($html, 'assets/site.css?v=8'), 'landing CSS uses themed colors, scales spacing with density, and is versioned');
+    check(str_contains($html, '<footer class="site-footer">'), 'landing always renders the shared footer separator');
     check(str_contains($html, '<p class="site-tagline">'), 'landing always renders the shared tagline element for stable header height');
     check(str_contains($html, 'id="settings-menu"') && str_contains($html, 'id="theme-switcher"')
       && str_contains($html, 'id="density-slider"'), 'shared settings menu markup present on landing page');
@@ -149,7 +150,8 @@ try {
     check(str_contains($aboutHtml, '<p>First paragraph &amp; &lt;chars&gt;.</p>')
       && str_contains($aboutHtml, '<p>Second paragraph with &lt;script&gt;alert(1)&lt;/script&gt;.</p>'), 'about description renders escaped paragraphs');
     check(str_contains($aboutHtml, 'class="about-photo is-empty"') && !str_contains($aboutHtml, '<img'), 'about photo space is a placeholder until an image is uploaded');
-    check(str_contains($aboutHtml, 'assets/about.css?v=2') && str_contains($aboutHtml, 'id="settings-menu"'), 'about page shares theme, settings menu, and about styles');
+    check(str_contains($aboutHtml, 'assets/about.css?v=3') && str_contains($aboutHtml, 'id="settings-menu"')
+      && str_contains($aboutHtml, '<footer class="site-footer">'), 'about page shares theme, footer separator, settings menu, and about styles');
     check(str_contains($aboutHtml, '<a class="home-link" href="/">← Home</a>')
       && $aboutHtml !== '' && strpos($aboutHtml, 'class="home-link"') < strpos($aboutHtml, 'class="page"'), 'about page home link is fixed outside page like the portfolio');
 
