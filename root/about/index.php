@@ -28,6 +28,7 @@ $imageName = basename((string) ($about['image'] ?? 'portrait.jpg'));
 $imageAllowed = preg_match('/^[a-z0-9._-]+\.(?:jpe?g|png|webp|avif|gif)$/i', $imageName) === 1
     && is_file(__DIR__ . '/' . $imageName);
 $imageAlt = (string) ($about['imageAlt'] ?? 'Portrait');
+$imageCaption = trim((string) ($about['imageCaption'] ?? ''));
 
 // Blank lines separate paragraphs; all copy is HTML-escaped.
 $body = str_replace("\r\n", "\n", trim((string) ($about['description'] ?? '')));
@@ -35,7 +36,7 @@ $paragraphs = $body !== '' ? preg_split('/\n\s*\n/', $body) ?: [] : [];
 ?><!doctype html>
 <html lang="en">
 <head>
-<?php rootLayoutHead($cfg, $pageTitle, $description, 'assets/about.css?v=3'); ?>
+<?php rootLayoutHead($cfg, $pageTitle, $description, 'assets/about.css?v=4'); ?>
 </head>
 <body <?php rootLayoutBodyAttrs($cfg); ?>>
   <a class="home-link" href="/">← Home</a>
@@ -53,9 +54,12 @@ $paragraphs = $body !== '' ? preg_split('/\n\s*\n/', $body) ?: [] : [];
     <main id="main">
       <div class="about-layout">
         <?php if ($imageAllowed): ?>
-          <div class="about-photo">
+          <figure class="about-photo">
             <img src="<?= rootLayoutEscape(rawurlencode($imageName)) ?>" alt="<?= rootLayoutEscape($imageAlt) ?>">
-          </div>
+            <?php if ($imageCaption !== ''): ?>
+              <figcaption class="about-caption"><?= rootLayoutEscape($imageCaption) ?></figcaption>
+            <?php endif; ?>
+          </figure>
         <?php else: ?>
           <div class="about-photo is-empty" aria-hidden="true"></div>
         <?php endif; ?>

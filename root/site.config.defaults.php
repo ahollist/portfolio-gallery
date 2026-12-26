@@ -55,6 +55,7 @@ return [
         'description' => '', // blank lines separate paragraphs
         'image' => 'portrait.jpg',
         'imageAlt' => 'Portrait',
+        'imageCaption' => '', // optional caption under the picture
     ],
     'portfolio' => [
         // Web-root-relative path; 'portfolio' => example.com/portfolio/

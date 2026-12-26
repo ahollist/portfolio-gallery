@@ -60,7 +60,7 @@ try {
       && str_contains($html, 'id="density-slider"'), 'shared settings menu markup present on landing page');
     check(str_contains($html, '/assets/prefs.js') && str_contains($html, '/assets/settings.js?v=1'), 'shared prefs and settings scripts loaded');
     check(str_contains($html, 'href="/portfolio/assets/themes.php?v=3"')
-      && str_contains($html, 'href="/portfolio/assets/styles.css?v=42"'), 'landing page loads portfolio theme and structural CSS');
+      && str_contains($html, 'href="/portfolio/assets/styles.css?v=43"'), 'landing page loads portfolio theme and structural CSS');
     check(str_contains($html, 'data-themes-url="/portfolio/assets/themes.php?manifest=1"'), 'settings menu points to portfolio theme manifest');
 
     $html = runRoot($tmp);
@@ -140,7 +140,7 @@ try {
     file_put_contents($tmp . '/site.config.php', "<?php\nreturn ['about' => [
         'enabled' => true, 'title' => 'About Me', 'cardDescription' => 'My story & <b>notes</b>',
         'description' => \"First paragraph & <chars>.\n\nSecond paragraph with <script>alert(1)</script>.\",
-        'image' => 'portrait.jpg', 'imageAlt' => 'My portrait',
+        'image' => 'portrait.jpg', 'imageAlt' => 'My portrait', 'imageCaption' => 'Morning <light>',
     ]];\n");
     $html = runRoot($tmp);
     check(str_contains($html, 'href="/about/"') && str_contains($html, '>About Me<')
@@ -150,7 +150,7 @@ try {
     check(str_contains($aboutHtml, '<p>First paragraph &amp; &lt;chars&gt;.</p>')
       && str_contains($aboutHtml, '<p>Second paragraph with &lt;script&gt;alert(1)&lt;/script&gt;.</p>'), 'about description renders escaped paragraphs');
     check(str_contains($aboutHtml, 'class="about-photo is-empty"') && !str_contains($aboutHtml, '<img'), 'about photo space is a placeholder until an image is uploaded');
-    check(str_contains($aboutHtml, 'assets/about.css?v=3') && str_contains($aboutHtml, 'id="settings-menu"')
+    check(str_contains($aboutHtml, 'assets/about.css?v=4') && str_contains($aboutHtml, 'id="settings-menu"')
       && str_contains($aboutHtml, '<footer class="site-footer">'), 'about page shares theme, footer separator, settings menu, and about styles');
     check(str_contains($aboutHtml, '<a class="home-link" href="/">← Home</a>')
       && $aboutHtml !== '' && strpos($aboutHtml, 'class="home-link"') < strpos($aboutHtml, 'class="page"'), 'about page home link is fixed outside page like the portfolio');
@@ -158,6 +158,7 @@ try {
     file_put_contents($tmp . '/about/portrait.jpg', 'fake image bytes');
     $aboutHtml = (string) shell_exec('php ' . escapeshellarg($tmp . '/about/index.php'));
     check(str_contains($aboutHtml, '<img src="portrait.jpg" alt="My portrait">'), 'uploaded about image renders from the about directory');
+    check(str_contains($aboutHtml, '<figcaption class="about-caption">Morning &lt;light&gt;</figcaption>'), 'optional image caption renders escaped');
 } finally {
     exec('rm -rf ' . escapeshellarg($tmp));
 }

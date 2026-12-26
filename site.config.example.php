@@ -53,6 +53,7 @@ return [
         'description' => "Write about yourself here.\n\nBlank lines start a new paragraph.",
         'image' => 'portrait.jpg',
         'imageAlt' => 'Portrait',
+        // 'imageCaption' => 'Portrait in morning light',
     ],
     // 'portfolio' => [
     //     'path' => 'portfolio',

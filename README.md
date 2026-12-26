@@ -19,7 +19,7 @@ Requires PHP 8.4 with `exif`, `gd` (WebP), and `imagick`.
 ```bash
 php scripts/doctor.php                 # check PHP version, extensions, limits
 php scripts/smoke_test.php             # 50 backend checks (isolated temp fixtures)
-php scripts/root_smoke_test.php        # 39 landing page checks (isolated temp web root)
+php scripts/root_smoke_test.php        # 40 landing page checks (isolated temp web root)
 node scripts/frontend_test.js                               # 95 frontend checks
 node scripts/responsive_test.js                              # 62 responsive/theming checks
 node scripts/consistency_test.js                             # 47 consistency/duplication checks
@@ -137,6 +137,7 @@ return [
         'description' => "A paragraph about you.\n\nBlank lines start a new paragraph.",
         'image' => 'portrait.jpg', // file inside public_html/about/
         'imageAlt' => 'Portrait',
+        'imageCaption' => '', // optional caption under the picture
     ],
     'portfolio' => ['path' => 'portfolio', 'cardTitle' => 'Portfolio', 'cardDescription' => '...'],
     'defaults' => ['theme' => 'cream', 'density' => 'compact', 'tagsVisible' => true],
@@ -147,7 +148,7 @@ return [
 - `text.home.*` / `text.portfolio.*` — distinct visible copy per page: `heading` (each page's `<h1>`), plus `tagline`/`footer` (home) and `homeLabel` (portfolio back-link text).
 - `meta.home.*` / `meta.portfolio.*` — distinct browser `<title>` (optional `title`, else `heading` + `titleSuffix`) and `<meta name="description">` per page; `meta.titleSuffix` and `meta.homeHref` are shared.
 - `social.mode` / `social.links` — header social links anchored bottom-right on both pages, rendered in config order. `mode` is `'icon'` (theme-consistent SVG icons), `'text'` (labels), or `'both'`. Each key is a platform name (e.g. `github`, `instagram`, `facebook`, `x`, `linkedin`, `youtube`, `bluesky`, `flickr`, `pinterest`, `mastodon`, `email`, or any custom key with a generic icon); the value is a URL string (`https://` or `mailto:`) or `['url' => ..., 'label' => ...]` for a custom display name. Icons use `currentColor` so they follow the active theme, and no icon SVG markup is emitted when `links` is empty.
-- `about.*` — optional About page at `example.com/about/` and its landing card. Card and page are hidden (404) while `enabled` is `false`; `title`, `cardDescription`, `order`, and `description` (blank lines separate paragraphs, HTML-escaped) are all config-driven. Upload a picture directly to `public_html/about/portrait.jpg` (or set `image` to another filename) — no deploy needed for the picture, and deploy excludes `about/*.{jpg,jpeg,png,webp,avif,gif}` so your upload is never overwritten. Until a picture is uploaded, a subtle placeholder reserves the space.
+- `about.*` — optional About page at `example.com/about/` and its landing card. Card and page are hidden (404) while `enabled` is `false`; `title`, `cardDescription`, `order`, `description` (blank lines separate paragraphs, HTML-escaped), `imageAlt`, and optional `imageCaption` are all config-driven. Upload a picture directly to `public_html/about/portrait.jpg` (or set `image` to another filename) — no deploy needed for the picture, and deploy excludes `about/*.{jpg,jpeg,png,webp,avif,gif}` so your upload is never overwritten. Large pictures are capped to `min(100%, 20rem * density)` wide and `min(55vh, 26rem * density)` tall so they fit their column without upscaling; until a picture is uploaded, a subtle placeholder reserves the space.
 - `portfolio.*` — web-root-relative path (`path`, also the default link for cards without `href`) and authoritative `cardTitle`/`cardDescription` for the portfolio card on the landing page (they take priority over `root/pages/portfolio.json`; that manifest only sets `order`, `href`, and `visible`).
 - `defaults.*` — starting theme, density detent, and Tags visibility for new visitors (visitor `localStorage` preferences win).
 - `options.*` — portfolio privacy/fidelity flags (see below).

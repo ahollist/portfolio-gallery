@@ -99,9 +99,12 @@ check(/grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1\.4fr\)/.test(about
   && /\.about-copy \{ grid-column: 1; grid-row: 1; \}/.test(aboutCss)
   && /\.about-photo \{ grid-column: 1; grid-row: 2; \}/.test(aboutCss),
   'about columns align to page width and stack text above picture below 760px');
-check(/max-width:\s*min\(100%, 24rem\)/.test(aboutCss.match(/\.about-photo img\s*\{([^}]*)\}/)?.[1] || '')
-  && /max-height:\s*32rem/.test(aboutCss.match(/\.about-photo img\s*\{([^}]*)\}/)?.[1] || ''),
-  'about picture is capped to fit its column without upscaling');
+const aboutImgRule = aboutCss.match(/\.about-photo img\s*\{([^}]*)\}/)?.[1] || '';
+check(/max-width:\s*min\(100%, calc\(20rem \* var\(--density\)\)\)/.test(aboutImgRule)
+  && /max-height:\s*min\(55vh, calc\(26rem \* var\(--density\)\)\)/.test(aboutImgRule)
+  && /\.about-caption/.test(stylesCss) && /\.about-caption/.test(aboutCss)
+  && /'imageCaption'/.test(defaultsPhp) && /'imageCaption'/.test(examplePhp),
+  'about picture scales with density/viewport and supports an optional caption');
 check([devHtml, rootPhp, read('root/about/index.php')].every((src) => src.includes('<footer class="site-footer">'))
   && /margin-top:\s*var\(--gap-section\)/.test(stylesCss.match(/\.site-footer\s*\{([^}]*)\}/)?.[1] || '')
   && !/\.site-footer/.test(siteCss),
