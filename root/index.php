@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+header('Cache-Control: no-cache');
+
 require_once __DIR__ . '/site_config.php';
 require_once __DIR__ . '/social.php';
 require_once __DIR__ . '/assets/layout.php';
