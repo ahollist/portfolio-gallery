@@ -35,9 +35,10 @@ $paragraphs = $body !== '' ? preg_split('/\n\s*\n/', $body) ?: [] : [];
 ?><!doctype html>
 <html lang="en">
 <head>
-<?php rootLayoutHead($cfg, $pageTitle, $description, 'assets/about.css?v=1'); ?>
+<?php rootLayoutHead($cfg, $pageTitle, $description, 'assets/about.css?v=2'); ?>
 </head>
 <body <?php rootLayoutBodyAttrs($cfg); ?>>
+  <a class="home-link" href="/">← Home</a>
 <?php rootLayoutSettingsMenu(); ?>
 
   <div class="page">
@@ -63,7 +64,6 @@ $paragraphs = $body !== '' ? preg_split('/\n\s*\n/', $body) ?: [] : [];
           <?php foreach ($paragraphs as $paragraph): ?>
             <p><?= nl2br(rootLayoutEscape(trim($paragraph))) ?></p>
           <?php endforeach; ?>
-          <a class="about-back" href="/">← Home</a>
         </div>
       </div>
     </main>

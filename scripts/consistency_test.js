@@ -93,6 +93,12 @@ check(!/#[0-9a-fA-F]{3,6}|rgba?\(/.test(siteCss)
   && !/rgba\(12, 11, 10/.test(stylesCss), 'structural CSS has no hardcoded palette colors');
 check(/rootLayoutHead\(/.test(rootPhp) && /rootLayoutHead\(/.test(read('root/about/index.php'))
   && deployYml.includes('about/*.jpg'), 'root pages share layout helpers and deploys exclude uploaded about images');
+check(/grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1\.4fr\)/.test(aboutCss)
+  && !/60ch/.test(aboutCss)
+  && /@media \(max-width: 760px\)/.test(aboutCss)
+  && /\.about-copy \{ grid-column: 1; grid-row: 1; \}/.test(aboutCss)
+  && /\.about-photo \{ grid-column: 1; grid-row: 2; \}/.test(aboutCss),
+  'about columns align to page width and stack text above picture below 760px');
 const fontFamilies = [...`${stylesCss}\n${siteCss}`.matchAll(/font-family:\s*([^;]+);/g)].map((m) => m[1].trim());
 check(fontFamilies.every((f) => /^(?:var\(--font-(sans|serif)\)|inherit)$/.test(f))
   && /--font-sans:/.test(stylesCss) && /--font-serif:/.test(stylesCss), 'all text uses the two shared font tokens');

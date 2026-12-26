@@ -149,7 +149,9 @@ try {
     check(str_contains($aboutHtml, '<p>First paragraph &amp; &lt;chars&gt;.</p>')
       && str_contains($aboutHtml, '<p>Second paragraph with &lt;script&gt;alert(1)&lt;/script&gt;.</p>'), 'about description renders escaped paragraphs');
     check(str_contains($aboutHtml, 'class="about-photo is-empty"') && !str_contains($aboutHtml, '<img'), 'about photo space is a placeholder until an image is uploaded');
-    check(str_contains($aboutHtml, 'assets/about.css?v=1') && str_contains($aboutHtml, 'id="settings-menu"'), 'about page shares theme, settings menu, and about styles');
+    check(str_contains($aboutHtml, 'assets/about.css?v=2') && str_contains($aboutHtml, 'id="settings-menu"'), 'about page shares theme, settings menu, and about styles');
+    check(str_contains($aboutHtml, '<a class="home-link" href="/">← Home</a>')
+      && $aboutHtml !== '' && strpos($aboutHtml, 'class="home-link"') < strpos($aboutHtml, 'class="page"'), 'about page home link is fixed outside page like the portfolio');
 
     file_put_contents($tmp . '/about/portrait.jpg', 'fake image bytes');
     $aboutHtml = (string) shell_exec('php ' . escapeshellarg($tmp . '/about/index.php'));

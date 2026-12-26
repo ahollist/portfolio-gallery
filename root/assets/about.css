@@ -1,12 +1,16 @@
-/* About page layout — shared palette, typography, and spacing tokens. */
+/* About page layout — constrained to the page/header-separator width, using
+   the shared palette, typography, and spacing tokens. */
 .about-layout {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) minmax(0, 1.4fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
   gap: clamp(calc(1.5rem * var(--density)), 5vw, calc(3rem * var(--density)));
   align-items: start;
+  width: 100%;
 }
 
 .about-photo {
+  grid-column: 1;
+  grid-row: 1;
   border: 1px solid var(--hairline);
   border-radius: var(--panel-radius);
   background: var(--surface);
@@ -26,30 +30,18 @@
 }
 
 .about-copy {
+  grid-column: 2;
+  grid-row: 1;
   color: var(--ink);
-  font-size: 0.95rem;
   line-height: 1.7;
 }
 
-.about-copy p {
-  margin: 0 0 var(--s-4);
-  max-width: 60ch;
-}
+.about-copy p { margin: 0 0 var(--s-4); }
 
-.about-back {
-  display: inline-block;
-  margin-top: var(--s-3);
-  color: var(--muted);
-  font-size: 0.7rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  text-decoration: none;
-}
-
-.about-back:hover { color: var(--ink); }
-.about-back:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 3px; }
-
-@media (max-width: 600px) {
+/* Below this width, place the text first and the picture underneath it. */
+@media (max-width: 760px) {
   .about-layout { grid-template-columns: 1fr; }
+  .about-copy { grid-column: 1; grid-row: 1; }
+  .about-photo { grid-column: 1; grid-row: 2; }
   .about-photo.is-empty { aspect-ratio: 4 / 3; }
 }

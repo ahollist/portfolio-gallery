@@ -19,10 +19,10 @@ Requires PHP 8.4 with `exif`, `gd` (WebP), and `imagick`.
 ```bash
 php scripts/doctor.php                 # check PHP version, extensions, limits
 php scripts/smoke_test.php             # 50 backend checks (isolated temp fixtures)
-php scripts/root_smoke_test.php        # 37 landing page checks (isolated temp web root)
+php scripts/root_smoke_test.php        # 38 landing page checks (isolated temp web root)
 node scripts/frontend_test.js                               # 95 frontend checks
 node scripts/responsive_test.js                              # 62 responsive/theming checks
-node scripts/consistency_test.js                             # 44 consistency/duplication checks
+node scripts/consistency_test.js                             # 45 consistency/duplication checks
 
 mkdir -p dev/photos dev/cache
 cp test_photos/*.jpg dev/photos/       # gitignored copies; never commit photos
@@ -175,7 +175,7 @@ Omit `href` to use `/<portfolio.path>/`; set `"visible": false` to hide a card. 
 
 ### About page
 
-Enable the `about` section in `site.config.php`, write your `description`, and upload `public_html/about/portrait.jpg` (or set `about.image` to another filename). The landing page shows an **About** card and `/about/` renders the description beside the picture, using the same themes, settings menu, and header social links. When `enabled` is `false`, no card is shown and `/about/` returns 404.
+Enable the `about` section in `site.config.php`, write your `description`, and upload `public_html/about/portrait.jpg` (or set `about.image` to another filename). The landing page shows an **About** card and `/about/` renders the description beside the picture in columns aligned to the page/header-separator width (below `760px`, the text stacks above the picture), using the same themes, fonts, colors, fixed top-left Home link, settings menu, and header social links. When `enabled` is `false`, no card is shown and `/about/` returns 404.
 
 ### Privacy note
 
