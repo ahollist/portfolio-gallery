@@ -95,12 +95,14 @@ check(/rootLayoutHead\(/.test(rootPhp) && /rootLayoutHead\(/.test(read('root/abo
   && /href="\/assets\/site\.css/.test(layoutPhp)
   && !/href="assets\//.test(layoutPhp)
   && deployYml.includes('about/*.jpg'), 'root pages share layout helpers with root-absolute assets and deploys exclude uploaded about images');
-check(/grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1\.4fr\)/.test(aboutCss)
+check(/grid-template-columns:\s*minmax\(0, 1\.4fr\) minmax\(0, 1fr\)/.test(aboutCss)
   && !/60ch/.test(aboutCss)
   && /@media \(max-width: 760px\)/.test(aboutCss)
   && /\.about-copy \{ grid-column: 1; grid-row: 1; \}/.test(aboutCss)
-  && /\.about-photo \{ grid-column: 1; grid-row: 2; \}/.test(aboutCss),
-  'about columns align to page width and stack text above picture below 760px');
+  && /\.about-photo \{[^}]*grid-column: 2;\s*grid-row: 1;/.test(aboutCss)
+  && /\.about-photo \{ grid-column: 1; grid-row: 2; \}/.test(aboutCss)
+  && !/border/.test(aboutCss.match(/\.about-photo\s*\{([^}]*)\}/)?.[1] || ''),
+  'about text sits left of an unbordered picture, stacking text above picture below 760px');
 const aboutImgRule = aboutCss.match(/\.about-photo img\s*\{([^}]*)\}/)?.[1] || '';
 check(/max-width:\s*min\(100%, calc\(20rem \* var\(--density\)\)\)/.test(aboutImgRule)
   && /max-height:\s*min\(55vh, calc\(26rem \* var\(--density\)\)\)/.test(aboutImgRule)

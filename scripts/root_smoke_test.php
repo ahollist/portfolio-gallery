@@ -150,7 +150,7 @@ try {
     check(str_contains($aboutHtml, '<p>First paragraph &amp; &lt;chars&gt;.</p>')
       && str_contains($aboutHtml, '<p>Second paragraph with &lt;script&gt;alert(1)&lt;/script&gt;.</p>'), 'about description renders escaped paragraphs');
     check(str_contains($aboutHtml, 'class="about-photo is-empty"') && !str_contains($aboutHtml, '<img'), 'about photo space is a placeholder until an image is uploaded');
-    check(str_contains($aboutHtml, '/assets/about.css?v=5') && str_contains($aboutHtml, '/assets/site.css?v=9')
+    check(str_contains($aboutHtml, '/assets/about.css?v=6') && str_contains($aboutHtml, '/assets/site.css?v=9')
       && str_contains($aboutHtml, 'id="settings-menu"')
       && str_contains($aboutHtml, '<footer class="site-footer">'), 'about page loads root-absolute shared and about CSS, footer separator, and settings menu');
     check(!preg_match('/href="(?!\/|https?:)[^"]*\.css/', $aboutHtml), 'about page has no broken relative stylesheet URLs');
