@@ -33,7 +33,7 @@ php -S 127.0.0.1:8002 -t root scripts/serve.php
 
 `scripts/serve.php` is a tiny local router that mirrors the deployed URL layout (`/` → `root/`, `/portfolio/...` → `dev/`), so links, subpath-anchored JS, and local `site.config.php` personalization behave exactly as on the host.
 
-`scripts/frontend_test.js` takes an optional path to a `gallery.php` JSON manifest (defaults to `/tmp/oc-gallery-fixture.json`); produce one with `curl -sS http://127.0.0.1:8002/portfolio/api/gallery.php > /tmp/oc-gallery-fixture.json`. These same checks (plus PHP/JS lint and exiftool-assisted backend checks) run in GitHub Actions via `.github/workflows/test.yml`.
+`scripts/frontend_test.js` uses the committed synthetic manifest `scripts/fixtures/gallery.json` by default (no photos required), or accepts an optional path to a live `gallery.php` JSON manifest. These same checks (plus PHP/JS lint and exiftool-assisted backend checks) run in GitHub Actions via `.github/workflows/test.yml`.
 
 ## One-time host setup (Namecheap example)
 

@@ -39,21 +39,6 @@ jobs:
       - name: JavaScript syntax
         run: find dev root scripts -name '*.js' -print0 | xargs -0 -n1 node --check
 
-      - name: Generate gallery fixture from local router
-        run: |
-          mkdir -p dev/photos dev/cache
-          cp test_photos/*.jpg dev/photos/
-          php -S 127.0.0.1:8002 -t root scripts/serve.php >/tmp/portfolio-serve.log 2>&1 &
-          SERVER_PID=$!
-          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
-          for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8002/portfolio/api/gallery.php -o /tmp/oc-gallery-fixture.json; then
-              break
-            fi
-            sleep 1
-          done
-          test -s /tmp/oc-gallery-fixture.json
-
       - name: Backend smoke tests
         run: php scripts/smoke_test.php
 
@@ -61,7 +46,7 @@ jobs:
         run: php scripts/root_smoke_test.php
 
       - name: Frontend behavior tests
-        run: node scripts/frontend_test.js /tmp/oc-gallery-fixture.json
+        run: node scripts/frontend_test.js
 
       - name: Responsive & theming tests
         run: node scripts/responsive_test.js

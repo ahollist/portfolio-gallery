@@ -4,7 +4,7 @@
  * manifest, exercising F3–F5: filtering, sorting, local preferences, lightbox,
  * keyboard controls, Info panel, and the linkOriginals privacy flag.
  *
- * Run: node scripts/frontend_test.js
+ * Run: node scripts/frontend_test.js [path/to/gallery.json]
  */
 'use strict';
 
@@ -20,7 +20,7 @@ function boot(context) {
   vm.runInNewContext(settingsSource, context);
   vm.runInNewContext(appSource, context);
 }
-const manifest = JSON.parse(fs.readFileSync(process.argv[2] || '/tmp/oc-gallery-fixture.json', 'utf8'));
+const manifest = JSON.parse(fs.readFileSync(process.argv[2] || path.join(__dirname, 'fixtures', 'gallery.json'), 'utf8'));
 
 let passed = 0;
 let failed = 0;

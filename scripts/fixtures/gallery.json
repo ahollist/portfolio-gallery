@@ -1,0 +1,125 @@
+{
+  "generatedAt": "2026-12-26T04:42:55Z",
+  "site": {
+    "title": "Photography Portfolio",
+    "pageTitle": "Photography Portfolio — Photography",
+    "homeLabel": "← Home",
+    "description": "A minimalist photography portfolio.",
+    "titleSuffix": " — Photography",
+    "homeHref": "/",
+    "defaultTheme": "cream",
+    "defaultDensity": "compact",
+    "tagsVisible": true,
+    "gpsEnabled": false,
+    "linkOriginals": false,
+    "lightboxOriginals": true
+  },
+  "tags": [],
+  "autoTags": [
+    {
+      "name": "horizontal",
+      "count": 3
+    },
+    {
+      "name": "telephoto",
+      "count": 3
+    },
+    {
+      "name": "warm",
+      "count": 2
+    },
+    {
+      "name": "golden-hour",
+      "count": 1
+    }
+  ],
+  "photos": [
+    {
+      "id": "2132cdaa771a",
+      "src": "photos/PC230796-Topaz-Sharpen-Strong-Denoise.jpg",
+      "thumb": "cache/thumbs/2132cdaa771a_thumb.webp",
+      "display": "cache/thumbs/2132cdaa771a_display.webp",
+      "width": 5184,
+      "height": 2920,
+      "orientation": "horizontal",
+      "sizeBytes": 9063171,
+      "caption": null,
+      "tags": [],
+      "autoTags": [
+        "golden-hour",
+        "horizontal",
+        "telephoto"
+      ],
+      "dateTaken": "2026-12-23T23:55:03Z",
+      "addedAt": 1798134395,
+      "metadata": {
+        "camera": "OLYMPUS CORPORATION E-M1MarkIII",
+        "lens": "LUMIX G VARIO 45-200/F4.0-5.6",
+        "focalLength": "200mm",
+        "aperture": "f/5.6",
+        "shutter": "1/400s",
+        "iso": 250,
+        "flash": false,
+        "gps": null
+      }
+    },
+    {
+      "id": "34772478b624",
+      "src": "photos/PC200469.jpg",
+      "thumb": "cache/thumbs/34772478b624_thumb.webp",
+      "display": "cache/thumbs/34772478b624_display.webp",
+      "width": 4380,
+      "height": 2920,
+      "orientation": "horizontal",
+      "sizeBytes": 9714787,
+      "caption": null,
+      "tags": [],
+      "autoTags": [
+        "horizontal",
+        "telephoto",
+        "warm"
+      ],
+      "dateTaken": "2026-12-20T20:18:29Z",
+      "addedAt": 1798134395,
+      "metadata": {
+        "camera": "OLYMPUS CORPORATION E-M1MarkIII",
+        "lens": "LUMIX G VARIO 45-200/F4.0-5.6",
+        "focalLength": "200mm",
+        "aperture": "f/6.3",
+        "shutter": "1/320s",
+        "iso": 1000,
+        "flash": false,
+        "gps": null
+      }
+    },
+    {
+      "id": "b81cea860a67",
+      "src": "photos/PC200465.jpg",
+      "thumb": "cache/thumbs/b81cea860a67_thumb.webp",
+      "display": "cache/thumbs/b81cea860a67_display.webp",
+      "width": 4380,
+      "height": 2920,
+      "orientation": "horizontal",
+      "sizeBytes": 6823591,
+      "caption": null,
+      "tags": [],
+      "autoTags": [
+        "horizontal",
+        "telephoto",
+        "warm"
+      ],
+      "dateTaken": "2026-12-20T20:18:17Z",
+      "addedAt": 1798134395,
+      "metadata": {
+        "camera": "OLYMPUS CORPORATION E-M1MarkIII",
+        "lens": "LUMIX G VARIO 45-200/F4.0-5.6",
+        "focalLength": "200mm",
+        "aperture": "f/6.3",
+        "shutter": "1/400s",
+        "iso": 320,
+        "flash": false,
+        "gps": null
+      }
+    }
+  ]
+}
