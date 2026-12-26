@@ -90,8 +90,12 @@ check(!/#[0-9a-fA-F]{3,6}|rgba?\(/.test(siteCss)
   && !/rgba\(12, 11, 10/.test(stylesCss), 'structural CSS has no hardcoded palette colors');
 check(/color:\s*var\(--muted\)/.test(read('dev/assets/styles.css').match(/\.social-link\s*\{([^}]*)\}/)?.[1] || '')
   && /class="site-social"/.test(devHtml) && /socialRender\(/.test(rootPhp), 'social links are themed and shared across both headers');
-check(!/:root|\.page\s*\{|\.site-header\s*\{|\.site-title\s*\{/.test(siteCss)
-  && /<div class="site-heading">/.test(rootPhp) && /<div class="site-heading">/.test(devHtml), 'both pages share identical page container and header sizing');
+check(!/:root|\.page\s*\{|\.site-header\s*\{|\.site-title\s*\{|\.site-tagline/.test(siteCss)
+  && /<div class="site-heading">/.test(rootPhp) && /<div class="site-heading">/.test(devHtml)
+  && /\.site-meta, \.site-tagline,/.test(stylesCss)
+  && /\.site-meta, \.site-tagline \{ margin: var\(--s-2\) 0 0; min-height: 1\.3em; \}/.test(stylesCss)
+  && /<p class="site-tagline">/.test(rootPhp) && /<p class="site-meta"/.test(devHtml),
+  'both pages share identical header subtitle styling and min-height so separator and social links stay aligned');
 
 console.log('Duplication');
 for (const [file, source] of [['styles.css', stylesCss], ['site.css', siteCss]]) {

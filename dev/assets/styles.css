@@ -75,7 +75,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 .icon-toggle[aria-expanded="true"] { color: var(--panel-ink); }
 
 /* Shared uppercase eyebrow label */
-.site-meta, .settings-label, .density-label, .toggle, .sort-label, .site-footer, .info-heading {
+.site-meta, .site-tagline, .settings-label, .density-label, .toggle, .sort-label, .site-footer, .info-heading {
   color: var(--panel-muted);
   font-size: 0.7rem;
   letter-spacing: 0.14em;
@@ -311,7 +311,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   letter-spacing: -0.015em;
 }
 
-.site-meta { margin: var(--s-2) 0 0; min-height: 1.3em; }
+.site-meta, .site-tagline { margin: var(--s-2) 0 0; min-height: 1.3em; }
 
 /* Controls */
 #main { padding-top: var(--s-4); }

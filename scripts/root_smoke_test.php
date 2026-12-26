@@ -48,12 +48,14 @@ try {
     $siteCss = (string) file_get_contents($repoRoot . '/root/assets/site.css');
     check(str_contains($siteCss, 'var(--density)') && !preg_match('/margin-top:\s*[0-9.]+rem/', $siteCss)
       && !preg_match('/#[0-9a-fA-F]{3,6}|rgba?\(/', $siteCss)
-      && str_contains($html, 'assets/site.css?v=4'), 'landing CSS uses themed colors, scales spacing with density, and is versioned');
+      && !str_contains($siteCss, '.site-tagline')
+      && str_contains($html, 'assets/site.css?v=5'), 'landing CSS uses themed colors, scales spacing with density, and is versioned');
+    check(str_contains($html, '<p class="site-tagline">'), 'landing always renders the shared tagline element for stable header height');
     check(str_contains($html, 'id="settings-menu"') && str_contains($html, 'id="theme-switcher"')
       && str_contains($html, 'id="density-slider"'), 'shared settings menu markup present on landing page');
     check(str_contains($html, '/assets/prefs.js') && str_contains($html, '/assets/settings.js?v=1'), 'shared prefs and settings scripts loaded');
     check(str_contains($html, 'href="/portfolio/assets/themes.php?v=3"')
-      && str_contains($html, 'href="/portfolio/assets/styles.css?v=35"'), 'landing page loads portfolio theme and structural CSS');
+      && str_contains($html, 'href="/portfolio/assets/styles.css?v=36"'), 'landing page loads portfolio theme and structural CSS');
     check(str_contains($html, 'data-themes-url="/portfolio/assets/themes.php?manifest=1"'), 'settings menu points to portfolio theme manifest');
 
     $html = runRoot($tmp);

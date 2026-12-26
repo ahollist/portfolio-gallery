@@ -1,12 +1,6 @@
 /* Landing page overrides. Page container, header sizing, typography,
    palette, and settings menu are shared with the portfolio (styles.css). */
 
-.site-tagline {
-  margin: var(--s-2) 0 0;
-  color: var(--muted);
-  font-size: 0.95rem;
-}
-
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));

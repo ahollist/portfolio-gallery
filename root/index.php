@@ -90,8 +90,8 @@ usort($cards, static fn (array $a, array $b): int => ($a['order'] <=> $b['order'
   <meta name="description" content="<?= rootEscape($description) ?>">
   <script src="/assets/prefs.js"></script>
   <link rel="stylesheet" href="<?= rootEscape($appBase) ?>assets/themes.php?v=3">
-  <link rel="stylesheet" href="<?= rootEscape($appBase) ?>assets/styles.css?v=35">
-  <link rel="stylesheet" href="assets/site.css?v=4">
+  <link rel="stylesheet" href="<?= rootEscape($appBase) ?>assets/styles.css?v=36">
+  <link rel="stylesheet" href="assets/site.css?v=5">
   <script src="/assets/settings.js?v=1" defer></script>
 </head>
 <body data-themes-url="<?= rootEscape($appBase . 'assets/themes.php?manifest=1') ?>"
@@ -136,9 +136,7 @@ usort($cards, static fn (array $a, array $b): int => ($a['order'] <=> $b['order'
     <header class="site-header">
       <div class="site-heading">
         <h1 class="site-title"><?= rootEscape($title) ?></h1>
-        <?php if ($tagline !== ''): ?>
-          <p class="site-tagline"><?= rootEscape($tagline) ?></p>
-        <?php endif; ?>
+        <p class="site-tagline"><?= rootEscape($tagline) ?></p>
       </div>
       <?= socialRender(socialConfig($cfg)) ?>
     </header>
