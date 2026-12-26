@@ -16,6 +16,9 @@ return [
         'description' => 'A minimalist photography portfolio.',
         'titleSuffix' => ' — Photography',
         'footer' => '',
+        // Link from the portfolio header back to the root landing page.
+        // Set to '' to hide the link.
+        'homeHref' => '/',
     ],
     'portfolio' => [
         // Web-root-relative path; 'portfolio' => example.com/portfolio/

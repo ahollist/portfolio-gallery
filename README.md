@@ -6,7 +6,7 @@ The web root serves a small landing page (`root/`) with a card linking to the po
 
 ## How it works
 
-- `root/index.php` renders the landing page from shared site config and drop-in `root/pages/*.json` card manifests.
+- `root/index.php` renders the landing page from shared site config and drop-in `root/pages/*.json` card manifests, using the same drop-in themes and top-right settings menu (Theme + Spacing) as the portfolio.
 - `dev/api/gallery.php` fingerprints the `photos/` tree (paths, mtimes, sizes, `tags.json` content hash, classifier version, and shared config), serves a cached JSON manifest when unchanged, and otherwise rescans under `flock()`.
 - EXIF/IPTC metadata is read with PHP core extensions; Tier 1 auto tags are computed locally by `dev/api/classify.php` (no cloud vision API).
 - WebP thumbnails (480px) and display copies (1600px) are generated incrementally in `cache/thumbs/` with EXIF stripped. Originals are never modified.
@@ -19,8 +19,8 @@ Requires PHP 8.4 with `exif`, `gd` (WebP), and `imagick`.
 ```bash
 php scripts/doctor.php                 # check PHP version, extensions, limits
 php scripts/smoke_test.php             # 49 backend checks (isolated temp fixtures)
-php scripts/root_smoke_test.php        # 13 landing page checks (isolated temp web root)
-node scripts/frontend_test.js /tmp/oc-gallery-fixture.json   # 80 frontend checks
+php scripts/root_smoke_test.php        # 17 landing page checks (isolated temp web root)
+node scripts/frontend_test.js /tmp/oc-gallery-fixture.json   # 89 frontend checks
 node scripts/responsive_test.js                              # 52 mobile/layering/density checks
 
 mkdir -p dev/photos dev/cache
@@ -101,6 +101,7 @@ return [
         'description' => 'Photography by Your Name.',
         'titleSuffix' => ' — Photography',
         'footer' => '',
+        'homeHref' => '/', // portfolio header link back to the landing page; '' hides it
     ],
     'portfolio' => ['path' => 'portfolio'], // web-root-relative
     'defaults' => ['theme' => 'cream', 'density' => 'compact', 'tagsVisible' => true],
@@ -108,10 +109,12 @@ return [
 ];
 ```
 
-- `site.*` — owner name, tagline, meta description, page-title suffix, footer (landing page + portfolio header/title).
+- `site.*` — owner name, tagline, meta description, page-title suffix, footer (landing page + portfolio header/title), and `homeHref` (back link to the landing page from the portfolio header).
 - `portfolio.path` — web-root-relative portfolio path; also sets the default link on landing cards that omit `href`.
 - `defaults.*` — starting theme, density detent, and Tags visibility for new visitors (visitor `localStorage` preferences win).
 - `options.*` — portfolio privacy/fidelity flags (see below).
+
+Both pages share `root/assets/prefs.js` (pre-paint theme/density/tags) and `root/assets/settings.js` (settings glide, theme swatches from the portfolio's `themes.php?manifest=1`, spacing detents), so theme and spacing preferences carry across the landing page and portfolio.
 
 Low-level portfolio settings live in `dev/config.php`:
 - `thumb` / `display` — derivative dimensions and WebP quality.

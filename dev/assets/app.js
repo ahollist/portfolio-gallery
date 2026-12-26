@@ -1,6 +1,9 @@
 (() => {
   'use strict';
 
+  const settingsApi = window.PortfolioSettings;
+  const { getPref, setPref, removePref, setGlideOpen } = settingsApi;
+
   // Anchor API and photo URLs to app.js's directory so the site works at a
   // subpath (e.g. example.com/portfolio) even without a trailing slash.
   const scriptSrc = document.currentScript && document.currentScript.src;
@@ -15,12 +18,7 @@
   const el = {
     siteTitle: $('site-title'),
     siteMeta: $('site-meta'),
-    settingsToggle: $('settings-toggle'),
-    settingsMenu: $('settings-menu'),
-    settingsContent: $('settings-content'),
-    themeSwitcher: $('theme-switcher'),
-    densitySlider: $('density-slider'),
-    densityLabel: $('density-label'),
+    homeLink: $('home-link'),
     controls: $('controls'),
     controlsViewport: $('controls-viewport'),
     tagRow: $('tag-row'),
@@ -59,24 +57,6 @@
     infoOpen: false,
     lastFocus: null,
   };
-
-  function getPref(key, fallback = null) {
-    try {
-      return localStorage.getItem(key) ?? fallback;
-    } catch (_) {
-      return fallback;
-    }
-  }
-  function setPref(key, value) {
-    try {
-      localStorage.setItem(key, value);
-    } catch (_) { /* storage unavailable */ }
-  }
-  function removePref(key) {
-    try {
-      localStorage.removeItem(key);
-    } catch (_) { /* storage unavailable */ }
-  }
 
   function loadPreferences() {
     if (getPref('portfolio-tags-visible') === null) {
@@ -288,6 +268,14 @@
       document.title = title + (site.titleSuffix || ' — Photography');
       const meta = document.querySelector('meta[name="description"]');
       if (meta && site.description) meta.setAttribute('content', site.description);
+      if (el.homeLink) {
+        if (typeof site.homeHref === 'string' && site.homeHref !== '') {
+          el.homeLink.href = site.homeHref;
+          el.homeLink.hidden = false;
+        } else {
+          el.homeLink.hidden = true;
+        }
+      }
       applySiteDefaults(site);
       render();
     } catch (err) {
@@ -379,35 +367,6 @@
     }
     if (el.infoList.childElementCount === 0) {
       el.infoList.append(infoRow('File', filenameLabel(photo.src)));
-    }
-  }
-
-  // Shared glide open/close for the settings menu and lightbox Info panel.
-  // Keep GLIDE_MS in sync with --dur-glide in assets/styles.css.
-  const GLIDE_MS = 220;
-  const glideTimers = new WeakMap();
-  function setGlideOpen(classEl, hideEl, toggleEl, open) {
-    toggleEl.setAttribute('aria-expanded', String(open));
-    hideEl.setAttribute('aria-hidden', String(!open));
-    if ('inert' in hideEl) hideEl.inert = !open;
-
-    const timer = glideTimers.get(hideEl);
-    if (timer !== undefined) {
-      clearTimeout(timer);
-      glideTimers.delete(hideEl);
-    }
-    if (open) {
-      // Unhide first: if classEl === hideEl (Info panel), adding .is-open while
-      // display:none would snap straight to the open state without a transition.
-      hideEl.hidden = false;
-      void hideEl.offsetWidth; // Commit the closed state before transitioning.
-      classEl.classList.add('is-open');
-    } else {
-      classEl.classList.remove('is-open');
-      glideTimers.set(hideEl, setTimeout(() => {
-        hideEl.hidden = true;
-        glideTimers.delete(hideEl);
-      }, GLIDE_MS));
     }
   }
 
@@ -597,134 +556,20 @@
   el.lightbox.addEventListener('contextmenu', (event) => event.preventDefault());
   el.lightboxImage.addEventListener('dragstart', (event) => event.preventDefault());
 
-  /* Settings menu & theme swatches */
+  /* Shared settings menu (theme swatches, density, glide) */
+  const settingsMenu = settingsApi.create({
+    themesUrl: assetUrl('assets/themes.php?manifest=1'),
+  });
   function setSettingsOpen(open) {
-    setGlideOpen(el.settingsMenu, el.settingsContent, el.settingsToggle, open);
+    settingsMenu.setOpen(open);
   }
-  el.settingsToggle.addEventListener('click', () => {
-    setSettingsOpen(el.settingsToggle.getAttribute('aria-expanded') !== 'true');
-  });
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && el.lightbox.hidden
-        && el.settingsToggle.getAttribute('aria-expanded') === 'true') {
-      setSettingsOpen(false);
-      el.settingsToggle.focus();
-    }
-  });
-  document.addEventListener('click', (event) => {
-    if (el.settingsToggle.getAttribute('aria-expanded') !== 'true') return;
-    const target = event.target;
-    if (target && target.closest && target.closest('#settings-menu, #settings-toggle')) return;
-    setSettingsOpen(false);
-  });
 
-  /* Themes & swatches (discovered from assets/themes.php?manifest=1) */
-  const swatches = Array.from(document.querySelectorAll('.swatch'));
-  const densityDetents = ['tight', 'compact', 'balanced', 'spacious'];
-  let defaultTheme = 'cream';
-  let defaultDensity = 'compact';
   let defaultTagsVisible = true;
-  let siteDefaultsApplied = false;
-
-  function validThemeNames() {
-    return swatches.map((s) => s.getAttribute('data-theme')).filter(Boolean);
-  }
-
-  // cream.css defines the :root defaults, so only 'cream' clears data-theme.
-  // Other themes (including a configured site.defaultTheme) always set the attribute.
-  function isDefaultTheme(name) {
-    return name === 'cream';
-  }
-
-  function applyTheme(theme, persist = true) {
-    const valid = validThemeNames();
-    const requested = typeof theme === 'string' && /^[a-z0-9_-]+$/i.test(theme) ? theme.toLowerCase() : '';
-    const name = valid.includes(requested) ? requested
-      : (valid.length ? (valid.includes(defaultTheme) ? defaultTheme : valid[0]) : (requested || defaultTheme));
-    if (isDefaultTheme(name)) {
-      document.documentElement.removeAttribute('data-theme');
-    } else {
-      document.documentElement.setAttribute('data-theme', name);
-    }
-    for (const swatch of swatches) {
-      swatch.setAttribute('aria-pressed', String(swatch.getAttribute('data-theme') === name));
-    }
-    if (persist) setPref('portfolio-theme', name);
-  }
-
-  function makeSwatch(theme) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'swatch';
-    button.setAttribute('data-theme', theme.name);
-    button.setAttribute('aria-label', `${theme.label} theme`);
-    button.setAttribute('aria-pressed', 'false');
-    button.setAttribute('title', theme.label);
-    button.style.setProperty('--swatch-preview', theme.preview);
-    button.addEventListener('click', () => applyTheme(theme.name));
-    return button;
-  }
-
-  function renderSwatches(themes) {
-    if (!el.themeSwitcher) return;
-    const unique = [];
-    const seen = new Set();
-    for (const theme of themes) {
-      if (!theme || typeof theme.name !== 'string' || !/^[a-z0-9_-]+$/i.test(theme.name) || seen.has(theme.name)) continue;
-      seen.add(theme.name);
-      unique.push({
-        name: theme.name.toLowerCase(),
-        label: String(theme.label || theme.name).slice(0, 60),
-        preview: /^#[0-9a-fA-F]{3,8}$/.test(theme.preview || '') ? theme.preview : '#888888',
-      });
-    }
-    if (!unique.length) return;
-    swatches.length = 0;
-    el.themeSwitcher.replaceChildren();
-    const selected = getPref('portfolio-theme') || document.documentElement.getAttribute('data-theme') || defaultTheme;
-    for (const theme of unique) {
-      const button = makeSwatch(theme);
-      swatches.push(button);
-      el.themeSwitcher.append(button);
-    }
-    applyTheme(selected, false);
-  }
-
   function applySiteDefaults(site) {
-    defaultTheme = site.defaultTheme || 'cream';
-    defaultDensity = densityDetents.includes(site.defaultDensity) ? site.defaultDensity : 'compact';
+    settingsMenu.applyDefaults({ theme: site.defaultTheme || 'cream', density: site.defaultDensity });
     if (typeof site.tagsVisible === 'boolean') defaultTagsVisible = site.tagsVisible;
-    if (siteDefaultsApplied) return;
-    siteDefaultsApplied = true;
-    applyTheme(getPref('portfolio-theme') || document.documentElement.getAttribute('data-theme') || defaultTheme, false);
-    applyDensity(getPref('portfolio-density') || defaultDensity, false);
     loadPreferences();
   }
-
-  function applyDensity(index, persist = true) {
-    let i = densityDetents.indexOf(String(index));
-    if (i < 0) {
-      const numeric = Math.trunc(Number(index));
-      i = Number.isFinite(numeric) ? Math.min(densityDetents.length - 1, Math.max(0, numeric)) : 1;
-    }
-    const resolved = i;
-    const name = densityDetents[resolved];
-    document.documentElement.setAttribute('data-density', name);
-    el.densitySlider.value = String(resolved);
-    el.densitySlider.setAttribute('aria-valuetext', name);
-    el.densityLabel.textContent = name[0].toUpperCase() + name.slice(1);
-    if (persist) setPref('portfolio-density', String(resolved));
-  }
-  el.densitySlider.addEventListener('input', () => applyDensity(el.densitySlider.value));
-
-  // Discover dropped-in themes without rebuilds or HTML edits.
-  const themeManifestUrl = assetUrl('assets/themes.php?manifest=1');
-  fetch(themeManifestUrl, { cache: 'no-cache' })
-    .then((res) => (res.ok ? res.json() : null))
-    .then((data) => {
-      if (data && Array.isArray(data.themes)) renderSwatches(data.themes);
-    })
-    .catch(() => { /* keep fallback swatches, if any */ });
 
   /* Controls */
   el.tagsToggle.addEventListener('click', () => {

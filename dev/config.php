@@ -25,6 +25,7 @@ return [
         'tagline' => (string) ($sitePrefs['tagline'] ?? ''),
         'description' => (string) ($sitePrefs['description'] ?? 'A minimalist photography portfolio.'),
         'titleSuffix' => (string) ($sitePrefs['titleSuffix'] ?? ' — Photography'),
+        'homeHref' => (string) ($sitePrefs['homeHref'] ?? '/'),
         'gpsEnabled' => (bool) ($siteOptions['gpsEnabled'] ?? false),
         'linkOriginals' => (bool) ($siteOptions['linkOriginals'] ?? false),
         // Load the untouched original in the lightbox for true full-resolution

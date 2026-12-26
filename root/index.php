@@ -15,7 +15,8 @@ $footer = (string) ($site['footer'] ?? '');
 $pageTitle = $title . $titleSuffix;
 
 $pagePath = trim((string) ($portfolio['path'] ?? 'portfolio'), '/');
-$defaultHref = $pagePath !== '' ? '/' . rawurlencode($pagePath) . '/' : '/';
+$appBase = $pagePath !== '' ? '/' . rawurlencode($pagePath) . '/' : '/';
+$defaultHref = $appBase;
 
 /**
  * Read a drop-in page manifest from pages/*.json.
@@ -82,9 +83,50 @@ usort($cards, static fn (array $a, array $b): int => ($a['order'] <=> $b['order'
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title><?= rootEscape($pageTitle) ?></title>
   <meta name="description" content="<?= rootEscape($description) ?>">
-  <link rel="stylesheet" href="assets/site.css?v=1">
+  <script src="/assets/prefs.js"></script>
+  <link rel="stylesheet" href="<?= rootEscape($appBase) ?>assets/themes.php?v=3">
+  <link rel="stylesheet" href="<?= rootEscape($appBase) ?>assets/styles.css?v=31">
+  <link rel="stylesheet" href="assets/site.css?v=2">
+  <script src="/assets/settings.js?v=1" defer></script>
 </head>
-<body>
+<body data-themes-url="<?= rootEscape($appBase . 'assets/themes.php?manifest=1') ?>"
+      data-default-theme="<?= rootEscape((string) ($cfg['defaults']['theme'] ?? 'cream')) ?>"
+      data-default-density="<?= rootEscape((string) ($cfg['defaults']['density'] ?? 'compact')) ?>">
+  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+    <symbol id="icon-close" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+      <path d="M4 4l8 8M12 4l-8 8"/>
+    </symbol>
+  </svg>
+
+  <div class="settings-menu panel" id="settings-menu">
+    <button type="button" class="icon-toggle settings-toggle" id="settings-toggle" aria-expanded="false" aria-controls="settings-content" aria-label="Settings" title="Settings">
+      <svg class="icon-dots" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor">
+        <circle cx="3" cy="8" r="1.35"/><circle cx="8" cy="8" r="1.35"/><circle cx="13" cy="8" r="1.35"/>
+      </svg>
+      <svg class="icon-close" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><use href="#icon-close"/></svg>
+    </button>
+    <div class="settings-viewport">
+      <div class="settings-content" id="settings-content" aria-hidden="true" hidden>
+        <div class="settings-group">
+          <span class="settings-label">Theme</span>
+          <div class="theme-switcher" id="theme-switcher" role="group" aria-label="Color theme"></div>
+        </div>
+        <div class="settings-divider"></div>
+        <div class="settings-density">
+          <div class="settings-group">
+            <label class="settings-label" for="density-slider">Spacing</label>
+            <span class="density-label" id="density-label">Compact</span>
+          </div>
+          <input type="range" id="density-slider" class="density-slider" min="0" max="3" step="1" value="1" list="density-detents" aria-label="Spacing">
+          <datalist id="density-detents">
+            <option value="0"></option><option value="1"></option>
+            <option value="2"></option><option value="3"></option>
+          </datalist>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="page">
     <header class="site-header">
       <h1 class="site-title"><?= rootEscape($title) ?></h1>

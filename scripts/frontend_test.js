@@ -14,6 +14,12 @@ const vm = require('node:vm');
 
 const devRoot = path.join(__dirname, '..', 'dev');
 const appSource = fs.readFileSync(path.join(devRoot, 'assets', 'app.js'), 'utf8');
+const settingsSource = fs.readFileSync(path.join(__dirname, '..', 'root', 'assets', 'settings.js'), 'utf8');
+
+function boot(context) {
+  vm.runInNewContext(settingsSource, context);
+  vm.runInNewContext(appSource, context);
+}
 const manifest = JSON.parse(fs.readFileSync(process.argv[2] || '/tmp/oc-gallery-fixture.json', 'utf8'));
 
 let passed = 0;
@@ -141,7 +147,7 @@ class FakeNode {
 }
 
 const ids = [
-  'site-title', 'site-meta', 'settings-toggle', 'settings-menu', 'settings-content',
+  'site-title', 'site-meta', 'home-link', 'settings-toggle', 'settings-menu', 'settings-content',
   'theme-switcher', 'density-slider', 'density-label',
   'controls', 'controls-viewport', 'tag-row', 'tags-toggle', 'sort-select',
   'status', 'grid', 'empty', 'clear-filter', 'error', 'retry', 'footer-count',
@@ -244,7 +250,7 @@ const context = {
     };
   },
 };
-vm.runInNewContext(appSource, context);
+boot(context);
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -457,7 +463,7 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
     contains: () => true,
   };
   const apiUrls = [];
-  vm.runInNewContext(appSource, {
+  boot({
     document: freshDoc,
     window: { location: { pathname: '/portfolio', search: '', hash: '' }, addEventListener() {} },
     console, URL, Intl, Date, Number, String, Array, Boolean, Math,
@@ -489,7 +495,7 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
     createDocumentFragment: () => new FakeNode('fragment'),
     addEventListener() {}, contains: () => true,
   };
-  vm.runInNewContext(appSource, {
+  boot({
     document: manyDoc,
     window: { location: { pathname: '/', search: '', hash: '' }, addEventListener() {} },
     console, URL, Intl, Date, Number, String, Array, Boolean, Math,
@@ -522,11 +528,11 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
     ...manifest,
     site: {
       ...manifest.site, title: 'Configured Name', titleSuffix: ' | Photos',
-      description: 'Configured description', defaultTheme: 'dark',
+      description: 'Configured description', homeHref: '/', defaultTheme: 'dark',
       defaultDensity: 'spacious', tagsVisible: false,
     },
   };
-  vm.runInNewContext(appSource, {
+  boot({
     document: configuredDoc,
     window: { location: { pathname: '/', search: '', hash: '' }, addEventListener() {} },
     console, URL, Intl, Date, Number, String, Array, Boolean, Math,
@@ -545,6 +551,83 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
     'non-cream defaultTheme sets data-theme rather than clearing it');
   check(configuredDoc.documentElement.getAttribute('data-density') === 'spacious'
     && configuredNodes.get('controls').getAttribute('aria-hidden') === 'true', 'config density and tags visibility applied');
+  check(configuredNodes.get('home-link').href === '/' && !configuredNodes.get('home-link').hidden, 'home link points to root landing page by default');
+
+  const noHomeData = { ...configuredData, site: { ...configuredData.site, homeHref: '' } };
+  const noHomeNodes = new Map(ids.map((id) => [id, new FakeNode('div', id)]));
+  noHomeNodes.get('density-slider').value = '1';
+  boot({
+    document: {
+      title: '', activeElement: null, body: new FakeNode('body'),
+      documentElement: new FakeNode('html'),
+      getElementById: (id) => noHomeNodes.get(id) || null,
+      querySelector: () => null, querySelectorAll: () => [],
+      createElement: (tag) => new FakeNode(tag),
+      createDocumentFragment: () => new FakeNode('fragment'),
+      addEventListener() {}, contains: () => true,
+    },
+    window: { location: { pathname: '/', search: '', hash: '' }, addEventListener() {} },
+    console, URL, Intl, Date, Number, String, Array, Boolean, Math,
+    Image: class FakeImage {}, localStorage, setTimeout, clearTimeout,
+    fetch: async (url) => ({
+      ok: true,
+      json: async () => (String(url).includes('themes.php') ? themeManifest : noHomeData),
+    }),
+  });
+  await tick();
+  check(noHomeNodes.get('home-link').hidden, 'home link hidden when homeHref is empty');
+
+  console.log('Landing page settings menu');
+  const landingNodes = new Map([
+    ...ids, 'theme-switcher',
+  ].map((id) => [id, new FakeNode('div', id)]));
+  landingNodes.get('density-slider').value = '1';
+  landingNodes.get('settings-content').hidden = true;
+  landingNodes.get('settings-toggle').setAttribute('aria-expanded', 'false');
+  const landingBody = new FakeNode('body');
+  landingBody.dataset = {
+    themesUrl: 'https://example.com/portfolio/assets/themes.php?manifest=1',
+    defaultTheme: 'dark', defaultDensity: 'balanced',
+  };
+  const landingDoc = {
+    activeElement: null, body: landingBody, documentElement: new FakeNode('html'),
+    getElementById: (id) => landingNodes.get(id) || null,
+    addEventListener(type, fn) {
+      if (!this.listeners.has(type)) this.listeners.set(type, []);
+      this.listeners.get(type).push(fn);
+    },
+    listeners: new Map(),
+    createElement: (tag) => new FakeNode(tag),
+    dispatchKey(key) {
+      for (const fn of this.listeners.get('keydown') || []) fn({ type: 'keydown', key, preventDefault() {} });
+    },
+    dispatchClick(target) {
+      for (const fn of this.listeners.get('click') || []) fn({ type: 'click', target });
+    },
+  };
+  const landingWindow = { addEventListener() {} };
+  vm.runInNewContext(settingsSource, {
+    document: landingDoc, window: landingWindow, console, URL, localStorage, setTimeout, clearTimeout,
+    fetch: async () => ({ ok: true, json: async () => themeManifest }),
+  });
+  await tick();
+  check(landingNodes.get('theme-switcher').children.length === 4, 'landing settings renders themes from portfolio manifest');
+  check(landingDoc.documentElement.getAttribute('data-theme') === 'dark'
+    && landingNodes.get('theme-switcher').children.find((s) => s.getAttribute('data-theme') === 'dark').getAttribute('aria-pressed') === 'true',
+    'landing applies configured defaultTheme');
+  check(landingDoc.documentElement.getAttribute('data-density') === 'balanced'
+    && landingNodes.get('density-label').textContent === 'Balanced', 'landing applies configured defaultDensity');
+  landingNodes.get('theme-switcher').children[2].click();
+  check(landingDoc.documentElement.getAttribute('data-theme') === 'blue'
+    && localStorage.getItem('portfolio-theme') === 'blue', 'landing theme choice persists to shared localStorage');
+  landingNodes.get('density-slider').value = '3';
+  landingNodes.get('density-slider').dispatchEvent({ type: 'input' });
+  check(landingDoc.documentElement.getAttribute('data-density') === 'spacious'
+    && localStorage.getItem('portfolio-density') === '3', 'landing spacing choice persists to shared localStorage');
+  landingNodes.get('settings-toggle').click();
+  check(landingNodes.get('settings-menu').classList.contains('is-open'), 'landing settings menu glides open');
+  landingDoc.dispatchKey('Escape');
+  check(!landingNodes.get('settings-menu').classList.contains('is-open'), 'Escape closes landing settings menu');
 
   console.log('Initial load from localStorage');
   store.set('portfolio-tag', 'warm');
@@ -562,7 +645,7 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
     addEventListener() {}, contains: () => true,
   };
   savedDoc.documentElement.setAttribute('data-tags', '0');
-  vm.runInNewContext(appSource, {
+  boot({
     document: savedDoc,
     window: { location: { pathname: '/', search: '', hash: '' }, addEventListener() {} },
     console, URL, Intl, Date, Number, String, Array, Boolean, Math,

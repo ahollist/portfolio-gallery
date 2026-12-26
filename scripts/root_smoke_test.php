@@ -45,6 +45,12 @@ try {
     check(str_contains($html, '<h1 class="site-title">Photography Portfolio</h1>'), 'generic default title rendered');
     check(str_contains($html, '<title>Photography Portfolio — Photography</title>'), 'page title uses suffix');
     check(str_contains($html, 'href="/portfolio/"'), 'default portfolio card links to /portfolio/');
+    check(str_contains($html, 'id="settings-menu"') && str_contains($html, 'id="theme-switcher"')
+      && str_contains($html, 'id="density-slider"'), 'shared settings menu markup present on landing page');
+    check(str_contains($html, '/assets/prefs.js') && str_contains($html, '/assets/settings.js?v=1'), 'shared prefs and settings scripts loaded');
+    check(str_contains($html, 'href="/portfolio/assets/themes.php?v=3"')
+      && str_contains($html, 'href="/portfolio/assets/styles.css?v=31"'), 'landing page loads portfolio theme and structural CSS');
+    check(str_contains($html, 'data-themes-url="/portfolio/assets/themes.php?manifest=1"'), 'settings menu points to portfolio theme manifest');
     check(!str_contains($html, 'Example Page'), 'invisible example manifest is hidden');
 
     file_put_contents($tmp . '/pages/notes.json', json_encode([

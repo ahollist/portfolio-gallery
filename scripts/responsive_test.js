@@ -22,6 +22,7 @@ const themeFiles = ['cream', 'dark', 'blue', 'moss'].map((name) => ({
   source: fs.readFileSync(path.join(devRoot, 'assets/themes', `${name}.css`), 'utf8'),
 }));
 const appSource = fs.readFileSync(path.join(devRoot, 'assets/app.js'), 'utf8');
+const settingsSource = fs.readFileSync(path.join(devRoot, '..', 'root', 'assets', 'settings.js'), 'utf8');
 
 let passed = 0;
 let failed = 0;
@@ -76,7 +77,7 @@ check(/padding:\s*var\(--s-2\)/.test(ruleBlock('.theme-switcher')) && /margin:\s
 const sliderRule = ruleBlock('.density-slider');
 check(/width:\s*calc\(100% - 16px\)/.test(sliderRule) && /margin:\s*max\(var\(--s-3\), 12px\) 8px/.test(sliderRule), 'density slider insets thumb so its ring is never clipped at tight density');
 check(/:focus-visible::-webkit-slider-thumb/.test(css) && /:focus-visible::-moz-range-thumb/.test(css), 'density slider focus ring wraps the thumb');
-check(/--dur-glide: 220ms/.test(css) && /--dur-fade: 180ms/.test(css) && /const GLIDE_MS = 220;/.test(appSource), 'shared glide/fade timing tokens match JS hide timer');
+check(/--dur-glide: 220ms/.test(css) && /--dur-fade: 180ms/.test(css) && /const GLIDE_MS = 220;/.test(settingsSource), 'shared glide/fade timing tokens match JS hide timer');
 check(/var\(--dur-glide\)/.test(menuRule) && /var\(--dur-glide\)/.test(viewportRule)
   && /var\(--dur-glide\)/.test(ruleBlock('.controls-viewport'))
   && /var\(--dur-glide\)/.test(ruleBlock('.info-panel')), 'settings, tags and Info panel share the same glide duration');
@@ -262,11 +263,13 @@ const fixture = {
   })),
 };
 
-vm.runInNewContext(appSource, {
+const context = {
   document, window, console, URL, Intl, Date, Number, String, Array, Boolean, Math,
   Image: class FakeImage {}, localStorage, setTimeout, clearTimeout,
   fetch: async (url) => ({ ok: true, json: async () => (String(url).includes('themes.php') ? { themes: [] } : fixture) }),
-});
+};
+vm.runInNewContext(settingsSource, context);
+vm.runInNewContext(appSource, context);
 
 (async () => {
   await new Promise((resolve) => setImmediate(resolve));

@@ -96,6 +96,19 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   border-bottom: 1px solid var(--hairline);
 }
 
+.home-link {
+  display: inline-block;
+  margin-bottom: var(--s-2);
+  color: var(--muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.home-link:hover { color: var(--ink); }
+.home-link:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 3px; }
+
 /* Fixed top-right settings menu; closed = just the button, open = menu containing the X */
 .settings-menu {
   position: fixed;

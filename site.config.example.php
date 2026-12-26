@@ -14,6 +14,7 @@ return [
         'description' => 'Photography by Your Name.',
         'titleSuffix' => ' — Photography',
         'footer' => '',
+        // 'homeHref' => '/',
     ],
     // 'portfolio' => ['path' => 'portfolio'],
     // 'defaults' => ['theme' => 'cream', 'density' => 'compact', 'tagsVisible' => true],
