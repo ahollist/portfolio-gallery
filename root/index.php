@@ -70,10 +70,12 @@ foreach ($files as $path) {
         continue;
     }
     $isPortfolioCard = $name === 'portfolio';
+    $configTitle = $isPortfolioCard ? trim((string) ($portfolio['cardTitle'] ?? '')) : '';
+    $configDescription = $isPortfolioCard ? trim((string) ($portfolio['cardDescription'] ?? '')) : '';
     $cards[] = [
-        'title' => (string) ($manifest['title'] ?? ($isPortfolioCard ? ($portfolio['cardTitle'] ?? 'Portfolio') : rootLabelFromName($name))),
+        'title' => $configTitle !== '' ? $configTitle : (string) ($manifest['title'] ?? rootLabelFromName($name)),
         'href' => rootCardHref($manifest, $defaultHref),
-        'description' => (string) ($manifest['description'] ?? ($isPortfolioCard ? ($portfolio['cardDescription'] ?? '') : '')),
+        'description' => $configDescription !== '' ? $configDescription : (string) ($manifest['description'] ?? ''),
         'order' => isset($manifest['order']) && is_numeric($manifest['order']) ? (float) $manifest['order'] : 100.0,
     ];
 }
@@ -88,7 +90,7 @@ usort($cards, static fn (array $a, array $b): int => ($a['order'] <=> $b['order'
   <script src="/assets/prefs.js"></script>
   <link rel="stylesheet" href="<?= rootEscape($appBase) ?>assets/themes.php?v=3">
   <link rel="stylesheet" href="<?= rootEscape($appBase) ?>assets/styles.css?v=34">
-  <link rel="stylesheet" href="assets/site.css?v=2">
+  <link rel="stylesheet" href="assets/site.css?v=3">
   <script src="/assets/settings.js?v=1" defer></script>
 </head>
 <body data-themes-url="<?= rootEscape($appBase . 'assets/themes.php?manifest=1') ?>"

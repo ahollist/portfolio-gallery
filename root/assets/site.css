@@ -4,7 +4,7 @@
 
 .page {
   max-width: var(--max);
-  padding: clamp(calc(2.5rem * var(--density)), 7vw, calc(5rem * var(--density))) var(--space) 3rem;
+  padding: clamp(calc(2.5rem * var(--density)), 7vw, calc(5rem * var(--density))) var(--space) var(--s-5);
 }
 
 .site-header {
@@ -44,8 +44,8 @@
 .card-description { color: var(--muted); font-size: 0.85rem; }
 
 .empty, .site-footer { color: var(--muted); }
-.empty { margin-top: 2rem; }
-.site-footer { margin-top: 3rem; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; }
+.empty { margin-top: calc(2rem * var(--density)); }
+.site-footer { margin-top: calc(3rem * var(--density)); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; }
 
 @media (prefers-reduced-motion: reduce) {
   .card { transition: none; }

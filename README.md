@@ -19,8 +19,8 @@ Requires PHP 8.4 with `exif`, `gd` (WebP), and `imagick`.
 ```bash
 php scripts/doctor.php                 # check PHP version, extensions, limits
 php scripts/smoke_test.php             # 50 backend checks (isolated temp fixtures)
-php scripts/root_smoke_test.php        # 19 landing page checks (isolated temp web root)
-node scripts/frontend_test.js /tmp/oc-gallery-fixture.json   # 91 frontend checks
+php scripts/root_smoke_test.php        # 22 landing page checks (isolated temp web root)
+node scripts/frontend_test.js /tmp/oc-gallery-fixture.json   # 92 frontend checks
 node scripts/responsive_test.js                              # 58 responsive/theming checks
 
 mkdir -p dev/photos dev/cache
@@ -128,7 +128,7 @@ return [
 
 - `text.home.*` / `text.portfolio.*` — distinct visible copy per page: `heading` (each page's `<h1>`), plus `tagline`/`footer` (home) and `homeLabel` (portfolio back-link text).
 - `meta.home.*` / `meta.portfolio.*` — distinct browser `<title>` (optional `title`, else `heading` + `titleSuffix`) and `<meta name="description">` per page; `meta.titleSuffix` and `meta.homeHref` are shared.
-- `portfolio.*` — web-root-relative path (`path`, also the default link for cards without `href`) and fallback `cardTitle`/`cardDescription` for `root/pages/portfolio.json`.
+- `portfolio.*` — web-root-relative path (`path`, also the default link for cards without `href`) and authoritative `cardTitle`/`cardDescription` for the portfolio card on the landing page (they take priority over `root/pages/portfolio.json`; that manifest only sets `order`, `href`, and `visible`).
 - `defaults.*` — starting theme, density detent, and Tags visibility for new visitors (visitor `localStorage` preferences win).
 - `options.*` — portfolio privacy/fidelity flags (see below).
 
@@ -151,7 +151,7 @@ Low-level portfolio settings live in `dev/config.php`:
 }
 ```
 
-Omit `href` to use `/<portfolio.path>/`; set `"visible": false` to hide a card. To add a page, drop a folder or file in the web root (e.g. `public_html/notes/index.html`) and add a JSON manifest to `root/pages/` (deployed by GitHub, or added directly on the host). Invalid JSON is skipped safely; values are HTML-escaped.
+Omit `href` to use `/<portfolio.path>/`; set `"visible": false` to hide a card. The portfolio card's title/description come from `portfolio.cardTitle` / `portfolio.cardDescription` in `site.config.php` (so `root/pages/portfolio.json` only needs `order`, plus optional `href`/`visible`). To add a page, drop a folder or file in the web root (e.g. `public_html/notes/index.html`) and add a JSON manifest to `root/pages/` (deployed by GitHub, or added directly on the host). Invalid JSON is skipped safely; values are HTML-escaped.
 
 ### Privacy note
 

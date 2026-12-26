@@ -593,6 +593,7 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   check(!landingNodes.get('settings-menu').classList.contains('is-open'), 'Escape closes landing settings menu');
 
   console.log('Immediate personalized title (before API responds)');
+  store.clear();
   const immediateNodes = new Map(ids.map((id) => [id, new FakeNode('div', id)]));
   immediateNodes.get('density-slider').value = '1';
   let resolveApi;
@@ -610,6 +611,7 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
     PORTFOLIO_SITE: {
       title: 'Andrew Hollister', pageTitle: 'Andrew Hollister — Photography',
       description: 'Photos by Andrew', homeLabel: '← Home', homeHref: '/',
+      defaultTheme: 'dark', defaultDensity: 'balanced', tagsVisible: false,
     },
     location: { pathname: '/', search: '', hash: '' }, addEventListener() {},
   };
@@ -624,6 +626,8 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   check(immediateDoc.title === 'Andrew Hollister — Photography'
     && immediateNodes.get('site-title').textContent === 'Andrew Hollister'
     && immediateNodes.get('home-link').href === '/', 'personalized title, heading and home link applied synchronously before gallery API responds');
+  check(immediateDoc.documentElement.getAttribute('data-theme') === 'dark'
+    && immediateDoc.documentElement.getAttribute('data-density') === 'balanced', 'configured default theme and density applied synchronously');
   resolveApi({ ok: true, json: async () => manifest });
 
   console.log('Subpath install & initial load from localStorage');

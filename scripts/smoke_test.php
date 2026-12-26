@@ -86,7 +86,7 @@ copy($devRoot . '/api/gallery.php', $tmp . '/api/gallery.php');
 copy($repoRoot . '/root/site_config.php', $tmp . '/site_config.php');
 copy($repoRoot . '/root/site.config.defaults.php', $tmp . '/site.config.defaults.php');
 $configSource = var_export($devRoot . '/config.php', true);
-file_put_contents($tmp . '/config.php', "<?php\n\$cfg = require {$configSource};\n\$cfg['photosDir'] = __DIR__ . '/photos';\n\$cfg['cacheDir'] = __DIR__ . '/cache';\nreturn \$cfg;\n");
+file_put_contents($tmp . '/config.php', "<?php\n\$cfg = require {$configSource};\n\$cfg['photosDir'] = __DIR__ . '/photos';\n\$cfg['cacheDir'] = __DIR__ . '/cache';\n\$cfg['site']['title'] = 'Photography Portfolio';\n\$cfg['site']['homeLabel'] = '← Home';\n\$cfg['site']['description'] = 'A minimalist photography portfolio.';\n\$cfg['site']['homeHref'] = '/';\nreturn \$cfg;\n");
 
 try {
     echo "Fixtures & EXIF/IPTC\n";

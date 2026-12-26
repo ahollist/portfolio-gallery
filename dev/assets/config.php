@@ -16,4 +16,7 @@ echo 'window.PORTFOLIO_SITE = ' . json_encode([
     'description' => (string) ($site['description'] ?? ''),
     'homeLabel' => (string) ($site['homeLabel'] ?? '← Home'),
     'homeHref' => (string) ($site['homeHref'] ?? '/'),
+    'defaultTheme' => (string) ($site['defaultTheme'] ?? 'cream'),
+    'defaultDensity' => (string) ($site['defaultDensity'] ?? 'compact'),
+    'tagsVisible' => (bool) ($site['tagsVisible'] ?? true),
 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . ";\n";

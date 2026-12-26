@@ -579,6 +579,7 @@
     if (typeof site.tagsVisible === 'boolean') defaultTagsVisible = site.tagsVisible;
     loadPreferences();
   }
+  if (window.PORTFOLIO_SITE) applySiteDefaults(window.PORTFOLIO_SITE);
 
   /* Controls */
   el.tagsToggle.addEventListener('click', () => {
