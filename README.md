@@ -22,7 +22,7 @@ php scripts/smoke_test.php             # 50 backend checks (isolated temp fixtur
 php scripts/root_smoke_test.php        # 41 landing page checks (isolated temp web root)
 node scripts/frontend_test.js                               # 95 frontend checks
 node scripts/responsive_test.js                              # 62 responsive/theming checks
-node scripts/consistency_test.js                             # 48 consistency/duplication checks
+node scripts/consistency_test.js                             # 50 consistency/duplication checks
 
 mkdir -p portfolio/photos portfolio/cache
 cp test_photos/*.jpg portfolio/photos/       # gitignored copies; never commit photos

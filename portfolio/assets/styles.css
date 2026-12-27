@@ -23,6 +23,7 @@
   /* Shared glide timing (matches GLIDE_MS in assets/app.js) */
   --dur-glide: 220ms;
   --dur-fade: 180ms;
+  --dur-hover: 140ms;
   --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
   --font-sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
@@ -86,7 +87,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   color: var(--panel-muted);
   border-radius: var(--panel-radius);
   cursor: pointer;
-  transition: color 140ms ease;
+  transition: color var(--dur-hover) ease;
 }
 
 .icon-toggle:hover,
@@ -139,7 +140,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   letter-spacing: 0.14em;
   text-transform: uppercase;
   text-decoration: none;
-  transition: color 140ms ease;
+  transition: color var(--dur-hover) ease;
 }
 
 .social-link:hover { color: var(--ink); }
@@ -306,7 +307,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   background: var(--swatch-preview, var(--surface));
   border-radius: 50%;
   cursor: pointer;
-  transition: transform 140ms ease, box-shadow 140ms ease;
+  transition: transform var(--dur-hover) ease, box-shadow var(--dur-hover) ease;
 }
 
 .swatch:hover { transform: scale(1.15); }
@@ -385,7 +386,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   font-size: 0.78rem;
   letter-spacing: 0.04em;
   cursor: pointer;
-  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+  transition: border-color var(--dur-hover) ease, color var(--dur-hover) ease, background var(--dur-hover) ease;
 }
 
 .chip:hover { border-color: var(--ink); color: var(--ink); }
@@ -481,11 +482,11 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   aspect-ratio: var(--ratio, 3 / 2);
   object-fit: cover;
   background: var(--surface);
-  transition: opacity 220ms ease;
+  transition: opacity var(--dur-glide) ease;
 }
 
 .tile:hover img { opacity: 0.92; }
-.tile img.is-loaded { animation: fade-in 220ms ease; }
+.tile img.is-loaded { animation: fade-in var(--dur-glide) ease; }
 
 .tile-caption {
   position: absolute;
@@ -501,7 +502,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   text-align: left;
   opacity: 0;
   transform: translateY(4px);
-  transition: opacity 160ms ease, transform 160ms ease;
+  transition: opacity var(--dur-fade) ease, transform var(--dur-fade) ease;
   pointer-events: none;
 }
 

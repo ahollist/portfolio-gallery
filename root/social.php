@@ -63,11 +63,6 @@ function socialIconSvg(string $platform): string
     return '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">' . $inner . '</svg>';
 }
 
-function socialEscape(mixed $value): string
-{
-    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-}
-
 /** Server-rendered social links for the landing page header. */
 function socialRender(array $social): string
 {
@@ -79,8 +74,8 @@ function socialRender(array $social): string
     $showText = $mode !== 'icon';
     $out = '<div class="site-social" aria-label="Social links">';
     foreach ($social['links'] as $link) {
-        $label = socialEscape($link['label']);
-        $href = socialEscape($link['url']);
+        $label = siteEscape($link['label']);
+        $href = siteEscape($link['url']);
         $out .= '<a class="social-link" href="' . $href . '" aria-label="' . $label . '" title="' . $label . '"';
         if (preg_match('#^https?://#i', $link['url']) === 1) {
             $out .= ' target="_blank" rel="noopener"';

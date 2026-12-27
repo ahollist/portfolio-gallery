@@ -8,30 +8,25 @@ function rootLayoutAssets(array $cfg): string
     return $path !== '' ? '/' . rawurlencode($path) . '/' : '/';
 }
 
-function rootLayoutEscape(mixed $value): string
-{
-    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-}
-
 function rootLayoutHead(array $cfg, string $pageTitle, string $description, string $extraCss = ''): void
 {
     $appBase = rootLayoutAssets($cfg);
     ?>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title><?= rootLayoutEscape($pageTitle) ?></title>
-  <meta name="description" content="<?= rootLayoutEscape($description) ?>">
+  <title><?= siteEscape($pageTitle) ?></title>
+  <meta name="description" content="<?= siteEscape($description) ?>">
   <script src="/assets/prefs.js"></script>
-  <link rel="stylesheet" href="<?= rootLayoutEscape($appBase) ?>assets/themes.php?v=3">
-  <link rel="stylesheet" href="<?= rootLayoutEscape($appBase) ?>assets/styles.css?v=43">
-  <link rel="stylesheet" href="/assets/site.css?v=9">
+  <link rel="stylesheet" href="<?= siteEscape($appBase) ?>assets/themes.php?v=3">
+  <link rel="stylesheet" href="<?= siteEscape($appBase) ?>assets/styles.css?v=44">
+  <link rel="stylesheet" href="/assets/site.css?v=10">
   <?php if ($extraCss !== ''): ?>
     <?php
     if (preg_match('#^(?:[a-z]+:|/)#i', $extraCss) !== 1) {
         $extraCss = '/' . $extraCss;
     }
     ?>
-    <link rel="stylesheet" href="<?= rootLayoutEscape($extraCss) ?>">
+    <link rel="stylesheet" href="<?= siteEscape($extraCss) ?>">
   <?php endif; ?>
   <script src="/assets/settings.js?v=1" defer></script>
     <?php
@@ -42,9 +37,9 @@ function rootLayoutBodyAttrs(array $cfg): void
     $appBase = rootLayoutAssets($cfg);
     $defaults = $cfg['defaults'] ?? [];
     ?>
-data-themes-url="<?= rootLayoutEscape($appBase . 'assets/themes.php?manifest=1') ?>"
-      data-default-theme="<?= rootLayoutEscape((string) ($defaults['theme'] ?? 'cream')) ?>"
-      data-default-density="<?= rootLayoutEscape((string) ($defaults['density'] ?? 'compact')) ?>"
+data-themes-url="<?= siteEscape($appBase . 'assets/themes.php?manifest=1') ?>"
+      data-default-theme="<?= siteEscape((string) ($defaults['theme'] ?? 'cream')) ?>"
+      data-default-density="<?= siteEscape((string) ($defaults['density'] ?? 'compact')) ?>"
     <?php
 }
 

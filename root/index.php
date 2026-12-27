@@ -98,8 +98,8 @@ usort($cards, static fn (array $a, array $b): int => ($a['order'] <=> $b['order'
   <div class="page">
     <header class="site-header">
       <div class="site-heading">
-        <h1 class="site-title"><?= rootLayoutEscape($title) ?></h1>
-        <p class="site-tagline"><?= rootLayoutEscape($tagline) ?></p>
+        <h1 class="site-title"><?= siteEscape($title) ?></h1>
+        <p class="site-tagline"><?= siteEscape($tagline) ?></p>
       </div>
       <?= socialRender(socialConfig($cfg)) ?>
     </header>
@@ -109,10 +109,10 @@ usort($cards, static fn (array $a, array $b): int => ($a['order'] <=> $b['order'
         <nav class="cards" aria-label="Sections">
           <?php foreach ($cards as $card): ?>
             <?php $external = preg_match('#^https?://#i', $card['href']) === 1; ?>
-            <a class="card" href="<?= rootLayoutEscape($card['href']) ?>"<?= $external ? ' target="_blank" rel="noopener"' : '' ?>>
-              <span class="card-title"><?= rootLayoutEscape($card['title']) ?></span>
+            <a class="card" href="<?= siteEscape($card['href']) ?>"<?= $external ? ' target="_blank" rel="noopener"' : '' ?>>
+              <span class="card-title"><?= siteEscape($card['title']) ?></span>
               <?php if ($card['description'] !== ''): ?>
-                <span class="card-description"><?= rootLayoutEscape($card['description']) ?></span>
+                <span class="card-description"><?= siteEscape($card['description']) ?></span>
               <?php endif; ?>
             </a>
           <?php endforeach; ?>
@@ -122,7 +122,7 @@ usort($cards, static fn (array $a, array $b): int => ($a['order'] <=> $b['order'
       <?php endif; ?>
     </main>
 
-    <footer class="site-footer"><?= rootLayoutEscape($footer) ?></footer>
+    <footer class="site-footer"><?= siteEscape($footer) ?></footer>
   </div>
 </body>
 </html>

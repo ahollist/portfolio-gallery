@@ -106,6 +106,11 @@ function siteConfigMerge(array $base, array $override): array
     return $base;
 }
 
+function siteEscape(mixed $value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
 /** Resolve a page's browser <title>: explicit title, else heading + suffix. */
 function siteConfigPageTitle(array $config, string $page): string
 {

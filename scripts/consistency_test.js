@@ -109,6 +109,12 @@ check(/max-width:\s*min\(100%, calc\(20rem \* var\(--density\)\)\)/.test(aboutIm
   && /\.about-caption/.test(stylesCss) && /\.about-caption/.test(aboutCss)
   && /'imageCaption'/.test(defaultsPhp) && /'imageCaption'/.test(examplePhp),
   'about picture scales with density/viewport and supports an optional caption');
+check(/--dur-hover:\s*140ms/.test(stylesCss)
+  && !/(?:140|160|220)ms\b/.test(`${stylesCss}\n${siteCss}\n${aboutCss}`.replace(/--dur-[a-z]+:\s*\d+ms/g, '')),
+  'CSS durations use shared timing tokens instead of hardcoded values');
+check((read('root/site_config.php').match(/function siteEscape\(/g) || []).length === 1
+  && !/rootLayoutEscape|socialEscape/.test([layoutPhp, read('root/social.php'), rootPhp, read('root/about/index.php')].join('\n')),
+  'HTML escaping uses a single shared helper');
 check(!/\bdev\//.test([portfolioHtml, rootPhp, read('root/about/index.php'), read('scripts/serve.php'), deployYml, readme].join('\n'))
   && /siteConfigLoad\(/.test(read('scripts/serve.php'))
   && /vars\.PORTFOLIO_PATH/.test(deployYml),

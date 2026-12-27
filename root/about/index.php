@@ -47,7 +47,7 @@ $paragraphs = $body !== '' ? preg_split('/\n\s*\n/', $body) ?: [] : [];
   <div class="page">
     <header class="site-header">
       <div class="site-heading">
-        <h1 class="site-title"><?= rootLayoutEscape($title) ?></h1>
+        <h1 class="site-title"><?= siteEscape($title) ?></h1>
         <p class="site-tagline"></p>
       </div>
       <?= socialRender(socialConfig($cfg)) ?>
@@ -57,9 +57,9 @@ $paragraphs = $body !== '' ? preg_split('/\n\s*\n/', $body) ?: [] : [];
       <div class="about-layout">
         <?php if ($imageAllowed): ?>
           <figure class="about-photo">
-            <img src="<?= rootLayoutEscape(rawurlencode($imageName)) ?>" alt="<?= rootLayoutEscape($imageAlt) ?>">
+            <img src="<?= siteEscape(rawurlencode($imageName)) ?>" alt="<?= siteEscape($imageAlt) ?>">
             <?php if ($imageCaption !== ''): ?>
-              <figcaption class="about-caption"><?= rootLayoutEscape($imageCaption) ?></figcaption>
+              <figcaption class="about-caption"><?= siteEscape($imageCaption) ?></figcaption>
             <?php endif; ?>
           </figure>
         <?php else: ?>
@@ -68,13 +68,13 @@ $paragraphs = $body !== '' ? preg_split('/\n\s*\n/', $body) ?: [] : [];
 
         <div class="about-copy">
           <?php foreach ($paragraphs as $paragraph): ?>
-            <p><?= nl2br(rootLayoutEscape(trim($paragraph))) ?></p>
+            <p><?= nl2br(siteEscape(trim($paragraph))) ?></p>
           <?php endforeach; ?>
         </div>
       </div>
     </main>
 
-    <footer class="site-footer"><?= rootLayoutEscape($footer) ?></footer>
+    <footer class="site-footer"><?= siteEscape($footer) ?></footer>
   </div>
 </body>
 </html>
