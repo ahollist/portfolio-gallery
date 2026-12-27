@@ -1,7 +1,7 @@
 /**
  * Mobile responsiveness & layering tests (no third-party libraries).
  * Combines static CSS/markup checks with a small-viewport (360px) behavioral
- * boot of dev/assets/app.js.
+ * boot of portfolio/assets/app.js.
  *
  * Run: node scripts/responsive_test.js
  */
@@ -12,17 +12,17 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { execFileSync } = require('node:child_process');
 
-const devRoot = path.join(__dirname, '..', 'dev');
-const html = fs.readFileSync(path.join(devRoot, 'index.html'), 'utf8');
-const css = fs.readFileSync(path.join(devRoot, 'assets/styles.css'), 'utf8');
-const themesRegistry = fs.readFileSync(path.join(devRoot, 'assets/themes.php'), 'utf8');
-const themesCss = execFileSync('php', [path.join(devRoot, 'assets/themes.php')], { encoding: 'utf8' });
+const portfolioRoot = path.join(__dirname, '..', 'portfolio');
+const html = fs.readFileSync(path.join(portfolioRoot, 'index.html'), 'utf8');
+const css = fs.readFileSync(path.join(portfolioRoot, 'assets/styles.css'), 'utf8');
+const themesRegistry = fs.readFileSync(path.join(portfolioRoot, 'assets/themes.php'), 'utf8');
+const themesCss = execFileSync('php', [path.join(portfolioRoot, 'assets/themes.php')], { encoding: 'utf8' });
 const themeFiles = ['cream', 'dark', 'blue', 'moss'].map((name) => ({
   name,
-  source: fs.readFileSync(path.join(devRoot, 'assets/themes', `${name}.css`), 'utf8'),
+  source: fs.readFileSync(path.join(portfolioRoot, 'assets/themes', `${name}.css`), 'utf8'),
 }));
-const appSource = fs.readFileSync(path.join(devRoot, 'assets/app.js'), 'utf8');
-const settingsSource = fs.readFileSync(path.join(devRoot, '..', 'root', 'assets', 'settings.js'), 'utf8');
+const appSource = fs.readFileSync(path.join(portfolioRoot, 'assets/app.js'), 'utf8');
+const settingsSource = fs.readFileSync(path.join(portfolioRoot, '..', 'root', 'assets', 'settings.js'), 'utf8');
 
 let passed = 0;
 let failed = 0;

@@ -3,13 +3,13 @@ declare(strict_types=1);
 
 /**
  * B4 local verification: isolated end-to-end smoke tests for api/gallery.php.
- * Uses a temporary copy of dev/api + dev/config.php with its own photos/cache
- * directories, so dev/photos and test_photos are never modified.
+ * Uses a temporary copy of portfolio/api + portfolio/config.php with its own photos/cache
+ * directories, so portfolio/photos and test_photos are never modified.
  *
  * Run: php scripts/smoke_test.php
  */
 $repoRoot = dirname(__DIR__);
-$devRoot = $repoRoot . '/dev';
+$portfolioRoot = $repoRoot . '/portfolio';
 $exiftoolCandidates = ['/opt/local/bin/exiftool', '/usr/bin/exiftool', trim((string) shell_exec('command -v exiftool 2>/dev/null'))];
 $exiftool = '';
 foreach ($exiftoolCandidates as $candidate) {
@@ -88,11 +88,11 @@ function findPhoto(array $gallery, string $suffix): ?array
 $tmp = sys_get_temp_dir() . '/portfolio-smoke-' . getmypid();
 mkdir($tmp . '/api', 0775, true);
 mkdir($tmp . '/photos', 0775, true);
-copy($devRoot . '/api/classify.php', $tmp . '/api/classify.php');
-copy($devRoot . '/api/gallery.php', $tmp . '/api/gallery.php');
+copy($portfolioRoot . '/api/classify.php', $tmp . '/api/classify.php');
+copy($portfolioRoot . '/api/gallery.php', $tmp . '/api/gallery.php');
 copy($repoRoot . '/root/site_config.php', $tmp . '/site_config.php');
 copy($repoRoot . '/root/site.config.defaults.php', $tmp . '/site.config.defaults.php');
-$configSource = var_export($devRoot . '/config.php', true);
+$configSource = var_export($portfolioRoot . '/config.php', true);
 file_put_contents($tmp . '/config.php', "<?php\n\$cfg = require {$configSource};\n\$cfg['photosDir'] = __DIR__ . '/photos';\n\$cfg['cacheDir'] = __DIR__ . '/cache';\n\$cfg['site']['title'] = 'Photography Portfolio';\n\$cfg['site']['homeLabel'] = '← Home';\n\$cfg['site']['description'] = 'A minimalist photography portfolio.';\n\$cfg['site']['homeHref'] = '/';\nreturn \$cfg;\n");
 
 try {

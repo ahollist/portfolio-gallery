@@ -1,6 +1,6 @@
 /**
  * Frontend behavior tests (no third-party libraries).
- * Loads dev/assets/app.js against a minimal DOM stub and the real local API
+ * Loads portfolio/assets/app.js against a minimal DOM stub and the real local API
  * manifest, exercising F3–F5: filtering, sorting, local preferences, lightbox,
  * keyboard controls, Info panel, and the linkOriginals privacy flag.
  *
@@ -12,8 +12,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const devRoot = path.join(__dirname, '..', 'dev');
-const appSource = fs.readFileSync(path.join(devRoot, 'assets', 'app.js'), 'utf8');
+const portfolioRoot = path.join(__dirname, '..', 'portfolio');
+const appSource = fs.readFileSync(path.join(portfolioRoot, 'assets', 'app.js'), 'utf8');
 const settingsSource = fs.readFileSync(path.join(__dirname, '..', 'root', 'assets', 'settings.js'), 'utf8');
 
 function boot(context) {

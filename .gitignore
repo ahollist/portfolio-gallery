@@ -1,6 +1,6 @@
 test_photos/
-dev/photos/
-dev/cache/
+portfolio/photos/
+portfolio/cache/
 site.config.php
 root/about/*.jpg
 root/about/*.jpeg

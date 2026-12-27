@@ -34,10 +34,10 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libimage-exiftool-perl
 
       - name: PHP lint
-        run: find dev root scripts -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: find portfolio root scripts -name '*.php' -print0 | xargs -0 -n1 php -l
 
       - name: JavaScript syntax
-        run: find dev root scripts -name '*.js' -print0 | xargs -0 -n1 node --check
+        run: find portfolio root scripts -name '*.js' -print0 | xargs -0 -n1 node --check
 
       - name: Backend smoke tests
         run: php scripts/smoke_test.php

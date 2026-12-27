@@ -70,7 +70,7 @@ return [
         'density' => 'compact',
         'tagsVisible' => true,
     ],
-    // Portfolio runtime options (see dev/config.php).
+    // Portfolio runtime options (see portfolio/config.php).
     'options' => [
         'gpsEnabled' => false,
         'linkOriginals' => false,

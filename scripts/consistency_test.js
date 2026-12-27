@@ -10,21 +10,21 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
-const devHtml = read('dev/index.html');
+const portfolioHtml = read('portfolio/index.html');
 const rootPhp = read('root/index.php');
 const layoutPhp = read('root/assets/layout.php');
 const rootSmoke = read('scripts/root_smoke_test.php');
-const stylesCss = read('dev/assets/styles.css');
+const stylesCss = read('portfolio/assets/styles.css');
 const siteCss = read('root/assets/site.css');
-const appJs = read('dev/assets/app.js');
+const appJs = read('portfolio/assets/app.js');
 const settingsJs = read('root/assets/settings.js');
 const defaultsPhp = read('root/site.config.defaults.php');
 const examplePhp = read('site.config.example.php');
-const themesPhp = read('dev/assets/themes.php');
+const themesPhp = read('portfolio/assets/themes.php');
 const deployYml = read('.github/workflows/deploy.yml');
 const testYml = read('.github/workflows/test.yml');
 const readme = read('README.md');
-const themeFiles = fs.readdirSync(path.join(root, 'dev/assets/themes'))
+const themeFiles = fs.readdirSync(path.join(root, 'portfolio/assets/themes'))
   .filter((f) => f.endsWith('.css'))
   .sort();
 
@@ -41,22 +41,22 @@ function check(condition, label) {
 }
 
 console.log('Asset versions & shared references');
-for (const [name, pattern, devFile, rootFile] of [
-  ['styles.css', /assets\/styles\.css\?v=(\d+)/, devHtml, rootPhp],
-  ['themes.php', /assets\/themes\.php\?v=(\d+)/, devHtml, rootPhp],
-  ['settings.js', /\/assets\/settings\.js\?v=(\d+)/, devHtml, rootPhp],
+for (const [name, pattern, portfolioFile, rootFile] of [
+  ['styles.css', /assets\/styles\.css\?v=(\d+)/, portfolioHtml, rootPhp],
+  ['themes.php', /assets\/themes\.php\?v=(\d+)/, portfolioHtml, rootPhp],
+  ['settings.js', /\/assets\/settings\.js\?v=(\d+)/, portfolioHtml, rootPhp],
 ]) {
-  const a = devFile.match(pattern);
+  const a = portfolioFile.match(pattern);
   const b = (rootFile === rootPhp ? layoutPhp : rootFile).match(pattern);
   check(Boolean(a && b && a[1] === b[1]), `${name} cache-busting version matches across both pages`);
 }
 const siteCssVersion = layoutPhp.match(/\/assets\/site\.css\?v=(\d+)/);
 check(Boolean(siteCssVersion && rootSmoke.includes(`assets/site.css?v=${siteCssVersion[1]}`)), 'site.css version matches landing smoke test');
-check(devHtml.includes('<script src="assets/site-text.php?v=1"></script>')
-  && devHtml.indexOf('assets/site-text.php') < devHtml.indexOf('assets/app.js'), 'synchronous site config precedes app.js');
+check(portfolioHtml.includes('<script src="assets/site-text.php?v=1"></script>')
+  && portfolioHtml.indexOf('assets/site-text.php') < portfolioHtml.indexOf('assets/app.js'), 'synchronous site config precedes app.js');
 
 // Apache/LiteSpeed <FilesMatch> in .htaccess matches basenames recursively.
-for (const [scope, htaccess] of [['dev', read('dev/.htaccess')], ['root', read('root/.htaccess')]]) {
+for (const [scope, htaccess] of [['portfolio', read('portfolio/.htaccess')], ['root', read('root/.htaccess')]]) {
   const denied = [...htaccess.matchAll(/([a-z0-9_.-]+\\\.php)/g)].map((m) => m[1].replace('\\.', '.'));
   const files = fs.readdirSync(path.join(root, scope), { withFileTypes: true });
   const subFiles = [];
@@ -81,7 +81,7 @@ const requiredVars = [
 ];
 check(themeFiles.length >= 4 && themeFiles.includes('cream.css'), 'default cream theme plus additional themes present');
 check(themeFiles.every((file) => {
-  const src = read(`dev/assets/themes/${file}`);
+  const src = read(`portfolio/assets/themes/${file}`);
   return requiredVars.every((v) => src.includes(v + ':'))
     && (file === 'cream.css' ? /:root \{/.test(src) : new RegExp(`html\\[data-theme="${path.basename(file, '.css')}"\\] \\{`).test(src));
 }), 'every theme defines the full variable contract with correct selector specificity');
@@ -109,7 +109,11 @@ check(/max-width:\s*min\(100%, calc\(20rem \* var\(--density\)\)\)/.test(aboutIm
   && /\.about-caption/.test(stylesCss) && /\.about-caption/.test(aboutCss)
   && /'imageCaption'/.test(defaultsPhp) && /'imageCaption'/.test(examplePhp),
   'about picture scales with density/viewport and supports an optional caption');
-check([devHtml, rootPhp, read('root/about/index.php')].every((src) => src.includes('<footer class="site-footer">'))
+check(!/\bdev\//.test([portfolioHtml, rootPhp, read('root/about/index.php'), read('scripts/serve.php'), deployYml, readme].join('\n'))
+  && /siteConfigLoad\(/.test(read('scripts/serve.php'))
+  && /vars\.PORTFOLIO_PATH/.test(deployYml),
+  'repo uses portfolio/ naming and derives subpath from one config/variable per environment');
+check([portfolioHtml, rootPhp, read('root/about/index.php')].every((src) => src.includes('<footer class="site-footer">'))
   && /margin-top:\s*var\(--gap-section\)/.test(stylesCss.match(/\.site-footer\s*\{([^}]*)\}/)?.[1] || '')
   && !/\.site-footer/.test(siteCss),
   'all pages share the same header-to-content and content-to-footer separator template');
@@ -121,13 +125,13 @@ for (const control of ['.toggle', '.chip', '.sort-select', '.text-button', '.ico
     .filter(([, selectors]) => selectors.split(',').some((s) => s.trim() === control));
   check(blocks.some(([, , body]) => /font(?:-family)?:\s*inherit/.test(body)), `${control} inherits the shared body font`);
 }
-check(/color:\s*var\(--muted\)/.test(read('dev/assets/styles.css').match(/\.social-link\s*\{([^}]*)\}/)?.[1] || '')
-  && /class="site-social"/.test(devHtml) && /socialRender\(/.test(rootPhp), 'social links are themed and shared across both headers');
+check(/color:\s*var\(--muted\)/.test(read('portfolio/assets/styles.css').match(/\.social-link\s*\{([^}]*)\}/)?.[1] || '')
+  && /class="site-social"/.test(portfolioHtml) && /socialRender\(/.test(rootPhp), 'social links are themed and shared across both headers');
 check(!/:root|\.page\s*\{|\.site-header\s*\{|\.site-title\s*\{|\.site-tagline/.test(siteCss)
-  && /<div class="site-heading">/.test(rootPhp) && /<div class="site-heading">/.test(devHtml)
+  && /<div class="site-heading">/.test(rootPhp) && /<div class="site-heading">/.test(portfolioHtml)
   && /\.site-meta, \.site-tagline,/.test(stylesCss)
   && /\.site-meta, \.site-tagline \{ margin: var\(--s-2\) 0 0; min-height: 1\.3em; \}/.test(stylesCss)
-  && /<p class="site-tagline">/.test(rootPhp) && /<p class="site-meta"/.test(devHtml),
+  && /<p class="site-tagline">/.test(rootPhp) && /<p class="site-meta"/.test(portfolioHtml),
   'both pages share identical header subtitle styling and min-height so separator and social links stay aligned');
 const cardDescriptionRule = siteCss.match(/\.card-description\s*\{([^}]*)\}/)?.[1] || '';
 check(/font-size:\s*0\.8rem/.test(cardDescriptionRule) && /color:\s*var\(--muted\)/.test(cardDescriptionRule),

@@ -3,8 +3,11 @@ declare(strict_types=1);
 
 /**
  * Local dev router that mirrors the deployed URL layout:
- *   /              -> root/ (landing page, assets, pages)
- *   /portfolio/... -> dev/  (gallery app, api, assets, photos, cache)
+ *   /                       -> root/ (landing page, assets, pages)
+ *   /<portfolio.path>/...   -> portfolio/ (gallery app, api, assets, photos, cache)
+ *
+ * The subpath comes from site.config.php (or root/site.config.defaults.php),
+ * the same value root/assets/layout.php uses for shared asset links.
  *
  * Run:
  *   php -S 127.0.0.1:8002 -t root scripts/serve.php
@@ -12,12 +15,19 @@ declare(strict_types=1);
  */
 $repoRoot = dirname(__DIR__);
 $rootDir = $repoRoot . '/root';
-$portfolioDir = $repoRoot . '/dev';
+$portfolioDir = $repoRoot . '/portfolio';
+require_once $rootDir . '/site_config.php';
+$cfg = siteConfigLoad($repoRoot, $rootDir);
+$portfolioSegment = trim((string) ($cfg['portfolio']['path'] ?? 'portfolio'), '/');
+if ($portfolioSegment === '') {
+    $portfolioSegment = 'portfolio';
+}
+$portfolioPrefix = '/' . rawurlencode($portfolioSegment);
 
 $uriPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $uriPath = rawurldecode($uriPath);
-$isPortfolio = $uriPath === '/portfolio' || str_starts_with($uriPath, '/portfolio/');
-$relative = $isPortfolio ? substr($uriPath, strlen('/portfolio')) : $uriPath;
+$isPortfolio = $uriPath === $portfolioPrefix || str_starts_with($uriPath, $portfolioPrefix . '/');
+$relative = $isPortfolio ? substr($uriPath, strlen($portfolioPrefix)) : $uriPath;
 $relative = ltrim($relative, '/');
 if ($relative === '') {
     $relative = $isPortfolio ? 'index.html' : 'index.php';

@@ -4,7 +4,7 @@ declare(strict_types=1);
 /*
  * Portfolio configuration. Pure data: safe if requested directly over HTTP.
  * All filesystem paths resolve relative to __DIR__ so the same file works in
- * dev/ (local php -S) and public_html/portfolio/ (deployed web root subpath).
+ * portfolio/ (local php -S) and public_html/portfolio/ (deployed web root subpath).
  *
  * Shared host personalization comes from ../site.config.php (gitignored),
  * layered over the deployed ../site.config.defaults.php (root/site.config.defaults.php

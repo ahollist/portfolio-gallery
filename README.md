@@ -2,15 +2,15 @@
 
 A minimalist, dependency-free photography portfolio and landing site for **PHP-capable web hosting** (cPanel/LiteSpeed such as Namecheap Stellar Plus, other Apache or Nginx+PHP-FPM hosts, or a VPS). It is **not for static-only hosts** (GitHub Pages, S3-only, etc.) because PHP indexes `photos/` on demand and discovers drop-in themes/pages at runtime.
 
-The web root serves a landing page (`root/`) with a card linking to the portfolio (`dev/` → `example.com/portfolio/`). Photos uploaded to `public_html/portfolio/photos/` are auto-indexed on the next page load — no cron, build step, database, or GitHub push for content. GitHub hosts code only and deploys via FTPS.
+The web root serves a landing page (`root/`) with a card linking to the portfolio (`portfolio/` → `example.com/portfolio/`). Photos uploaded to `public_html/portfolio/photos/` are auto-indexed on the next page load — no cron, build step, database, or GitHub push for content. GitHub hosts code only and deploys via FTPS.
 
 ## How it works
 
 - `root/index.php` renders the landing page from shared site config and drop-in `root/pages/*.json` card manifests, using the same drop-in themes and top-right settings menu (Theme + Spacing) as the portfolio.
-- `dev/api/gallery.php` fingerprints the `photos/` tree (paths, mtimes, sizes, `tags.json` content hash, classifier version, and shared config), serves a cached JSON manifest when unchanged, and otherwise rescans under `flock()`.
-- EXIF/IPTC metadata is read with PHP core extensions; Tier 1 auto tags are computed locally by `dev/api/classify.php` (no cloud vision API).
+- `portfolio/api/gallery.php` fingerprints the `photos/` tree (paths, mtimes, sizes, `tags.json` content hash, classifier version, and shared config), serves a cached JSON manifest when unchanged, and otherwise rescans under `flock()`.
+- EXIF/IPTC metadata is read with PHP core extensions; Tier 1 auto tags are computed locally by `portfolio/api/classify.php` (no cloud vision API).
 - WebP thumbnails (480px) and display copies (1600px) are generated incrementally in `cache/thumbs/` with EXIF stripped. Originals are never modified.
-- The front end (`dev/index.html`, `dev/assets/`) and shared settings (`root/assets/`) are vanilla HTML/CSS/JS; `dev/assets/themes.php` auto-discovers theme files in `dev/assets/themes/`, and `dev/assets/site-text.php` injects the portfolio's personalized title/text synchronously before first paint.
+- The front end (`portfolio/index.html`, `portfolio/assets/`) and shared settings (`root/assets/`) are vanilla HTML/CSS/JS; `portfolio/assets/themes.php` auto-discovers theme files in `portfolio/assets/themes/`, and `portfolio/assets/site-text.php` injects the portfolio's personalized title/text synchronously before first paint.
 
 ## Local development
 
@@ -22,16 +22,18 @@ php scripts/smoke_test.php             # 50 backend checks (isolated temp fixtur
 php scripts/root_smoke_test.php        # 41 landing page checks (isolated temp web root)
 node scripts/frontend_test.js                               # 95 frontend checks
 node scripts/responsive_test.js                              # 62 responsive/theming checks
-node scripts/consistency_test.js                             # 47 consistency/duplication checks
+node scripts/consistency_test.js                             # 48 consistency/duplication checks
 
-mkdir -p dev/photos dev/cache
-cp test_photos/*.jpg dev/photos/       # gitignored copies; never commit photos
+mkdir -p portfolio/photos portfolio/cache
+cp test_photos/*.jpg portfolio/photos/       # gitignored copies; never commit photos
 php -S 127.0.0.1:8002 -t root scripts/serve.php
 # root landing:  http://127.0.0.1:8002/
 # portfolio app: http://127.0.0.1:8002/portfolio/
 ```
 
-`scripts/serve.php` is a tiny local router that mirrors the deployed URL layout (`/` → `root/`, `/portfolio/...` → `dev/`), so links, subpath-anchored JS, and local `site.config.php` personalization behave exactly as on the host.
+`scripts/serve.php` is a tiny local router that mirrors the deployed URL layout (`/` → `root/`, `/<portfolio.path>/...` → `portfolio/`), deriving the subpath from `site.config.php` — the same value `root/assets/layout.php` uses for shared assets. So links, subpath-anchored JS, and local `site.config.php` personalization behave exactly as on the host.
+
+**Repository layout** mirrors the deployed web root: `root/` syncs to `./` (landing, about, shared assets/config), `portfolio/` syncs to `./<PORTFOLIO_PATH>/` (gallery app). The subpath has one source per environment: `portfolio.path` in `site.config.php` locally/on the host, and the `PORTFOLIO_PATH` repository variable in GitHub Actions (defaults to `portfolio`). If you change the subpath, set both to the same value.
 
 `scripts/frontend_test.js` uses the committed synthetic manifest `scripts/fixtures/gallery.json` by default (no photos required), or accepts an optional path to a live `gallery.php` JSON manifest. These same checks (plus PHP/JS lint and exiftool-assisted backend checks) run in GitHub Actions via `.github/workflows/test.yml`.
 
@@ -39,9 +41,9 @@ php -S 127.0.0.1:8002 -t root scripts/serve.php
 
 1. **cPanel → Select PHP Version:** choose **PHP 8.4** and enable `exif`, `gd`, and `imagick`.
 2. **File Manager:** confirm `www/` is a symlink to `public_html/`. Create `public_html/portfolio/photos/` and `public_html/portfolio/cache/`; ensure `cache/` is writable by PHP (typically 755/775).
-3. **FTP account:** create a dedicated FTP account scoped to `public_html/` (not the main cPanel account). The deploy workflow syncs `root/` to `./` and `dev/` to `./portfolio/` relative to that root.
+3. **FTP account:** create a dedicated FTP account scoped to `public_html/` (not the main cPanel account). The deploy workflow syncs `root/` to `./` and `portfolio/` to `./portfolio/` relative to that root.
 4. **Optional parity check:** copy `scripts/doctor.php` temporarily to your account home directory (outside `public_html/`), run `php doctor.php` in cPanel Terminal, then delete the copy. Never leave diagnostics in the docroot.
-5. **GitHub secrets** in the `env` environment (Settings → Environments → `env` → Environment secrets): `FTP_SERVER` (FTP hostname, e.g. `ftp.example.com`), `FTP_USERNAME` (**full** cPanel FTP username including `@example.com`, as shown in cPanel), and `FTP_PASSWORD`. The workflow declares `environment: env` so it can read these. Other PHP hosts can use the same FTPS workflow or swap in SFTP/rsync/host Git deploy.
+5. **GitHub secrets** in the `env` environment (Settings → Environments → `env` → Environment secrets): `FTP_SERVER` (FTP hostname, e.g. `ftp.example.com`), `FTP_USERNAME` (**full** cPanel FTP username including `@example.com`, as shown in cPanel), and `FTP_PASSWORD`. The workflow declares `environment: env` so it can read these. Optional: set repository variable `PORTFOLIO_PATH` if your portfolio subpath differs from `portfolio` (and match `portfolio.path` in `site.config.php`). Other PHP hosts can use the same FTPS workflow or swap in SFTP/rsync/host Git deploy.
 
 ### Deploying (manual only)
 
@@ -85,7 +87,7 @@ Theme (cream, dark, slate blue, moss plus any dropped-in theme), Spacing detent 
 
 ### Themes (drop-in files)
 
-Each theme is a standalone file in `dev/assets/themes/` defining its palette variables under an `html[data-theme="your-name"] { ... }` block (`--bg`, `--surface`, `--ink`, `--muted`, `--hairline`, `--active`, `--lb-backdrop`, `--lb-backdrop-overlay`, `--lb-backdrop-solid`, `--lb-panel`, `--dark-ink`, `--dark-muted`, `--dark-line`) plus a `.swatch-your-name { --swatch-preview: #...; }` rule. Optionally start the file with `/* Theme: Your Label */` for the swatch tooltip/aria label (otherwise the filename is converted to a label). Use `html[data-theme=...]` rather than `[data-theme=...]` so the selector outranks the `:root` defaults in `cream.css` regardless of load order. `dev/assets/themes.php` imports `cream.css` first (the `:root` base), then every other allowlisted `*.css` file, and `?manifest=1` returns JSON of discovered `{name, label, preview}` entries used by the settings menu to render swatches dynamically. Adding a theme requires **only** dropping in one CSS file — no HTML, JS, or registry edits, and the settings menu wraps/scrolls for many themes. `styles.css` contains structural tokens only, with no hardcoded palette or preview colors.
+Each theme is a standalone file in `portfolio/assets/themes/` defining its palette variables under an `html[data-theme="your-name"] { ... }` block (`--bg`, `--surface`, `--ink`, `--muted`, `--hairline`, `--active`, `--lb-backdrop`, `--lb-backdrop-overlay`, `--lb-backdrop-solid`, `--lb-panel`, `--dark-ink`, `--dark-muted`, `--dark-line`) plus a `.swatch-your-name { --swatch-preview: #...; }` rule. Optionally start the file with `/* Theme: Your Label */` for the swatch tooltip/aria label (otherwise the filename is converted to a label). Use `html[data-theme=...]` rather than `[data-theme=...]` so the selector outranks the `:root` defaults in `cream.css` regardless of load order. `portfolio/assets/themes.php` imports `cream.css` first (the `:root` base), then every other allowlisted `*.css` file, and `?manifest=1` returns JSON of discovered `{name, label, preview}` entries used by the settings menu to render swatches dynamically. Adding a theme requires **only** dropping in one CSS file — no HTML, JS, or registry edits, and the settings menu wraps/scrolls for many themes. `styles.css` contains structural tokens only, with no hardcoded palette or preview colors.
 
 The registry takes no user input, allowlists filenames to `[a-z0-9_-]+\.css`, serves `text/css` (or `application/json`) with `nosniff` and `no-cache`, and only parses preview/label values.
 
@@ -153,9 +155,9 @@ return [
 - `defaults.*` — starting theme, density detent, and Tags visibility for new visitors (visitor `localStorage` preferences win).
 - `options.*` — portfolio privacy/fidelity flags (see below).
 
-Earlier `'site' => [...]` and shared `'text'`/`'meta'` configs are still accepted and normalized into the per-page keys automatically. The portfolio page's title/heading are injected synchronously by `dev/assets/site-text.php` so there is no flash of generic text before the gallery API responds.
+Earlier `'site' => [...]` and shared `'text'`/`'meta'` configs are still accepted and normalized into the per-page keys automatically. The portfolio page's title/heading are injected synchronously by `portfolio/assets/site-text.php` so there is no flash of generic text before the gallery API responds.
 
-Low-level portfolio settings live in `dev/config.php`:
+Low-level portfolio settings live in `portfolio/config.php`:
 - `thumb` / `display` — derivative dimensions and WebP quality.
 - `classify` — Tier 1 heuristic thresholds; changing them invalidates the cache automatically.
 

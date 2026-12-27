@@ -22,6 +22,10 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     environment: env
+    # Single deploy-time source for the portfolio subpath. Set a repository
+    # variable PORTFOLIO_PATH if you change portfolio.path in site.config.php.
+    env:
+      PORTFOLIO_PATH: ${{ vars.PORTFOLIO_PATH || 'portfolio' }}
     steps:
       - name: Report mode
         run: |
@@ -49,7 +53,7 @@ jobs:
             **/.git*/**
             **/node_modules/**
             site.config.php
-            portfolio/**
+            ${{ env.PORTFOLIO_PATH }}/**
             cgi-bin/**
             photos/**
             cache/**
@@ -60,7 +64,7 @@ jobs:
             about/*.avif
             about/*.gif
 
-      - name: Sync portfolio app to portfolio/ via FTPS
+      - name: Sync portfolio app to ${{ env.PORTFOLIO_PATH }}/ via FTPS
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }}
@@ -69,8 +73,8 @@ jobs:
           protocol: ftps
           port: 21
           security: loose
-          local-dir: ./dev/
-          server-dir: ./portfolio/
+          local-dir: ./portfolio/
+          server-dir: ./${{ env.PORTFOLIO_PATH }}/
           dangerous-clean-slate: false
           state-name: .ftp-deploy-sync-state.json
           dry-run: ${{ inputs.dry_run }}
