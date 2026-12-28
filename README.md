@@ -23,7 +23,7 @@ php scripts/root_smoke_test.php        # 75 landing/about/blog/apps checks (isol
 node scripts/frontend_test.js                               # 96 frontend checks
 node scripts/baby_names_test.js                               # 30 baby-names app checks
 node scripts/responsive_test.js                              # 63 responsive/theming checks
-node scripts/consistency_test.js                             # 62 consistency/duplication checks
+node scripts/consistency_test.js                             # 63 consistency/duplication checks
 
 mkdir -p portfolio/photos portfolio/cache
 cp test_photos/*.jpg portfolio/photos/       # gitignored copies; never commit photos

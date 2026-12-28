@@ -238,6 +238,11 @@ console.log('Config & docs');
 for (const key of ['text', 'meta', 'social', 'about', 'blog', 'apps', 'portfolio', 'defaults', 'options', 'home', 'heading', 'cardTitle', 'cardDescription', 'titleSuffix', 'homeHref', 'homeLabel']) {
   check(defaultsPhp.includes(`'${key}'`) && examplePhp.includes(`'${key}'`) && readme.includes(`'${key}'`), `config key '${key}' present in defaults, example, and README`);
 }
+check(/scrollbar-color:\s*var\(--muted\)\s*transparent/.test(stylesCss)
+  && /::-webkit-scrollbar-thumb\s*\{[^}]*border-radius:\s*999px/.test(stylesCss)
+  && /::-webkit-scrollbar-track\s*\{[^}]*background:\s*transparent/.test(stylesCss)
+  && /data-portfolio-scrollbars/.test(appThemeJs),
+  'themed scrollbars use a transparent track and small rounded thumb across site and apps');
 check(!/^  push:/m.test(deployYml) && deployYml.includes('needs: test') && testYml.includes('workflow_call'), 'deploy remains manual-only and gated on tests');
 
 const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })

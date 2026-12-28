@@ -79,6 +79,18 @@
     return '';
   }
 
+  function ensureScrollbarStyle() {
+    if (document.querySelector('style[data-portfolio-scrollbars]')) return;
+    const style = document.createElement('style');
+    style.setAttribute('data-portfolio-scrollbars', '');
+    style.textContent = '* { scrollbar-width: thin; scrollbar-color: var(--muted, #7a7368) transparent; }'
+      + '::-webkit-scrollbar { width: 8px; height: 8px; }'
+      + '::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }'
+      + '::-webkit-scrollbar-thumb { background: var(--muted, #7a7368); border: 2px solid transparent; border-radius: 999px; background-clip: content-box; }'
+      + '::-webkit-scrollbar-thumb:hover { background: var(--ink, #221f1b); background-clip: content-box; }';
+    document.head.appendChild(style);
+  }
+
   function ensureThemeCss() {
     const href = themesHref();
     if (!href) return;
@@ -126,6 +138,7 @@
     if (density) applyDensity(density);
   }
 
+  ensureScrollbarStyle();
   ensureThemeCss();
   sync();
 

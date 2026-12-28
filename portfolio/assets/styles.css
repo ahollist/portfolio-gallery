@@ -34,6 +34,19 @@
 [data-density="balanced"] { --density: 1.25; }
 [data-density="spacious"] { --density: 1.5; }
 
+/* Themed scrollbars: transparent track, small rounded thumb in --muted. */
+* { scrollbar-width: thin; scrollbar-color: var(--muted) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--muted);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--ink); background-clip: content-box; }
+
 /* Smooth cross-page navigation where supported, plus a gentle fade fallback
    so switching between home and portfolio doesn't snap/flicker. */
 @view-transition {
