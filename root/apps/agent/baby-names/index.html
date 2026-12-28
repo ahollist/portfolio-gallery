@@ -75,9 +75,17 @@
 
     <!-- Compare -->
     <section class="bn-view" id="bn-compare" hidden>
-      <div class="bn-progress-row">
+      <div class="bn-toolbar">
+        <div class="bn-toolbar-actions">
+          <button type="button" class="bn-icon-btn" id="bn-undo" title="Undo (U)" aria-label="Undo last choice">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3 2 7l4 4"/><path d="M2 7h7a4 4 0 1 1 0 8H7"/></svg>
+          </button>
+          <button type="button" class="bn-icon-btn" id="bn-finish" title="Finish & rank (A)" aria-label="Finish and see power rankings">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 13.5h11"/><path d="M4.5 13.5V9M8 13.5V3.5M11.5 13.5V7"/></svg>
+          </button>
+        </div>
         <span class="bn-meta" id="bn-progress">0 / 0</span>
-        <span class="bn-meta" id="bn-leader">Leader: —</span>
+        <span class="bn-meta bn-toolbar-end" id="bn-leader">Leader: —</span>
       </div>
       <div class="bn-bar"><div class="bn-bar-fill" id="bn-bar-fill"></div></div>
 
@@ -101,15 +109,21 @@
         </div>
       </div>
 
-      <div class="bn-compare-actions">
-        <button type="button" class="bn-btn" id="bn-undo">Undo</button>
-        <button type="button" class="bn-btn bn-primary" id="bn-finish">Finish &amp; rank</button>
-      </div>
       <p class="bn-help">Click a name or press ← / → (or 1 / 2). × removes a name from the pool. U undoes, A opens analytics.</p>
     </section>
 
     <!-- Analytics -->
     <section class="bn-view" id="bn-analytics" hidden>
+      <div class="bn-toolbar">
+        <div class="bn-toolbar-actions">
+          <button type="button" class="bn-icon-btn" id="bn-resume" title="Keep comparing" aria-label="Keep comparing">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3"/><path d="M7 4 3 8l4 4"/></svg>
+          </button>
+          <button type="button" class="bn-icon-btn" id="bn-new" title="Start over" aria-label="Start over">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5V6H10"/></svg>
+          </button>
+        </div>
+      </div>
       <nav class="bn-tabs" role="tablist" aria-label="Analytics sections">
         <button type="button" class="bn-tab" data-tab="rankings" aria-selected="true">Power rankings</button>
         <button type="button" class="bn-tab" data-tab="stats" aria-selected="false">Stats</button>
@@ -122,10 +136,6 @@
           <span class="bn-meta" id="bn-rank-meta"></span>
         </div>
         <ol class="bn-rank-list" id="bn-rank-list"></ol>
-        <div class="bn-compare-actions">
-          <button type="button" class="bn-btn" id="bn-resume">Keep comparing</button>
-          <button type="button" class="bn-btn" id="bn-new">Start over</button>
-        </div>
       </div>
 
       <div class="bn-tab-panel" id="bn-panel-stats" hidden>
