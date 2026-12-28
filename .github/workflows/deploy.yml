@@ -63,6 +63,7 @@ jobs:
             about/*.webp
             about/*.avif
             about/*.gif
+            blog/posts/**
 
       - name: Sync portfolio app to ${{ env.PORTFOLIO_PATH }}/ via FTPS
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0

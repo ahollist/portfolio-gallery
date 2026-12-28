@@ -27,6 +27,12 @@ function runRoot(string $dir): string
     return (string) shell_exec('php ' . escapeshellarg($dir . '/index.php'));
 }
 
+function runBlogPost(string $dir, string $slug): string
+{
+    $cmd = '$_GET["post"]=' . var_export($slug, true) . '; require ' . var_export($dir . '/blog/index.php', true) . ';';
+    return (string) shell_exec('php -r ' . escapeshellarg($cmd));
+}
+
 $tmp = sys_get_temp_dir() . '/portfolio-root-smoke-' . getmypid();
 mkdir($tmp . '/pages', 0775, true);
 mkdir($tmp . '/assets', 0775, true);
@@ -39,6 +45,10 @@ copy($repoRoot . '/root/assets/site.css', $tmp . '/assets/site.css');
 mkdir($tmp . '/about', 0775, true);
 copy($repoRoot . '/root/about/index.php', $tmp . '/about/index.php');
 copy($repoRoot . '/root/assets/about.css', $tmp . '/assets/about.css');
+mkdir($tmp . '/blog/posts', 0775, true);
+copy($repoRoot . '/root/blog/index.php', $tmp . '/blog/index.php');
+copy($repoRoot . '/root/blog/markdown.php', $tmp . '/blog/markdown.php');
+copy($repoRoot . '/root/assets/blog.css', $tmp . '/assets/blog.css');
 copy($repoRoot . '/root/pages/portfolio.json', $tmp . '/pages/portfolio.json');
 copy($repoRoot . '/root/pages/example.json', $tmp . '/pages/example.json');
 
@@ -60,7 +70,7 @@ try {
       && str_contains($html, 'id="density-slider"'), 'shared settings menu markup present on landing page');
     check(str_contains($html, '/assets/prefs.js') && str_contains($html, '/assets/settings.js?v=1'), 'shared prefs and settings scripts loaded');
     check(str_contains($html, 'href="/portfolio/assets/themes.php?v=3"')
-      && str_contains($html, 'href="/portfolio/assets/styles.css?v=44"'), 'landing page loads portfolio theme and structural CSS');
+      && str_contains($html, 'href="/portfolio/assets/styles.css?v=45"'), 'landing page loads portfolio theme and structural CSS');
     check(str_contains($html, 'data-themes-url="/portfolio/assets/themes.php?manifest=1"'), 'settings menu points to portfolio theme manifest');
 
     $html = runRoot($tmp);
@@ -161,6 +171,35 @@ try {
     $aboutHtml = (string) shell_exec('php ' . escapeshellarg($tmp . '/about/index.php'));
     check(str_contains($aboutHtml, '<img src="portrait.jpg" alt="My portrait">'), 'uploaded about image renders from the about directory');
     check(str_contains($aboutHtml, '<figcaption class="about-caption">Morning &lt;light&gt;</figcaption>'), 'optional image caption renders escaped');
+
+    echo "Blog (single-file Markdown posts)\n";
+    check(!str_contains($html, 'href="/blog/"'), 'blog card hidden when disabled');
+    check(trim((string) shell_exec('php ' . escapeshellarg($tmp . '/blog/index.php'))) === 'Not found', 'blog returns 404 when disabled');
+
+    file_put_contents($tmp . '/site.config.php', "<?php\nreturn ['blog' => ['enabled' => true, 'title' => 'Field Notes', 'cardDescription' => 'Stories & <b>notes</b>']];\n");
+    $html = runRoot($tmp);
+    check(str_contains($html, 'href="/blog/"') && str_contains($html, '>Field Notes<')
+      && str_contains($html, 'Stories &amp; &lt;b&gt;notes&lt;/b&gt;'), 'enabled blog adds escaped card');
+
+    $blogIndex = (string) shell_exec('php ' . escapeshellarg($tmp . '/blog/index.php'));
+    check(str_contains($blogIndex, 'No posts yet'), 'empty blog shows drop-in hint');
+    check(str_contains($blogIndex, '/assets/blog.css?v=1') && str_contains($blogIndex, '<footer class="site-footer">')
+      && str_contains($blogIndex, 'class="home-link"'), 'blog shares themed layout, footer separator, and home link');
+
+    file_put_contents($tmp . '/blog/posts/first-light.md', "---\ntitle: First Light & Co.\ndate: 2026-12-27\nsummary: A quiet morning.\n---\n\nHello **world** & <script>alert(1)</script>.\n\n![Morning light](branch.jpg)\n\n## Notes\n\n- Cold air\n\n[Portfolio](/portfolio/)\n\n![Bad](javascript:alert(1))\n");
+    $blogIndex = (string) shell_exec('php ' . escapeshellarg($tmp . '/blog/index.php'));
+    check(str_contains($blogIndex, 'First Light &amp; Co.') && str_contains($blogIndex, 'A quiet morning.')
+      && str_contains($blogIndex, '/blog/?post=first-light'), 'blog index lists post title, summary, and link');
+    $postHtml = runBlogPost($tmp, 'first-light');
+    check(str_contains($postHtml, '<h1 class="site-title">First Light &amp; Co.</h1>')
+      && str_contains($postHtml, '2026-12-27')
+      && str_contains($postHtml, 'Hello <strong>world</strong> &amp; &lt;script&gt;alert(1)&lt;/script&gt;.'),
+      'blog post renders frontmatter and escaped inline Markdown');
+    check(str_contains($postHtml, '<figure class="blog-figure"><img src="/blog/posts/branch.jpg" alt="Morning light" loading="lazy"><figcaption class="blog-caption">Morning light</figcaption></figure>')
+      && !str_contains($postHtml, 'javascript:'), 'embedded image renders with caption and unsafe URLs are dropped');
+    check(str_contains($postHtml, '<h2>Notes</h2>') && str_contains($postHtml, '<li>Cold air</li>')
+      && str_contains($postHtml, '<a href="/portfolio/">Portfolio</a>'), 'blog post supports headings, lists, and links');
+    check(trim(runBlogPost($tmp, 'missing')) === 'Not found', 'missing post returns 404');
 } finally {
     exec('rm -rf ' . escapeshellarg($tmp));
 }

@@ -19,10 +19,10 @@ Requires PHP 8.4 with `exif`, `gd` (WebP), and `imagick`.
 ```bash
 php scripts/doctor.php                 # check PHP version, extensions, limits
 php scripts/smoke_test.php             # 50 backend checks (isolated temp fixtures)
-php scripts/root_smoke_test.php        # 41 landing page checks (isolated temp web root)
+php scripts/root_smoke_test.php        # 51 landing/about/blog checks (isolated temp web root)
 node scripts/frontend_test.js                               # 95 frontend checks
 node scripts/responsive_test.js                              # 62 responsive/theming checks
-node scripts/consistency_test.js                             # 50 consistency/duplication checks
+node scripts/consistency_test.js                             # 52 consistency/duplication checks
 
 mkdir -p portfolio/photos portfolio/cache
 cp test_photos/*.jpg portfolio/photos/       # gitignored copies; never commit photos
@@ -141,6 +141,12 @@ return [
         'imageAlt' => 'Portrait',
         'imageCaption' => '', // optional caption under the picture
     ],
+    'blog' => [
+        'enabled' => true,
+        'title' => 'Blog',
+        'cardDescription' => 'Notes, stories, and field reports.',
+        'order' => 30,
+    ],
     'portfolio' => ['path' => 'portfolio', 'cardTitle' => 'Portfolio', 'cardDescription' => '...'],
     'defaults' => ['theme' => 'cream', 'density' => 'compact', 'tagsVisible' => true],
     'options' => ['gpsEnabled' => false, 'linkOriginals' => false, 'lightboxOriginals' => true],
@@ -150,6 +156,7 @@ return [
 - `text.home.*` / `text.portfolio.*` — distinct visible copy per page: `heading` (each page's `<h1>`), plus `tagline`/`footer` (home) and `homeLabel` (portfolio back-link text).
 - `meta.home.*` / `meta.portfolio.*` — distinct browser `<title>` (optional `title`, else `heading` + `titleSuffix`) and `<meta name="description">` per page; `meta.titleSuffix` and `meta.homeHref` are shared.
 - `social.mode` / `social.links` — header social links anchored bottom-right on both pages, rendered in config order. `mode` is `'icon'` (theme-consistent SVG icons), `'text'` (labels), or `'both'`. Each key is a platform name (e.g. `github`, `instagram`, `facebook`, `x`, `linkedin`, `youtube`, `bluesky`, `flickr`, `pinterest`, `mastodon`, `email`, or any custom key with a generic icon); the value is a URL string (`https://` or `mailto:`) or `['url' => ..., 'label' => ...]` for a custom display name. Icons use `currentColor` so they follow the active theme, and no icon SVG markup is emitted when `links` is empty.
+- `blog.*` — optional blog at `example.com/blog/` and its landing card; hidden (404) while `enabled` is `false`. Posts are single Markdown files dropped directly into `public_html/blog/posts/` (excluded from deploys), no build step.
 - `about.*` — optional About page at `example.com/about/` and its landing card. Card and page are hidden (404) while `enabled` is `false`; `title`, `cardDescription`, `order`, `description` (blank lines separate paragraphs, HTML-escaped), `imageAlt`, and optional `imageCaption` are all config-driven. Upload a picture directly to `public_html/about/portrait.jpg` (or set `image` to another filename) — no deploy needed for the picture, and deploy excludes `about/*.{jpg,jpeg,png,webp,avif,gif}` so your upload is never overwritten. Large pictures are capped to `min(100%, 20rem * density)` wide and `min(55vh, 26rem * density)` tall so they fit their column without upscaling; until a picture is uploaded, a subtle placeholder reserves the space.
 - `portfolio.*` — web-root-relative path (`path`, also the default link for cards without `href`) and authoritative `cardTitle`/`cardDescription` for the portfolio card on the landing page (they take priority over `root/pages/portfolio.json`; that manifest only sets `order`, `href`, and `visible`).
 - `defaults.*` — starting theme, density detent, and Tags visibility for new visitors (visitor `localStorage` preferences win).
@@ -179,6 +186,32 @@ Omit `href` to use `/<portfolio.path>/`; set `"visible": false` to hide a card. 
 ### About page
 
 Enable the `about` section in `site.config.php`, write your `description`, and upload `public_html/about/portrait.jpg` (or set `about.image` to another filename). The landing page shows an **About** card and `/about/` renders the description beside the picture in columns aligned to the page/header-separator width (below `760px`, the text stacks above the picture); large pictures are capped to fit their column without upscaling. All pages follow the same template: header separator → page-specific content → footer separator (`--gap-section`). Everything uses the same themes, fonts, colors, fixed top-left Home link, settings menu, and header social links. When `enabled` is `false`, no card is shown and `/about/` returns 404.
+
+### Blog (drop-in Markdown posts)
+
+Enable the `blog` section in `site.config.php`, then upload a single `.md` file into `public_html/blog/posts/` (no deploy or build step; `blog/posts/**` is excluded from deploys). Example `first-light.md`:
+
+```markdown
+---
+title: First Light
+date: 2026-12-27
+summary: A short walk before sunrise.
+---
+
+A paragraph with **bold**, *italic*, and [a link](/portfolio/).
+
+![Morning branches](branch.jpg)
+
+## Notes
+
+- Cold air
+- Soft shadows
+```
+
+- `/blog/` lists posts newest-first (by `date`, falling back to file mtime); `/blog/?post=first-light` renders the post.
+- Supported Markdown: `##`/`###` headings, paragraphs, bullet lists, `**bold**`, `*italic*`, `[links](url)`, and `![caption](image.jpg)` images with captions.
+- Upload images alongside the `.md` file in `public_html/blog/posts/` (e.g. `branch.jpg`); images are capped to fit the content column without frames or upscaling, captions use the shared eyebrow typography, and all HTML is escaped with URL allowlisting (`https?://`, `mailto:`, `/`, or safe relative paths).
+- The page follows the same template as the other pages: header separator → post/content → footer separator, with the shared themes, settings menu, social links, and fixed top-left Home link.
 
 ### Privacy note
 

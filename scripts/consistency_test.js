@@ -90,7 +90,11 @@ const aboutCss = read('root/assets/about.css');
 check(!/#[0-9a-fA-F]{3,6}|rgba?\(/.test(siteCss)
   && !/#[0-9a-fA-F]{3,6}/.test(stylesCss)
   && !/#[0-9a-fA-F]{3,6}|rgba?\(/.test(aboutCss)
+  && !/#[0-9a-fA-F]{3,6}|rgba?\(/.test(read('root/assets/blog.css'))
   && !/rgba\(12, 11, 10/.test(stylesCss), 'structural CSS has no hardcoded palette colors');
+check(deployYml.includes('blog/posts/**')
+  && /\.blog-caption/.test(stylesCss) && /\.blog-date/.test(stylesCss) && /\.blog-back/.test(stylesCss),
+  'blog posts are host-only, excluded from deploys, and use shared eyebrow typography');
 check(/rootLayoutHead\(/.test(rootPhp) && /rootLayoutHead\(/.test(read('root/about/index.php'))
   && /href="\/assets\/site\.css/.test(layoutPhp)
   && !/href="assets\//.test(layoutPhp)
@@ -158,7 +162,7 @@ for (const helper of ['function setGlideOpen', 'function applyTheme', 'function 
 }
 
 console.log('Config & docs');
-for (const key of ['text', 'meta', 'social', 'about', 'portfolio', 'defaults', 'options', 'home', 'heading', 'cardTitle', 'cardDescription', 'titleSuffix', 'homeHref', 'homeLabel']) {
+for (const key of ['text', 'meta', 'social', 'about', 'blog', 'portfolio', 'defaults', 'options', 'home', 'heading', 'cardTitle', 'cardDescription', 'titleSuffix', 'homeHref', 'homeLabel']) {
   check(defaultsPhp.includes(`'${key}'`) && examplePhp.includes(`'${key}'`) && readme.includes(`'${key}'`), `config key '${key}' present in defaults, example, and README`);
 }
 check(!/^  push:/m.test(deployYml) && deployYml.includes('needs: test') && testYml.includes('workflow_call'), 'deploy remains manual-only and gated on tests');

@@ -57,6 +57,13 @@ return [
         'imageAlt' => 'Portrait',
         'imageCaption' => '', // optional caption under the picture
     ],
+    // Optional blog at /blog/ with single-file Markdown posts in blog/posts/.
+    'blog' => [
+        'enabled' => false,
+        'title' => 'Blog',
+        'cardDescription' => 'Notes, stories, and field reports.',
+        'order' => 30,
+    ],
     'portfolio' => [
         // Web-root-relative path; 'portfolio' => example.com/portfolio/
         'path' => 'portfolio',

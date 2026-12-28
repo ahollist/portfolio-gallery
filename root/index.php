@@ -12,6 +12,7 @@ $homeText = $cfg['text']['home'] ?? [];
 $homeMeta = $cfg['meta']['home'] ?? [];
 $portfolio = $cfg['portfolio'] ?? [];
 $about = $cfg['about'] ?? [];
+$blog = $cfg['blog'] ?? [];
 
 $title = (string) ($homeText['heading'] ?? 'Photography Portfolio');
 $tagline = (string) ($homeText['tagline'] ?? '');
@@ -84,6 +85,14 @@ if (($about['enabled'] ?? false) === true) {
         'href' => '/about/',
         'description' => (string) ($about['cardDescription'] ?? ''),
         'order' => isset($about['order']) && is_numeric($about['order']) ? (float) $about['order'] : 20.0,
+    ];
+}
+if (($blog['enabled'] ?? false) === true) {
+    $cards[] = [
+        'title' => (string) ($blog['title'] ?? 'Blog'),
+        'href' => '/blog/',
+        'description' => (string) ($blog['cardDescription'] ?? ''),
+        'order' => isset($blog['order']) && is_numeric($blog['order']) ? (float) $blog['order'] : 30.0,
     ];
 }
 usort($cards, static fn (array $a, array $b): int => ($a['order'] <=> $b['order']) ?: strcmp($a['title'], $b['title']));

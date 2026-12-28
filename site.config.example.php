@@ -55,6 +55,13 @@ return [
         'imageAlt' => 'Portrait',
         // 'imageCaption' => 'Portrait in morning light',
     ],
+    // Optional blog at /blog/ (card hidden while 'enabled' is false).
+    'blog' => [
+        'enabled' => false,
+        'title' => 'Blog',
+        'cardDescription' => 'Notes, stories, and field reports.',
+        'order' => 30,
+    ],
     // 'portfolio' => [
     //     'path' => 'portfolio',
     //     'cardTitle' => 'Portfolio',

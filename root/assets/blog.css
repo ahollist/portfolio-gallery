@@ -1,0 +1,74 @@
+/* Blog list and post body — constrained to page bounds, themed via shared tokens. */
+.blog-layout {
+  width: 100%;
+  color: var(--ink);
+  line-height: 1.7;
+}
+
+.blog-post, .blog-list { max-width: 68ch; }
+
+.blog-post h2, .blog-post h3 {
+  margin: var(--s-5) 0 var(--s-3);
+  font-family: var(--font-serif);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.blog-post h2 { font-size: 1.6rem; }
+.blog-post h3 { font-size: 1.25rem; }
+.blog-post p { margin: 0 0 var(--s-4); }
+.blog-post ul { margin: 0 0 var(--s-4); padding-left: var(--s-5); }
+.blog-post a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.blog-post a:focus-visible, .blog-item-link:focus-visible, .blog-back:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 3px;
+}
+
+.blog-date { margin: 0 0 var(--s-4); }
+.blog-post .blog-date { margin-bottom: var(--s-5); }
+
+/* Embedded photos with captions fit the column without frames or upscaling. */
+.blog-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: var(--s-5) 0;
+}
+
+.blog-figure img {
+  display: block;
+  width: auto;
+  max-width: min(100%, calc(24rem * var(--density)));
+  max-height: min(60vh, calc(32rem * var(--density)));
+  height: auto;
+  object-fit: contain;
+}
+
+.blog-caption { padding: var(--s-2) var(--s-3); text-align: center; }
+
+.blog-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.blog-item {
+  padding-bottom: var(--s-4);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.blog-item-link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.blog-item-title { font-family: var(--font-serif); font-size: 1.25rem; }
+.blog-item-summary { color: var(--muted); font-size: 0.8rem; line-height: 1.5; }
+.blog-back { display: inline-block; margin-top: var(--s-5); text-decoration: none; }
+.blog-back:hover { color: var(--ink); }

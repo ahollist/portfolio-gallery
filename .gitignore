@@ -8,4 +8,5 @@ root/about/*.png
 root/about/*.webp
 root/about/*.avif
 root/about/*.gif
+root/blog/posts/
 .DS_Store

@@ -18,7 +18,7 @@ function rootLayoutHead(array $cfg, string $pageTitle, string $description, stri
   <meta name="description" content="<?= siteEscape($description) ?>">
   <script src="/assets/prefs.js"></script>
   <link rel="stylesheet" href="<?= siteEscape($appBase) ?>assets/themes.php?v=3">
-  <link rel="stylesheet" href="<?= siteEscape($appBase) ?>assets/styles.css?v=44">
+  <link rel="stylesheet" href="<?= siteEscape($appBase) ?>assets/styles.css?v=45">
   <link rel="stylesheet" href="/assets/site.css?v=10">
   <?php if ($extraCss !== ''): ?>
     <?php
