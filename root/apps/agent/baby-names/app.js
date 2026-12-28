@@ -41,7 +41,7 @@
     view: 'setup', analyticsTab: 'rankings',
     gender: 'boy', lastName: '', startYear: 1990, endYear: 2025, poolSize: 50,
     pool: [], results: {}, history: [], excluded: [],
-    queue: [], currentPair: null, target: 0,
+    currentPair: null, target: 0,
     offline: false, other: null,
   };
 
@@ -142,8 +142,8 @@
 
   function buildPool(data, gender, size) {
     if (gender === 'boy' || gender === 'girl') {
-      return data[gender === 'boy' ? 'boys' : 'girls'].slice(0, size).map((e) => ({
-        name: e.name, bestRank: e.bestRank, lean: gender,
+      return data[gender === 'boy' ? 'boys' : 'girls'].slice(0, size).map((e, seed) => ({
+        name: e.name, bestRank: e.bestRank, lean: gender, seed,
       }));
     }
     const boys = new Map(data.boys.map((e) => [e.name, e]));
@@ -160,38 +160,47 @@
       });
     }
     combined.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
-    return combined.slice(0, size).map(({ name, bestRank, lean }) => ({ name, bestRank, lean }));
+    return combined.slice(0, size).map(({ name, bestRank, lean }, seed) => ({ name, bestRank, lean, seed }));
   }
 
   /* ---- Pairing & Elo ---- */
 
-  function refillQueue() {
-    const seen = (name) => (state.results[name] ? state.results[name].seen : 0);
-    const min = Math.min(...state.pool.map((p) => seen(p.name)));
-    const group = state.pool.filter((p) => seen(p.name) <= min + 1).map((p) => p.name);
-    shuffle(group);
-    group.sort((a, b) => (state.results[a] ? state.results[a].elo : ELO_START) - (state.results[b] ? state.results[b].elo : ELO_START));
-    state.queue = group;
+  function pairKey(a, b) {
+    return [a, b].sort().join('|');
+  }
+
+  function pickWeighted(list, progress) {
+    // Early on, strongly favor top-ranked names; flatten the bias over time.
+    const bias = 2 - progress;
+    const weights = list.map((_, i) => 1 / Math.pow(i + 1, bias));
+    const total = weights.reduce((sum, w) => sum + w, 0);
+    let target = Math.random() * total;
+    for (let i = 0; i < list.length; i++) {
+      target -= weights[i];
+      if (target <= 0) return list[i];
+    }
+    return list[list.length - 1];
   }
 
   function nextPair() {
-    if (state.queue.length < 2) refillQueue();
-    let left = state.queue.shift();
-    let right = state.queue.shift();
-    const recent = state.history.slice(-6).map((h) => [h.left, h.right].sort().join('|'));
-    let tries = 0;
-    while (left === right || recent.includes([left, right].sort().join('|'))) {
-      if (state.queue.length === 0) refillQueue();
-      right = state.queue.shift();
-      if (++tries > 20) break;
-    }
-    if (left === right) {
-      const alt = state.pool.find((p) => p.name !== left);
-      right = alt ? alt.name : left;
-    }
-    resultFor(left).seen += 1;
-    resultFor(right).seen += 1;
-    return [left, right];
+    const ranked = rankings();
+    if (ranked.length < 2) return null;
+    const progress = Math.min(1, state.history.length / Math.max(1, state.target));
+    // Active window grows from the top quarter of the pool to the whole pool.
+    const window = Math.min(ranked.length, Math.max(6, Math.round(ranked.length * (0.25 + 0.75 * progress))));
+    const active = ranked.slice(0, window);
+    const minSeen = Math.min(...active.map((r) => r.seen));
+    const fresh = active.filter((r) => r.seen <= minSeen + 2);
+    const first = pickWeighted(fresh, progress).name;
+    const recent = new Set(state.history.slice(-6).map((h) => pairKey(h.left, h.right)));
+    // Second pick stays close in current Elo so matchups track rank changes.
+    const second = active
+      .filter((r) => r.name !== first && !recent.has(pairKey(first, r.name)))
+      .sort((a, b) => (a.seen - b.seen) * 25 + Math.abs(a.elo - resultFor(first).elo) - Math.abs(b.elo - resultFor(first).elo))[0]
+      || ranked.find((r) => r.name !== first);
+    resultFor(first).seen += 1;
+    resultFor(second.name).seen += 1;
+    return [first, second.name];
   }
 
   function recordChoice(winner, loser) {
@@ -217,9 +226,8 @@
     Object.assign(state.results[last.left], last.beforeLeft);
     Object.assign(state.results[last.right], last.beforeRight);
     state.currentPair = [last.left, last.right];
-    state.queue.unshift(last.right, last.left);
-    saveSession();
     showPair();
+    saveSession();
   }
 
   function excludeName(side) {
@@ -228,11 +236,10 @@
     const entry = state.pool.find((p) => p.name === name);
     if (!entry) return;
     state.pool = state.pool.filter((p) => p.name !== name);
-    state.queue = state.queue.filter((n) => n !== name);
     state.excluded.push(entry);
     state.currentPair = null;
-    saveSession();
     showPair();
+    saveSession();
   }
 
   function restoreName(name) {
@@ -248,7 +255,7 @@
   function rankings() {
     return state.pool
       .map((p) => ({ ...p, ...(state.results[p.name] || { elo: ELO_START, wins: 0, losses: 0, seen: 0, streak: 0, bestStreak: 0 }) }))
-      .sort((a, b) => b.elo - a.elo || b.wins - a.wins || a.name.localeCompare(b.name));
+      .sort((a, b) => b.elo - a.elo || b.wins - a.wins || (a.seed ?? 0) - (b.seed ?? 0) || a.name.localeCompare(b.name));
   }
 
   /* ---- Views & rendering ---- */
@@ -266,6 +273,7 @@
         ? 'Power rankings, stats, and share codes.'
         : 'Two names at a time. Pick your favorite.';
     if (view === 'analytics') showTab(state.analyticsTab);
+    if (view === 'compare') showPair();
     if (state.pool.length) saveSession();
   }
 
@@ -332,8 +340,8 @@
       showTab('rankings');
       return;
     }
-    saveSession();
     showPair();
+    saveSession();
   }
 
   function renderRankings() {
@@ -434,10 +442,14 @@
 
   /* ---- Share codes ---- */
 
+  function topCompared() {
+    return rankings().filter((r) => r.seen > 0).slice(0, SHARE_TOP);
+  }
+
   function encodeCode() {
     const payload = {
       v: 1, g: state.gender, l: state.lastName, c: state.history.length,
-      r: rankings().slice(0, SHARE_TOP).map((r) => r.name),
+      r: topCompared().map((r) => r.name),
     };
     const bytes = new TextEncoder().encode(JSON.stringify(payload));
     let binary = '';
@@ -474,7 +486,7 @@
     title.textContent = `Their results · ${genderLabel(other.gender)} · ${other.comparisons} comparisons`;
     box.append(title);
 
-    const mine = rankings().slice(0, SHARE_TOP).map((r) => r.name);
+    const mine = topCompared().map((r) => r.name);
     const theirs = other.names;
     const shared = mine.filter((n) => theirs.includes(n));
     const topMine = mine.slice(0, 10);
@@ -544,6 +556,10 @@
       tmp.select();
       try { ok = document.execCommand('copy'); } catch (_) {}
       tmp.remove();
+      if (!ok) {
+        const target = button === ui.copy ? ui.shareCode : null;
+        if (target && target.select) { target.focus(); target.select(); }
+      }
     }
     const original = button.textContent;
     button.textContent = ok ? 'Copied' : 'Select & copy manually';
@@ -558,13 +574,14 @@
       gender: state.gender, lastName: state.lastName,
       startYear: state.startYear, endYear: state.endYear, poolSize: state.poolSize,
       pool: state.pool, results: state.results, history: state.history, excluded: state.excluded,
-      queue: state.queue, currentPair: state.currentPair, target: state.target, offline: state.offline,
+      currentPair: state.currentPair, target: state.target, offline: state.offline,
     });
   }
 
   function restoreSession() {
     const saved = readJson('babynames-session-v1');
     if (!saved || !Array.isArray(saved.pool) || !saved.pool.length || !Array.isArray(saved.history)) return false;
+    saved.pool.forEach((p, i) => { if (typeof p.seed !== 'number') p.seed = i; });
     Object.assign(state, {
       gender: ['boy', 'girl', 'all'].includes(saved.gender) ? saved.gender : 'boy',
       lastName: String(saved.lastName || '').slice(0, 40),
@@ -573,7 +590,6 @@
       poolSize: Number(saved.poolSize) || 50,
       pool: saved.pool, results: saved.results || {}, history: saved.history,
       excluded: Array.isArray(saved.excluded) ? saved.excluded : [],
-      queue: Array.isArray(saved.queue) ? saved.queue : [],
       currentPair: saved.currentPair || null,
       target: Number(saved.target) || saved.pool.length * 3,
       offline: Boolean(saved.offline),
@@ -596,7 +612,6 @@
     state.results = {};
     state.history = [];
     state.excluded = [];
-    state.queue = [];
     state.currentPair = null;
     state.other = null;
     state.offline = false;
@@ -622,7 +637,7 @@
 
   async function startComparison() {
     const setup = readSetup();
-    Object.assign(state, setup, { results: {}, history: [], excluded: [], queue: [], currentPair: null, other: null });
+    Object.assign(state, setup, { results: {}, history: [], excluded: [], currentPair: null, other: null });
     ui.otherResults.hidden = true;
     notice('');
     ui.start.disabled = true;

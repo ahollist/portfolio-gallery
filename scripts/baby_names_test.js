@@ -93,6 +93,8 @@ function boot({ fetchImpl, store, href = 'http://localhost/apps/agent/baby-names
     getElementById: $,
     querySelector(sel) {
       if (sel === 'input[name="gender"]:checked') return radios.find((r) => r.checked) || null;
+      const match = sel.match(/^input\[name="gender"\]\[value="([^"]+)"\]$/);
+      if (match) return radios.find((r) => r.value === match[1]) || null;
       return null;
     },
     querySelectorAll(sel) { return sel === '.bn-tab' ? tabs : []; },
@@ -155,17 +157,23 @@ function mockFetch(url) {
   check($('bn-progress').textContent.startsWith('Match 1 /'), 'choice advances match counter');
   check($('bn-left-name').textContent !== firstLeft || $('bn-right-name').textContent !== firstRight,
     'next pair shown after a choice');
+  const resumed = boot({ fetchImpl: mockFetch, store });
+  check(!resumed.$('bn-compare').hidden && resumed.$('bn-progress').textContent.startsWith('Match 1 /')
+    && resumed.$('bn-left-name').textContent === $('bn-left-name').textContent
+    && resumed.$('bn-right-name').textContent === $('bn-right-name').textContent,
+    'refresh restores the same session, progress, and current pair');
   $('bn-undo').click();
   check($('bn-left-name').textContent === firstLeft && $('bn-right-name').textContent === firstRight,
     'undo restores previous pair');
   $('bn-right-x').click();
   check($('bn-left-name').textContent !== firstRight && $('bn-right-name').textContent !== firstRight,
     'x removes a name from the active pool');
+  const secondLeft = $('bn-left-name').textContent;
   $('bn-left').click();
   $('bn-finish').click();
   check(!$('bn-analytics').hidden && !$('bn-panel-rankings').hidden, 'finish opens power rankings');
   const topRow = $('bn-rank-list').children[0];
-  check(Boolean(topRow) && topRow.textContent.includes(firstLeft), 'winner of first choice leads power rankings');
+  check(Boolean(topRow) && topRow.textContent.includes(secondLeft), 'winner of the latest choice leads power rankings');
   check(!$('bn-rank-list').textContent.includes(firstRight), 'excluded name does not appear in rankings');
   check($('bn-rank-meta').textContent.includes('1 comparison'), 'rankings show comparison count');
 
@@ -182,6 +190,11 @@ function mockFetch(url) {
   app.tabs.find((t) => t.dataset.tab === 'share').click();
   const code = $('bn-share-code').value;
   check(code.length > 20 && /^[A-Za-z0-9_-]+$/.test(code), 'share code generated in URL-safe form');
+  const b64 = code.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - code.length % 4) % 4);
+  const decoded = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))));
+  check(decoded.v === 1 && decoded.g === 'boy' && decoded.l === 'Smith'
+    && decoded.c === 1 && decoded.r[0] === secondLeft.replace(' Smith', ''),
+    'share code payload contains session setup and current top-ranked name');
 
   const shared = boot({
     fetchImpl: mockFetch, store,
@@ -198,6 +211,26 @@ function mockFetch(url) {
   await flush();
   check(!offline.$('bn-compare').hidden && offline.$('bn-notice').textContent.includes('sample list'),
     'failed live fetch falls back to built-in sample list');
+
+  const bigFetch = () => {
+    const boys = Array.from({ length: 30 }, (_, i) => `Rank${String(i + 1).padStart(2, '0')}`);
+    return Promise.resolve({ ok: true, json: () => Promise.resolve({ boys, girls: boys }) });
+  };
+  const big = boot({ fetchImpl: bigFetch, store: new Map() });
+  big.$('bn-start').click();
+  await flush();
+  const rankOf = (text) => Number((text.match(/Rank(\d+)/) || [])[1] || 99);
+  check(rankOf(big.$('bn-left-name').textContent) <= 8 && rankOf(big.$('bn-right-name').textContent) <= 8,
+    'first matchups are drawn from the top quarter of ranked names');
+  let sawLower = false;
+  for (let i = 0; i < 60; i++) {
+    big.$('bn-left').click();
+    if (rankOf(big.$('bn-left-name').textContent) > 12 || rankOf(big.$('bn-right-name').textContent) > 12) {
+      sawLower = true;
+      break;
+    }
+  }
+  check(sawLower, 'lower-ranked names mix into matchups as comparisons continue');
 
   const exhaust = boot({ fetchImpl: mockFetch, store: new Map() });
   exhaust.$('bn-start').click();

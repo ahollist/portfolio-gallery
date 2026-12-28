@@ -132,7 +132,10 @@ check(/portfolio-theme/.test(appThemeJs) && /portfolio-density/.test(appThemeJs)
       && bn.indexOf('id="bn-resume"') < bn.indexOf('class="bn-tabs"');
   })()
   && /<option value="25">25<\/option>/.test(read('root/apps/agent/baby-names/index.html'))
-  && JSON.parse(read('root/apps/agent/baby-names/app.json')).entry === 'index.html',
+  && JSON.parse(read('root/apps/agent/baby-names/app.json')).entry === 'index.html'
+  && /function pickWeighted/.test(read('root/apps/agent/baby-names/app.js'))
+  && /function topCompared/.test(read('root/apps/agent/baby-names/app.js'))
+  && !/state\.queue/.test(read('root/apps/agent/baby-names/app.js')),
   'apps can opt into site themes and example apps use them without overriding shared tokens');
 check(/rootLayoutHead\(/.test(rootPhp) && /rootLayoutHead\(/.test(read('root/about/index.php'))
   && /href="\/assets\/site\.css/.test(layoutPhp)
