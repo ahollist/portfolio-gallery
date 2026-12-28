@@ -148,17 +148,19 @@ function mockFetch(url) {
   await flush();
   check(fetchCalls === 2, 'fetches one SSA JSON file per selected year');
   check(!$('bn-compare').hidden && $('bn-setup').hidden, 'comparison screen shown after loading');
+  check($('bn-analytics-back').hidden, 'analytics back arrow is hidden during comparison');
   check($('bn-left-name').textContent.endsWith(' Smith') && $('bn-right-name').textContent.endsWith(' Smith'),
     'last name appended to both choices');
 
   const firstLeft = $('bn-left-name').textContent;
   const firstRight = $('bn-right-name').textContent;
   $('bn-left').click();
-  check($('bn-progress').textContent.startsWith('Match 1 /'), 'choice advances match counter');
+  check(!$('bn-undo').disabled && $('bn-leader').textContent.startsWith('Leader:'),
+    'choice enables Undo and updates leader');
   check($('bn-left-name').textContent !== firstLeft || $('bn-right-name').textContent !== firstRight,
     'next pair shown after a choice');
   const resumed = boot({ fetchImpl: mockFetch, store });
-  check(!resumed.$('bn-compare').hidden && resumed.$('bn-progress').textContent.startsWith('Match 1 /')
+  check(!resumed.$('bn-compare').hidden && !resumed.$('bn-undo').disabled
     && resumed.$('bn-left-name').textContent === $('bn-left-name').textContent
     && resumed.$('bn-right-name').textContent === $('bn-right-name').textContent,
     'refresh restores the same session, progress, and current pair');
@@ -205,8 +207,8 @@ function mockFetch(url) {
   check(!$('bn-analytics').hidden && !$('bn-panel-share').hidden,
     'Resume saved session returns to the saved view');
   $('bn-analytics-back').click();
-  check(!$('bn-compare').hidden && $('bn-progress').textContent.startsWith('Match 1 /'),
-    'Keep comparing returns to the saved comparison');
+  check(!$('bn-compare').hidden && !$('bn-undo').disabled && $('bn-analytics-back').hidden,
+    'Keep comparing returns to the saved comparison and hides the back arrow');
 
   const shared = boot({
     fetchImpl: mockFetch, store,
@@ -248,7 +250,7 @@ function mockFetch(url) {
   exhaust.$('bn-start').click();
   await flush();
   for (let i = 0; i < 5; i++) exhaust.$('bn-right-x').click();
-  check(exhaust.$('bn-progress').textContent === 'Pool exhausted'
+  check(exhaust.$('bn-leader').textContent === 'Restore excluded names or start over'
     && exhaust.$('bn-notice').textContent.includes('Restore'),
     'excluding down to fewer than two names shows a clear recovery message');
 

@@ -21,7 +21,7 @@
     startYear: $('bn-year-start'), endYear: $('bn-year-end'), pool: $('bn-pool'),
     start: $('bn-start'), resumeSession: $('bn-resume-session'), loadCode: $('bn-load-code'),
     codeBox: $('bn-code-box'), codeInput: $('bn-code-input'), codeApply: $('bn-code-apply'),
-    progress: $('bn-progress'), leader: $('bn-leader'), bar: $('bn-bar-fill'),
+    leader: $('bn-leader'),
     left: $('bn-left'), right: $('bn-right'),
     leftX: $('bn-left-x'), rightX: $('bn-right-x'),
     leftName: $('bn-left-name'), rightName: $('bn-right-name'),
@@ -41,7 +41,7 @@
     view: 'setup', analyticsTab: 'rankings',
     gender: 'boy', lastName: '', startYear: 1990, endYear: 2025, poolSize: 50,
     pool: [], results: {}, history: [], excluded: [],
-    currentPair: null, target: 0,
+    currentPair: null,
     offline: false, other: null,
   };
 
@@ -185,7 +185,7 @@
   function nextPair() {
     const ranked = rankings();
     if (ranked.length < 2) return null;
-    const progress = Math.min(1, state.history.length / Math.max(1, state.target));
+    const progress = Math.min(1, state.history.length / Math.max(1, state.pool.length * 3));
     // Active window grows from the top quarter of the pool to the whole pool.
     const window = Math.min(ranked.length, Math.max(6, Math.round(ranked.length * (0.25 + 0.75 * progress))));
     const active = ranked.slice(0, window);
@@ -299,15 +299,13 @@
       ui.rightName.textContent = '';
       ui.leftMeta.textContent = '';
       ui.rightMeta.textContent = '';
-      ui.progress.textContent = 'Pool exhausted';
-      ui.bar.style.width = '100%';
       ui.leader.textContent = 'Restore excluded names or start over';
       ui.undo.disabled = state.history.length === 0;
       ui.leftX.disabled = ui.rightX.disabled = true;
       notice('You excluded too many names. Restore them in Analytics → Stats, or start over.');
       return;
     }
-    if (ui.progress.textContent === 'Pool exhausted') notice('');
+    if (ui.leader.textContent === 'Restore excluded names or start over') notice('');
     if (!state.currentPair) state.currentPair = nextPair();
     const [left, right] = state.currentPair;
     ui.leftName.textContent = fullName(left);
@@ -322,8 +320,6 @@
     ui.leftMeta.textContent = meta(left);
     ui.rightMeta.textContent = meta(right);
     const done = state.history.length;
-    ui.progress.textContent = `Match ${done} / ${state.target}`;
-    ui.bar.style.width = `${Math.min(100, Math.round((done / Math.max(1, state.target)) * 100))}%`;
     const top = rankings()[0];
     ui.leader.textContent = top && top.seen ? `Leader: ${top.name} (${top.elo})` : 'Leader: —';
     ui.undo.disabled = done === 0;
@@ -335,11 +331,6 @@
     const loser = side === 'left' ? state.currentPair[1] : state.currentPair[0];
     recordChoice(winner, loser);
     state.currentPair = null;
-    if (state.history.length >= state.target) {
-      showView('analytics');
-      showTab('rankings');
-      return;
-    }
     showPair();
     saveSession();
   }
@@ -583,7 +574,7 @@
       gender: state.gender, lastName: state.lastName,
       startYear: state.startYear, endYear: state.endYear, poolSize: state.poolSize,
       pool: state.pool, results: state.results, history: state.history, excluded: state.excluded,
-      currentPair: state.currentPair, target: state.target, offline: state.offline,
+      currentPair: state.currentPair, offline: state.offline,
     });
   }
 
@@ -600,7 +591,6 @@
       pool: saved.pool, results: saved.results || {}, history: saved.history,
       excluded: Array.isArray(saved.excluded) ? saved.excluded : [],
       currentPair: saved.currentPair || null,
-      target: Number(saved.target) || saved.pool.length * 3,
       offline: Boolean(saved.offline),
     });
     const radio = document.querySelector(`input[name="gender"][value="${state.gender}"]`);
@@ -649,7 +639,6 @@
     }
     ui.start.disabled = false;
     ui.start.textContent = 'Start comparing';
-    state.target = Math.min(state.pool.length * 3, 1200);
     showView('compare');
     showPair();
   }

@@ -16,7 +16,7 @@ body { margin: 0; }
   color: var(--ink, #2b2b28);
   font: 14px/1.5 var(--bn-sans);
 }
-.bn-app [hidden] { display: none !important; }
+.bn-app [hidden], .bn-icon-btn[hidden] { display: none !important; }
 .bn-main { flex: 1; display: flex; flex-direction: column; }
 
 /* Fixed top corners mirror the site's home-link and borderless settings toggle. */
@@ -153,9 +153,6 @@ body { margin: 0; }
 }
 .bn-toolbar-actions { display: flex; gap: 0.25rem; }
 .bn-toolbar-end { margin-left: auto; }
-.bn-bar { height: 3px; margin: 0.6rem 0 var(--bn-space); background: var(--hairline, #d8d2c8); border-radius: 2px; overflow: hidden; }
-.bn-bar-fill { height: 100%; width: 0; background: var(--active, #221f1b); transition: width var(--bn-dur) ease; }
-
 .bn-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 0.6rem; margin-top: var(--bn-space); }
 .bn-name-card {
   position: relative;
@@ -266,6 +263,6 @@ body { margin: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bn-btn, .bn-choice span, .bn-name-card, .bn-bar-fill { transition: none; }
+  .bn-btn, .bn-choice span, .bn-name-card { transition: none; }
   .bn-name-card:hover { transform: none; }
 }

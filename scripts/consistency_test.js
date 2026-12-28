@@ -156,8 +156,18 @@ check(/var\(--(?:bg|surface|ink|muted|hairline|active),/.test(babyCss)
   && JSON.parse(read('root/apps/agent/baby-names/app.json')).entry === 'index.html'
   && /function pickWeighted/.test(babyJs)
   && /function topCompared/.test(babyJs)
-  && !/state\.queue/.test(babyJs),
+  && /\.bn-icon-btn\[hidden\]/.test(babyCss)
+  && !babyHtml.includes('id="bn-progress"')
+  && !babyCss.includes('.bn-bar')
+  && !/state\.target|state\.queue/.test(babyJs),
   'apps can opt into site themes and example apps stay consistent without overriding shared tokens');
+check(/id="snake-settings-btn"/.test(snakeHtml)
+  && /id="speed-slider"/.test(snakeHtml)
+  && /min="0" max="4" step="1"/.test(snakeHtml)
+  && /SPEEDS\s*=\s*\[/.test(snakeHtml)
+  && /snake-speed/.test(snakeHtml)
+  && /\.snake-slider\s*\{[^}]*height:\s*24px/.test(snakeHtml),
+  'Snake has a themed detented speed slider persisted to localStorage');
 check(/rootLayoutHead\(/.test(rootPhp) && /rootLayoutHead\(/.test(read('root/about/index.php'))
   && /href="\/assets\/site\.css/.test(layoutPhp)
   && !/href="assets\//.test(layoutPhp)
