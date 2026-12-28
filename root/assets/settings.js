@@ -154,6 +154,16 @@
       applyDensity(getPref('portfolio-density') || defaultDensity, false);
     }
 
+    window.addEventListener('storage', (event) => {
+      if (!event) return;
+      if (event.key === 'portfolio-theme' || event.key === null) {
+        applyTheme(event.newValue || defaultTheme, false);
+      }
+      if (event.key === 'portfolio-density' || event.key === null) {
+        applyDensity(event.newValue ?? defaultDensity, false);
+      }
+    });
+
     if (el.toggle) {
       el.toggle.addEventListener('click', () => setOpen(el.toggle.getAttribute('aria-expanded') !== 'true'));
       document.addEventListener('keydown', (event) => {

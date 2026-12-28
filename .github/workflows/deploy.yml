@@ -13,6 +13,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   # Gate manual deploys on the full test suite for this commit.
   test:
@@ -35,6 +39,13 @@ jobs:
         uses: actions/checkout@v5
         with:
           submodules: recursive
+
+      - name: Validate portfolio path
+        run: |
+          if [[ ! "$PORTFOLIO_PATH" =~ ^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$ ]]; then
+            echo "::error::PORTFOLIO_PATH must be a safe relative path such as 'portfolio' or 'media/portfolio'."
+            exit 1
+          fi
 
       - name: Sync root landing site to web root via FTPS
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0

@@ -17,10 +17,13 @@ const html = fs.readFileSync(path.join(portfolioRoot, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(portfolioRoot, 'assets/styles.css'), 'utf8');
 const themesRegistry = fs.readFileSync(path.join(portfolioRoot, 'assets/themes.php'), 'utf8');
 const themesCss = execFileSync('php', [path.join(portfolioRoot, 'assets/themes.php')], { encoding: 'utf8' });
-const themeFiles = ['cream', 'dark', 'blue', 'moss'].map((name) => ({
-  name,
-  source: fs.readFileSync(path.join(portfolioRoot, 'assets/themes', `${name}.css`), 'utf8'),
-}));
+const themeFiles = fs.readdirSync(path.join(portfolioRoot, 'assets/themes'))
+  .filter((name) => name.endsWith('.css'))
+  .sort()
+  .map((name) => ({
+    name: path.basename(name, '.css'),
+    source: fs.readFileSync(path.join(portfolioRoot, 'assets/themes', name), 'utf8'),
+  }));
 const appSource = fs.readFileSync(path.join(portfolioRoot, 'assets/app.js'), 'utf8');
 const settingsSource = fs.readFileSync(path.join(portfolioRoot, '..', 'root', 'assets', 'settings.js'), 'utf8');
 
@@ -85,7 +88,10 @@ check(/pointer-events:\s*auto/.test(menuOpenRule), 'open settings menu accepts i
 check(/overflow:\s*hidden/.test(viewportRule) && /padding:\s*var\(--s-3\) var\(--s-4\) var\(--s-3\) 0/.test(viewportRule), 'settings viewport clips contents inside a padded inner boundary');
 check(/padding:\s*var\(--s-2\)/.test(ruleBlock('.theme-switcher')) && /margin:\s*calc\(-1 \* var\(--s-2\)\)/.test(ruleBlock('.theme-switcher')), 'theme switcher pads ring/focus outlines while preserving alignment');
 const sliderRule = ruleBlock('.density-slider');
-check(/width:\s*calc\(100% - 16px\)/.test(sliderRule) && /margin:\s*max\(var\(--s-3\), 12px\) 8px/.test(sliderRule), 'density slider insets thumb so its ring is never clipped at tight density');
+check(/width:\s*calc\(100% - 16px\)/.test(sliderRule) && /height:\s*24px/.test(sliderRule)
+  && /linear-gradient\(var\(--panel-line\), var\(--panel-line\)\)/.test(sliderRule),
+  'density slider keeps a 24px hit area with a thin themed track');
+check(/\.settings-menu\.is-open \.settings-viewport\s*\{[^}]*overflow-y:\s*auto/.test(css), 'open settings viewport can scroll in short viewports');
 check(/:focus-visible::-webkit-slider-thumb/.test(css) && /:focus-visible::-moz-range-thumb/.test(css), 'density slider focus ring wraps the thumb');
 check(/background:\s*var\(--panel-muted\)/.test(ruleBlock('.density-slider::-webkit-slider-thumb'))
   && /background:\s*var\(--panel-muted\)/.test(ruleBlock('.density-slider::-moz-range-thumb'))

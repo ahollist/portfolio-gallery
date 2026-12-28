@@ -44,28 +44,39 @@ function blogListPosts(string $postsDir): array
         $summary = trim((string) ($meta['summary'] ?? ''));
         if ($summary === '') {
             $first = trim(preg_replace('/^[#>*\-\s]+/m', '', $body) ?? '');
-            $summary = mb_substr(preg_replace('/!?\[([^\]]*)\]\([^)]*\)/', '$1', $first) ?? '', 0, 160);
+            $summary = blogTruncate(preg_replace('/!?\[([^\]]*)\]\([^)]*\)/', '$1', $first) ?? '', 160);
         }
+        $mtime = (int) (filemtime($path) ?: 0);
         $posts[] = [
             'slug' => $slug,
             'title' => trim((string) ($meta['title'] ?? $label)),
             'date' => $date,
             'summary' => $summary,
-            'mtime' => (int) (filemtime($path) ?: 0),
+            'mtime' => $mtime,
+            'sortAt' => $date !== '' ? (strtotime($date) ?: $mtime) : $mtime,
         ];
     }
-    usort($posts, static function (array $a, array $b): int {
-        $da = $a['date'] !== '' ? strtotime($a['date']) ?: $a['mtime'] : $a['mtime'];
-        $db = $b['date'] !== '' ? strtotime($b['date']) ?: $b['mtime'] : $b['mtime'];
-        return ($db <=> $da) ?: strcmp($a['title'], $b['title']);
-    });
+    usort($posts, static fn (array $a, array $b): int => ($b['sortAt'] <=> $a['sortAt']) ?: strcmp($a['title'], $b['title']));
+    foreach ($posts as &$item) {
+        unset($item['sortAt']);
+    }
+    unset($item);
     return $posts;
 }
 
-$posts = blogListPosts($postsDir);
-$postSlug = isset($_GET['post']) ? trim((string) $_GET['post']) : '';
+$postSlug = '';
+if (isset($_GET['post'])) {
+    if (!is_string($_GET['post'])) {
+        http_response_code(404);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo "Not found\n";
+        exit;
+    }
+    $postSlug = trim($_GET['post']);
+}
 $post = null;
 $postHtml = '';
+$posts = [];
 
 if ($postSlug !== '') {
     $path = $postsDir . '/' . $postSlug . '.md';
@@ -84,6 +95,7 @@ if ($postSlug !== '') {
     $postHtml = blogParseMarkdown($body, $postBaseHref);
     $pageTitle = $post['title'] . $titleSuffix;
 } else {
+    $posts = blogListPosts($postsDir);
     $pageTitle = $blogTitle . $titleSuffix;
 }
 ?>

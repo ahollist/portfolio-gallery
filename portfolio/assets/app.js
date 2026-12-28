@@ -53,6 +53,7 @@
     tagsVisible: true,
     activeTag: null,
     sort: 'newest',
+    tagSignature: null,
     visible: [],
     lightboxIndex: -1,
     infoOpen: false,
@@ -154,12 +155,21 @@
     return pool;
   }
 
+  const dateFormatter = new Intl.DateTimeFormat(undefined, {
+    year: 'numeric', month: 'short', day: 'numeric',
+    hour: 'numeric', minute: '2-digit', timeZone: 'UTC',
+  });
+  const timestampCache = new WeakMap();
+
   function photoTimestamp(photo) {
+    if (timestampCache.has(photo)) return timestampCache.get(photo);
+    let value = (Number(photo.addedAt) || 0) * 1000;
     if (photo.dateTaken) {
       const parsed = Date.parse(photo.dateTaken);
-      if (Number.isFinite(parsed)) return parsed;
+      if (Number.isFinite(parsed)) value = parsed;
     }
-    return (Number(photo.addedAt) || 0) * 1000;
+    timestampCache.set(photo, value);
+    return value;
   }
 
   function visiblePhotos() {
@@ -185,14 +195,14 @@
     return name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Photo';
   }
 
-  function renderTags() {
+  function renderTags(pool) {
     el.tagRow.replaceChildren();
-    const pool = tagPool();
     const active = state.activeTag;
     const hasActive = pool.some((t) => t.name === active);
     const allButton = document.createElement('button');
     allButton.type = 'button';
     allButton.className = 'chip';
+    allButton.setAttribute('data-tag', '');
     allButton.textContent = 'All';
     allButton.setAttribute('aria-pressed', String(!active || !hasActive));
     allButton.addEventListener('click', () => setTag(null));
@@ -202,6 +212,7 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'chip';
+      button.setAttribute('data-tag', item.name);
       button.setAttribute('aria-pressed', String(item.name === active));
       const label = document.createElement('span');
       label.textContent = item.name;
@@ -209,8 +220,17 @@
       count.className = 'chip-count';
       count.textContent = String(item.count);
       button.append(label, count);
-      button.addEventListener('click', () => setTag(item.name === active ? null : item.name));
+      button.addEventListener('click', () => setTag(item.name === state.activeTag ? null : item.name));
       el.tagRow.append(button);
+    }
+  }
+
+  function updateTagStates(pool) {
+    const hasActive = pool.some((t) => t.name === state.activeTag);
+    for (const button of el.tagRow.children) {
+      const tag = button.getAttribute('data-tag') || '';
+      const active = tag === '' ? (!state.activeTag || !hasActive) : tag === state.activeTag;
+      button.setAttribute('aria-pressed', String(active));
     }
   }
 
@@ -286,9 +306,16 @@
     const pool = tagPool();
     if (state.activeTag && !pool.some((t) => t.name === state.activeTag)) {
       state.activeTag = null;
+      removePref('portfolio-tag');
+    }
+    const signature = pool.map((t) => `${t.name}:${t.count}`).join('\n');
+    if (state.tagSignature !== signature) {
+      renderTags(pool);
+      state.tagSignature = signature;
+    } else {
+      updateTagStates(pool);
     }
     el.sortSelect.value = state.sort;
-    renderTags();
     syncTagsViewport(state.tagsVisible);
     state.visible = visiblePhotos();
     renderGrid();
@@ -316,8 +343,6 @@
       }
       state.data = {
         ...data,
-        tags: Array.isArray(data.tags) ? data.tags : [],
-        autoTags: Array.isArray(data.autoTags) ? data.autoTags : [],
         site: data.site && typeof data.site === 'object' ? data.site : {},
       };
       const site = state.data.site;
@@ -352,10 +377,7 @@
   function formatDateTaken(iso) {
     const parsed = Date.parse(iso || '');
     if (!Number.isFinite(parsed)) return null;
-    return new Intl.DateTimeFormat(undefined, {
-      year: 'numeric', month: 'short', day: 'numeric',
-      hour: 'numeric', minute: '2-digit', timeZone: 'UTC',
-    }).format(parsed) + ' UTC';
+    return dateFormatter.format(parsed) + ' UTC';
   }
 
   function infoRow(label, value) {
@@ -427,6 +449,16 @@
     return assetUrl(state.data.site.lightboxOriginals === false ? photo.display : photo.src);
   }
 
+  const preloadedDisplays = new Set();
+  const preloadDisplay = (rel) => {
+    if (!rel) return;
+    const url = assetUrl(rel);
+    if (preloadedDisplays.has(url)) return;
+    preloadedDisplays.add(url);
+    const preload = new Image();
+    preload.src = url;
+  };
+
   function showLightboxPhoto() {
     const photo = state.visible[state.lightboxIndex];
     if (!photo) return;
@@ -447,10 +479,7 @@
     if (state.data.site.lightboxOriginals === false && typeof Image === 'function' && state.visible.length > 1) {
       for (const offset of [-1, 1]) {
         const neighbor = state.visible[(state.lightboxIndex + offset + state.visible.length) % state.visible.length];
-        if (neighbor && neighbor.display) {
-          const preload = new Image();
-          preload.src = assetUrl(neighbor.display);
-        }
+        if (neighbor && neighbor.display) preloadDisplay(neighbor.display);
       }
     }
   }
@@ -553,6 +582,7 @@
 
   let touchStart = null;
   let suppressNextClick = false;
+  let suppressClickTimer = 0;
   el.lightboxStage.addEventListener('touchstart', (event) => {
     if (event.touches.length !== 1) return;
     touchStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
@@ -565,9 +595,12 @@
     touchStart = null;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
       suppressNextClick = true;
+      clearTimeout(suppressClickTimer);
+      suppressClickTimer = setTimeout(() => { suppressNextClick = false; }, 350);
       step(dx < 0 ? 1 : -1);
     }
   }, { passive: true });
+  el.lightboxStage.addEventListener('touchcancel', () => { touchStart = null; }, { passive: true });
 
   // Click the photo to toggle Info; click anywhere outside it to close.
   el.lightbox.addEventListener('click', (event) => {
@@ -622,7 +655,7 @@
   el.tagsToggle.addEventListener('click', () => {
     state.tagsVisible = !state.tagsVisible;
     savePreferences();
-    render();
+    syncTagsViewport(state.tagsVisible);
   });
   el.sortSelect.addEventListener('change', () => {
     state.sort = el.sortSelect.value === 'oldest' ? 'oldest' : 'newest';
@@ -642,6 +675,19 @@
       el.controlsViewport.style.maxHeight = `${el.controlsViewport.scrollHeight + 4}px`;
     }
   });
+
+  let tagsResizeFrame = 0;
+  function scheduleTagsViewportSync() {
+    if (!state.tagsVisible || !state.data) return;
+    if (tagsResizeFrame) return;
+    tagsResizeFrame = requestAnimationFrame(() => {
+      tagsResizeFrame = 0;
+      el.controlsViewport.style.maxHeight = `${el.controlsViewport.scrollHeight + 4}px`;
+    });
+  }
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(scheduleTagsViewportSync).observe(el.tagRow);
+  }
 
   load();
 })();

@@ -74,7 +74,7 @@ return [
     'portfolio' => [
         // Web-root-relative path; 'portfolio' => example.com/portfolio/
         'path' => 'portfolio',
-        // Fallbacks when root/pages/portfolio.json omits title/description.
+        // Authoritative card copy; takes priority over root/pages/portfolio.json.
         'cardTitle' => 'Portfolio',
         'cardDescription' => 'Browse the photo gallery, tags, and EXIF details.',
     ],

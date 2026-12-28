@@ -216,6 +216,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
 .settings-menu.is-open .settings-viewport {
   max-height: min(68vh, 34rem);
   margin-top: var(--s-2);
+  overflow-y: auto;
 }
 
 .settings-content {
@@ -252,21 +253,32 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   appearance: none;
   /* Fixed 8px inset keeps the thumb ring clear of the viewport clip at tight density. */
   width: calc(100% - 16px);
-  height: 2px;
-  margin: max(var(--s-3), 12px) 8px;
-  background: var(--panel-line);
+  height: 24px;
+  margin: 0 8px;
+  background: linear-gradient(var(--panel-line), var(--panel-line)) center / 100% 2px no-repeat;
   border-radius: 2px;
   cursor: pointer;
+}
+
+.density-slider::-webkit-slider-runnable-track {
+  height: 2px;
+  background: transparent;
 }
 
 .density-slider::-webkit-slider-thumb {
   appearance: none;
   width: 12px;
   height: 12px;
+  margin-top: -5px;
   border: 2px solid var(--panel-bg);
   border-radius: 50%;
   background: var(--panel-muted);
   cursor: pointer;
+}
+
+.density-slider::-moz-range-track {
+  height: 2px;
+  background: transparent;
 }
 
 .density-slider::-moz-range-thumb {
@@ -798,5 +810,6 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+  .spinner { animation: none !important; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }

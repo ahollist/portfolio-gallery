@@ -1,4 +1,5 @@
 test_photos/
+.ftp-deploy-sync-state*.json
 portfolio/photos/
 portfolio/cache/
 site.config.php

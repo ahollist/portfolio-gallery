@@ -43,6 +43,22 @@ function runApps(string $dir, string $slug = ''): string
     return (string) shell_exec('php -r ' . escapeshellarg($cmd));
 }
 
+function sourceAssetVersion(string $path, string $asset): string
+{
+    $source = (string) file_get_contents($path);
+    return preg_match('/' . preg_quote($asset, '/') . '\?v=(\d+)/', $source, $m) === 1 ? $m[1] : '';
+}
+
+$versions = [
+    'siteCss' => sourceAssetVersion($repoRoot . '/root/assets/layout.php', '/assets/site.css'),
+    'settingsJs' => sourceAssetVersion($repoRoot . '/root/assets/layout.php', '/assets/settings.js'),
+    'themesPhp' => sourceAssetVersion($repoRoot . '/root/assets/layout.php', 'assets/themes.php'),
+    'stylesCss' => sourceAssetVersion($repoRoot . '/root/assets/layout.php', 'assets/styles.css'),
+    'aboutCss' => sourceAssetVersion($repoRoot . '/root/about/index.php', '/assets/about.css'),
+    'blogCss' => sourceAssetVersion($repoRoot . '/root/blog/index.php', '/assets/blog.css'),
+    'appsCss' => sourceAssetVersion($repoRoot . '/root/apps/index.php', '/assets/apps.css'),
+];
+
 $tmp = sys_get_temp_dir() . '/portfolio-root-smoke-' . getmypid();
 mkdir($tmp . '/pages', 0775, true);
 mkdir($tmp . '/assets', 0775, true);
@@ -77,14 +93,14 @@ try {
     check(str_contains($siteCss, 'var(--density)') && !preg_match('/margin-top:\s*[0-9.]+rem/', $siteCss)
       && !preg_match('/#[0-9a-fA-F]{3,6}|rgba?\(/', $siteCss)
       && !str_contains($siteCss, '.site-tagline')
-      && str_contains($html, '/assets/site.css?v=10'), 'landing CSS uses themed colors, scales spacing with density, and is versioned');
+      && str_contains($html, '/assets/site.css?v=' . $versions['siteCss']), 'landing CSS uses themed colors, scales spacing with density, and is versioned');
     check(str_contains($html, '<footer class="site-footer">'), 'landing always renders the shared footer separator');
     check(str_contains($html, '<p class="site-tagline">'), 'landing always renders the shared tagline element for stable header height');
     check(str_contains($html, 'id="settings-menu"') && str_contains($html, 'id="theme-switcher"')
       && str_contains($html, 'id="density-slider"'), 'shared settings menu markup present on landing page');
-    check(str_contains($html, '/assets/prefs.js') && str_contains($html, '/assets/settings.js?v=1'), 'shared prefs and settings scripts loaded');
-    check(str_contains($html, 'href="/portfolio/assets/themes.php?v=3"')
-      && str_contains($html, 'href="/portfolio/assets/styles.css?v=46"'), 'landing page loads portfolio theme and structural CSS');
+    check(str_contains($html, '/assets/prefs.js') && str_contains($html, '/assets/settings.js?v=' . $versions['settingsJs']), 'shared prefs and settings scripts loaded');
+    check(str_contains($html, 'href="/portfolio/assets/themes.php?v=' . $versions['themesPhp'] . '"')
+      && str_contains($html, 'href="/portfolio/assets/styles.css?v=' . $versions['stylesCss'] . '"'), 'landing page loads portfolio theme and structural CSS');
     check(str_contains($html, 'data-themes-url="/portfolio/assets/themes.php?manifest=1"'), 'settings menu points to portfolio theme manifest');
 
     $html = runRoot($tmp);
@@ -174,7 +190,7 @@ try {
     check(str_contains($aboutHtml, '<p>First paragraph &amp; &lt;chars&gt;.</p>')
       && str_contains($aboutHtml, '<p>Second paragraph with &lt;script&gt;alert(1)&lt;/script&gt;.</p>'), 'about description renders escaped paragraphs');
     check(str_contains($aboutHtml, 'class="about-photo is-empty"') && !str_contains($aboutHtml, '<img'), 'about photo space is a placeholder until an image is uploaded');
-    check(str_contains($aboutHtml, '/assets/about.css?v=6') && str_contains($aboutHtml, '/assets/site.css?v=10')
+    check(str_contains($aboutHtml, '/assets/about.css?v=' . $versions['aboutCss']) && str_contains($aboutHtml, '/assets/site.css?v=' . $versions['siteCss'])
       && str_contains($aboutHtml, 'id="settings-menu"')
       && str_contains($aboutHtml, '<footer class="site-footer">'), 'about page loads root-absolute shared and about CSS, footer separator, and settings menu');
     check(!preg_match('/href="(?!\/|https?:)[^"]*\.css/', $aboutHtml), 'about page has no broken relative stylesheet URLs');
@@ -197,10 +213,10 @@ try {
 
     $blogIndex = (string) shell_exec('php ' . escapeshellarg($tmp . '/blog/index.php'));
     check(str_contains($blogIndex, 'No posts yet'), 'empty blog shows drop-in hint');
-    check(str_contains($blogIndex, '/assets/blog.css?v=1') && str_contains($blogIndex, '<footer class="site-footer">')
+    check(str_contains($blogIndex, '/assets/blog.css?v=' . $versions['blogCss']) && str_contains($blogIndex, '<footer class="site-footer">')
       && str_contains($blogIndex, 'class="home-link"'), 'blog shares themed layout, footer separator, and home link');
 
-    file_put_contents($tmp . '/blog/posts/first-light.md', "---\ntitle: First Light & Co.\ndate: 2026-12-27\nsummary: A quiet morning.\n---\n\nHello **world** & <script>alert(1)</script>.\n\n![Morning light](branch.jpg)\n\n## Notes\n\n- Cold air\n\n[Portfolio](/portfolio/)\n\n![Bad](javascript:alert(1))\n");
+    file_put_contents($tmp . '/blog/posts/first-light.md', "---\ntitle: First Light & Co.\ndate: 2026-12-27\nsummary: A quiet morning.\n---\n\nHello **world** & <script>alert(1)</script>.\n\n![Morning light](branch.jpg)\n\n## Notes\n\n- Cold air\n\n[Portfolio](/portfolio/)\n\n[Query](https://example.com/?a=1&b=2)\n\n![A & B](images/photo.jpg)\n\n![Bad](javascript:alert(1))\n");
     $blogIndex = (string) shell_exec('php ' . escapeshellarg($tmp . '/blog/index.php'));
     check(str_contains($blogIndex, 'First Light &amp; Co.') && str_contains($blogIndex, 'A quiet morning.')
       && str_contains($blogIndex, '/blog/?post=first-light'), 'blog index lists post title, summary, and link');
@@ -211,9 +227,14 @@ try {
       'blog post renders frontmatter and escaped inline Markdown');
     check(str_contains($postHtml, '<figure class="blog-figure"><img src="/blog/posts/branch.jpg" alt="Morning light" loading="lazy"><figcaption class="blog-caption">Morning light</figcaption></figure>')
       && !str_contains($postHtml, 'javascript:'), 'embedded image renders with caption and unsafe URLs are dropped');
+    check(str_contains($postHtml, '<a href="https://example.com/?a=1&amp;b=2" target="_blank" rel="noopener">Query</a>')
+      && str_contains($postHtml, '<figcaption class="blog-caption">A &amp; B</figcaption>')
+      && str_contains($postHtml, 'src="/blog/posts/images/photo.jpg"'), 'Markdown URLs and captions are escaped once and relative paths keep segments');
     check(str_contains($postHtml, '<h2>Notes</h2>') && str_contains($postHtml, '<li>Cold air</li>')
       && str_contains($postHtml, '<a href="/portfolio/">Portfolio</a>'), 'blog post supports headings, lists, and links');
     check(trim(runBlogPost($tmp, 'missing')) === 'Not found', 'missing post returns 404');
+    $arrayPost = '$_GET["post"]=["x"]; require ' . var_export($tmp . '/blog/index.php', true) . ';';
+    check(trim((string) shell_exec('php -r ' . escapeshellarg($arrayPost))) === 'Not found', 'array post query returns 404 without warnings');
 
     echo "Apps (drop-in folders/submodules)\n";
     file_put_contents($tmp . '/site.config.php', "<?php\nreturn [];\n");
@@ -228,7 +249,7 @@ try {
 
     $appsIndex = runApps($tmp);
     check(str_contains($appsIndex, 'No apps yet'), 'empty apps page shows drop-in hint');
-    check(str_contains($appsIndex, '/assets/apps.css?v=2') && str_contains($appsIndex, '<footer class="site-footer">')
+    check(str_contains($appsIndex, '/assets/apps.css?v=' . $versions['appsCss']) && str_contains($appsIndex, '<footer class="site-footer">')
       && str_contains($appsIndex, 'class="home-link"'), 'apps page shares themed layout, footer separator, and home link');
 
     mkdir($tmp . '/apps/hello', 0775, true);
@@ -272,7 +293,7 @@ try {
     $appThemeJs = (string) file_get_contents($repoRoot . '/root/assets/app-theme.js');
     check(str_contains($appThemeJs, 'portfolio-theme') && str_contains($appThemeJs, 'portfolio-density')
       && str_contains($appThemeJs, "data.type !== 'portfolio:prefs'")
-      && str_contains($appThemeJs, 'data-portfolio-themes'), 'app-theme.js applies and syncs site theme/density for opt-in apps');
+      && str_contains($appThemeJs, 'data-portfolio-themes') && str_contains($appThemeJs, "searchParams.delete('manifest')"), 'app-theme.js applies and syncs site theme/density for opt-in apps');
 
     $snake = (string) file_get_contents($repoRoot . '/root/apps/agent/snake/index.html');
     $life = (string) file_get_contents($repoRoot . '/root/apps/agent/life/index.html');
@@ -282,12 +303,15 @@ try {
       'example apps opt into site themes for CSS and canvas');
     check(str_contains($snake, 'id="screen"') && str_contains($snake, 'id="start"')
       && str_contains($snake, "state = 'idle'") && str_contains($snake, 'function startGame()')
-      && str_contains($snake, "showScreen('Snake'") && str_contains($snake, "showScreen('Game over'")
-      && str_contains($snake, "showScreen('Paused'"),
+      && str_contains($snake, "showScreen('Snake'") && str_contains($snake, "showScreen('Paused'")
+      && str_contains($snake, "finishGame('Board cleared!'") && str_contains($snake, "showScreen(title, `Score")
+      && str_contains($snake, 'function storageGet(') && str_contains($snake, 'Number.isFinite(value)'),
       'snake has themed start, pause, and game-over screens');
 
     check(trim(runApps($tmp, 'missing')) === 'Not found', 'missing app returns 404');
     check(trim(runApps($tmp, '../about')) === 'Not found', 'path traversal app slug returns 404');
+    $arrayApp = '$_GET["app"]=["x"]; require ' . var_export($tmp . '/apps/index.php', true) . ';';
+    check(trim((string) shell_exec('php -r ' . escapeshellarg($arrayApp))) === 'Not found', 'array app query returns 404 without warnings');
 } finally {
     exec('rm -rf ' . escapeshellarg($tmp));
 }

@@ -14,6 +14,7 @@
   const THEME_KEY = 'portfolio-theme';
   const DENSITY_KEY = 'portfolio-density';
   const DENSITIES = ['tight', 'compact', 'balanced', 'spacious'];
+  let themesOverride = '';
 
   function safeGet(key) {
     try { return localStorage.getItem(key); } catch (_) { return null; }
@@ -21,6 +22,25 @@
 
   function param(name) {
     try { return new URL(window.location.href).searchParams.get(name); } catch (_) { return null; }
+  }
+
+  function safeThemesHref(value) {
+    if (typeof value !== 'string' || value === '') return '';
+    if (value.startsWith('/') && !value.startsWith('//')) return value;
+    try {
+      const url = new URL(value, window.location.href);
+      return url.origin === window.location.origin ? url.pathname + url.search + url.hash : '';
+    } catch (_) { return ''; }
+  }
+
+  function cleanThemesHref(value) {
+    const href = safeThemesHref(value);
+    if (!href) return '';
+    try {
+      const url = new URL(href, window.location.href);
+      url.searchParams.delete('manifest');
+      return url.pathname + url.search + url.hash;
+    } catch (_) { return href; }
   }
 
   function normalizeTheme(name) {
@@ -40,18 +60,20 @@
   }
 
   function themesHref() {
-    const fromParam = param('themes');
-    if (fromParam && /^(\/|https?:\/\/)/i.test(fromParam)) return fromParam;
+    const fromParam = cleanThemesHref(param('themes'));
+    if (fromParam) return fromParam;
+    if (themesOverride) return themesOverride;
     const script = document.currentScript || document.querySelector('script[src*="app-theme.js"]');
-    const fromAttr = script && script.getAttribute('data-themes-href');
-    if (fromAttr && /^(\/|https?:\/\/)/i.test(fromAttr)) return fromAttr;
-    if (window.PORTFOLIO_THEMES_URL && /^(\/|https?:\/\/)/i.test(window.PORTFOLIO_THEMES_URL)) return window.PORTFOLIO_THEMES_URL;
+    const fromAttr = cleanThemesHref(script && script.getAttribute('data-themes-href'));
+    if (fromAttr) return fromAttr;
+    const fromGlobal = cleanThemesHref(window.PORTFOLIO_THEMES_URL);
+    if (fromGlobal) return fromGlobal;
     // Same-origin fallback: read configured portfolio themes URL from parent frame.
     try {
       if (window.parent && window.parent !== window && window.parent.document) {
         const body = window.parent.document.body;
-        const url = body && body.getAttribute('data-themes-url');
-        if (url && /^(\/|https?:\/\/)/i.test(url)) return url;
+        const url = cleanThemesHref(body && body.getAttribute('data-themes-url'));
+        if (url) return url;
       }
     } catch (_) { /* cross-origin or unavailable */ }
     return '';
@@ -75,17 +97,20 @@
 
   function applyTheme(name) {
     const theme = normalizeTheme(name);
-    if (!theme || theme === 'cream') {
-      document.documentElement.removeAttribute('data-theme');
-    } else {
-      document.documentElement.setAttribute('data-theme', theme);
-    }
+    const current = document.documentElement.getAttribute('data-theme') || '';
+    const next = !theme || theme === 'cream' ? '' : theme;
+    if (current === next) return theme || 'cream';
+    if (next === '') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', next);
     return theme || 'cream';
   }
 
   function applyDensity(value) {
     const density = normalizeDensity(value);
+    const current = document.documentElement.getAttribute('data-density') || '';
+    if (current === density) return density;
     if (density) document.documentElement.setAttribute('data-density', density);
+    else document.documentElement.removeAttribute('data-density');
     return density;
   }
 
@@ -101,18 +126,20 @@
 
   window.addEventListener('storage', (event) => {
     if (!event) return;
-    if (event.key === THEME_KEY) applyTheme(event.newValue || 'cream');
-    if (event.key === DENSITY_KEY) applyDensity(event.newValue || '');
+    if (event.key === THEME_KEY || event.key === null) applyTheme(event.newValue || 'cream');
+    if (event.key === DENSITY_KEY || event.key === null) applyDensity(event.newValue || '');
   });
 
   window.addEventListener('message', (event) => {
-    const data = event && event.data;
+    if (event.source !== window.parent || event.origin !== window.location.origin) return;
+    const data = event.data;
     if (!data || data.type !== 'portfolio:prefs') return;
     if (typeof data.theme === 'string') applyTheme(data.theme);
     if (data.density !== undefined) applyDensity(data.density);
-    if (typeof data.themesHref === 'string' && /^(\/|https?:\/\/)/i.test(data.themesHref)) {
-      const link = document.querySelector('link[data-portfolio-themes]');
-      if (link) link.setAttribute('href', data.themesHref);
+    const href = cleanThemesHref(data.themesHref);
+    if (href) {
+      themesOverride = href;
+      ensureThemeCss();
     }
   });
 

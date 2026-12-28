@@ -25,50 +25,92 @@ function blogParseFrontmatter(string $raw): array
 function blogSafeUrl(string $url, string $baseHref): ?string
 {
     $url = trim($url);
-    if ($url === '') {
+    if ($url === '' || preg_match('/[\x00-\x20]/', $url) === 1) {
         return null;
     }
     if (preg_match('#^(?:https?://|mailto:|/)#i', $url) === 1) {
         return $url;
     }
     // Relative media lives alongside the post file.
-    if (preg_match('/^[a-z0-9._\/-]+$/i', $url) === 1 && !str_contains($url, '..')) {
-        return rtrim($baseHref, '/') . '/' . rawurlencode($url);
+    if (preg_match('/^[a-z0-9._\/-]+$/i', $url) !== 1) {
+        return null;
     }
-    return null;
+    $segments = explode('/', $url);
+    foreach ($segments as $segment) {
+        if ($segment === '' || $segment === '.' || $segment === '..') {
+            return null;
+        }
+    }
+    return rtrim($baseHref, '/') . '/' . implode('/', array_map('rawurlencode', $segments));
+}
+
+/** UTF-8-safe truncation without requiring mbstring. */
+function blogTruncate(string $text, int $length): string
+{
+    if (function_exists('mb_substr')) {
+        return mb_substr($text, 0, $length, 'UTF-8');
+    }
+    if (preg_match('/^.{0,' . $length . '}/us', $text, $m) === 1) {
+        return $m[0];
+    }
+    return substr($text, 0, $length);
+}
+
+function blogInlineEmphasis(string $text): string
+{
+    $text = siteEscape($text);
+    $text = preg_replace('/\*\*(.+?)\*\*/', '<strong>$1</strong>', $text) ?? $text;
+    return preg_replace('/\*(.+?)\*/', '<em>$1</em>', $text) ?? $text;
 }
 
 function blogInline(string $text, string $baseHref): string
 {
-    $text = siteEscape($text);
-    // Images with optional caption: ![Caption](photo.jpg)
-    $text = preg_replace_callback('/!\[([^\]]*)\]\(([^)\s]+)\)/', static function (array $m) use ($baseHref): string {
-        $src = blogSafeUrl($m[2], $baseHref);
-        if ($src === null) {
-            return '';
-        }
-        $caption = trim($m[1]);
-        $out = '<figure class="blog-figure"><img src="' . siteEscape($src) . '" alt="' . siteEscape($caption) . '" loading="lazy">';
-        if ($caption !== '') {
-            $out .= '<figcaption class="blog-caption">' . siteEscape($caption) . '</figcaption>';
-        }
-        return $out . '</figure>';
-    }, $text) ?? $text;
+    // Tokenize before escaping so URLs/captions are escaped exactly once and
+    // emphasis markers inside destinations can never become markup.
+    $pattern = '/(?<image>!\[(?<caption>[^\]]*)\]\((?<src>[^)\s]+)\))'
+        . '|(?<link>\[(?<label>[^\]]+)\]\((?<href>[^)\s]+)\))'
+        . '|(?<strong>\*\*(?<strongText>.+?)\*\*)'
+        . '|(?<em>\*(?<emText>.+?)\*)/s';
+    preg_match_all($pattern, $text, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+    if ($matches === []) {
+        return siteEscape($text);
+    }
 
-    // Links: [label](url)
-    $text = preg_replace_callback('/\[([^\]]+)\]\(([^)\s]+)\)/', static function (array $m) use ($baseHref): string {
-        $href = blogSafeUrl($m[2], $baseHref);
-        if ($href === null) {
-            return siteEscape($m[1]);
-        }
-        $external = preg_match('#^https?://#i', $href) === 1
-            ? ' target="_blank" rel="noopener"' : '';
-        return '<a href="' . siteEscape($href) . '"' . $external . '>' . $m[1] . '</a>';
-    }, $text) ?? $text;
+    $html = '';
+    $offset = 0;
+    foreach ($matches as $m) {
+        $token = $m[0][0];
+        $start = $m[0][1];
+        $html .= siteEscape(substr($text, $offset, $start - $offset));
 
-    $text = preg_replace('/\*\*(.+?)\*\*/', '<strong>$1</strong>', $text) ?? $text;
-    $text = preg_replace('/\*(.+?)\*/', '<em>$1</em>', $text) ?? $text;
-    return $text;
+        if (str_starts_with($token, '!')) {
+            $src = blogSafeUrl($m['src'][0], $baseHref);
+            if ($src !== null) {
+                $caption = trim($m['caption'][0]);
+                $html .= '<figure class="blog-figure"><img src="' . siteEscape($src) . '" alt="' . siteEscape($caption) . '" loading="lazy">';
+                if ($caption !== '') {
+                    $html .= '<figcaption class="blog-caption">' . siteEscape($caption) . '</figcaption>';
+                }
+                $html .= '</figure>';
+            }
+        } elseif (str_starts_with($token, '[')) {
+            $href = blogSafeUrl($m['href'][0], $baseHref);
+            $label = blogInlineEmphasis($m['label'][0]);
+            if ($href === null) {
+                $html .= $label;
+            } else {
+                $external = preg_match('#^https?://#i', $href) === 1
+                    ? ' target="_blank" rel="noopener"' : '';
+                $html .= '<a href="' . siteEscape($href) . '"' . $external . '>' . $label . '</a>';
+            }
+        } elseif (str_starts_with($token, '**')) {
+            $html .= '<strong>' . blogInlineEmphasis($m['strongText'][0]) . '</strong>';
+        } else {
+            $html .= '<em>' . siteEscape($m['emText'][0]) . '</em>';
+        }
+        $offset = $start + strlen($token);
+    }
+    return $html . siteEscape(substr($text, $offset));
 }
 
 function blogParseMarkdown(string $markdown, string $baseHref): string

@@ -51,25 +51,27 @@ for (const [name, pattern, portfolioFile, rootFile] of [
   check(Boolean(a && b && a[1] === b[1]), `${name} cache-busting version matches across both pages`);
 }
 const siteCssVersion = layoutPhp.match(/\/assets\/site\.css\?v=(\d+)/);
-check(Boolean(siteCssVersion && rootSmoke.includes(`assets/site.css?v=${siteCssVersion[1]}`)), 'site.css version matches landing smoke test');
+check(Boolean(siteCssVersion && rootSmoke.includes('sourceAssetVersion') && rootSmoke.includes("$versions['siteCss']")), 'site.css version is derived from source in landing smoke test');
+check(/assets\/app\.js\?v=\d+/.test(portfolioHtml), 'app.js cache-busting version is present');
 check(portfolioHtml.includes('<script src="assets/site-text.php?v=1"></script>')
   && portfolioHtml.indexOf('assets/site-text.php') < portfolioHtml.indexOf('assets/app.js'), 'synchronous site config precedes app.js');
 
 // Apache/LiteSpeed <FilesMatch> in .htaccess matches basenames recursively.
-for (const [scope, htaccess] of [['portfolio', read('portfolio/.htaccess')], ['root', read('root/.htaccess')]]) {
-  const denied = [...htaccess.matchAll(/([a-z0-9_.-]+\\\.php)/g)].map((m) => m[1].replace('\\.', '.'));
-  const files = fs.readdirSync(path.join(root, scope), { withFileTypes: true });
-  const subFiles = [];
-  for (const entry of files) {
+function phpFiles(dir, prefix = '') {
+  const files = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (entry.isDirectory()) {
-      for (const nested of fs.readdirSync(path.join(root, scope, entry.name))) {
-        if (nested.endsWith('.php')) subFiles.push(`${entry.name}/${nested}`);
-      }
+      if (['photos', 'cache', 'node_modules', '.git'].includes(entry.name)) continue;
+      files.push(...phpFiles(path.join(dir, entry.name), prefix + entry.name + '/'));
     } else if (entry.name.endsWith('.php')) {
-      subFiles.push(entry.name);
+      files.push(prefix + entry.name);
     }
   }
-  const collisions = subFiles.filter((f) => denied.includes(path.basename(f)) && f.includes('/'));
+  return files;
+}
+for (const [scope, htaccess] of [['portfolio', read('portfolio/.htaccess')], ['root', read('root/.htaccess')]]) {
+  const denied = [...htaccess.matchAll(/([a-z0-9_.-]+\\\.php)/g)].map((m) => m[1].replace('\\.', '.'));
+  const collisions = phpFiles(path.join(root, scope)).filter((f) => denied.includes(path.basename(f)) && f.includes('/'));
   check(collisions.length === 0, `${scope}/.htaccess does not shadow nested PHP endpoints${collisions.length ? ': ' + collisions.join(', ') : ''}`);
 }
 
@@ -107,9 +109,10 @@ check(/portfolio-theme/.test(appThemeJs) && /portfolio-density/.test(appThemeJs)
   && /portfolio:prefs/.test(appThemeJs) && /portfolio:prefs/.test(read('root/apps/index.php'))
   && ['snake', 'life'].every((name) => {
     const src = read(`root/apps/agent/${name}/index.html`);
-    return src.includes('/assets/app-theme.js') && /v\(('--surface'|'--active')/.test(src);
+    return src.includes('/assets/app-theme.js') && /v\(('--surface'|'--active')/.test(src)
+      && !/:root\s*\{[^}]*--(?:bg|surface|ink|muted|hairline|active)\s*:/.test(src);
   }),
-  'apps can opt into site themes and example apps use them');
+  'apps can opt into site themes and example apps use them without overriding shared tokens');
 check(/rootLayoutHead\(/.test(rootPhp) && /rootLayoutHead\(/.test(read('root/about/index.php'))
   && /href="\/assets\/site\.css/.test(layoutPhp)
   && !/href="assets\//.test(layoutPhp)

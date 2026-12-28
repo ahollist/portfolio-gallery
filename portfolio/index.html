@@ -8,9 +8,9 @@
   <script src="/assets/prefs.js"></script>
   <script src="assets/site-text.php?v=1"></script>
   <link rel="stylesheet" href="assets/themes.php?v=3">
-  <link rel="stylesheet" href="assets/styles.css?v=46">
+  <link rel="stylesheet" href="assets/styles.css?v=47">
   <script src="/assets/settings.js?v=1" defer></script>
-  <script src="assets/app.js" defer></script>
+  <script src="assets/app.js?v=2" defer></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
@@ -84,7 +84,7 @@
         <p class="empty-title">No matching photos</p>
         <button type="button" class="text-button" id="clear-filter">Show all photos</button>
       </div>
-      <div class="error" id="error" hidden>
+      <div class="error" id="error" role="alert" hidden>
         <p class="error-title">Could not load the gallery.</p>
         <button type="button" class="text-button" id="retry">Try again</button>
       </div>
@@ -110,7 +110,7 @@
           <button type="button" class="icon-button" id="info-toggle" aria-expanded="false" aria-controls="info-panel" title="Photo info (i)" aria-label="Toggle photo info">Info</button>
           <a class="icon-link" id="original-link" href="#" target="_blank" rel="noopener" hidden>Original</a>
         </div>
-        <span class="lightbox-counter" id="lightbox-counter"></span>
+        <span class="lightbox-counter" id="lightbox-counter" role="status" aria-live="polite"></span>
       </div>
 
       <div class="lightbox-body">

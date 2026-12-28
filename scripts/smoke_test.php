@@ -19,6 +19,10 @@ foreach ($exiftoolCandidates as $candidate) {
     }
 }
 $hasExiftool = $exiftool !== '';
+if (!$hasExiftool) {
+    fwrite(STDERR, "ExifTool is required for the backend smoke suite. Install it (e.g. brew install exiftool) and retry.\n");
+    exit(1);
+}
 
 $pass = 0;
 $fail = 0;
@@ -168,6 +172,10 @@ try {
     check($streetPhoto !== null, 'hash and space in filename URL-encoded');
     check(findPhoto($gallery, 'corrupt.jpg') === null, 'corrupt image skipped');
     check(findPhoto($gallery, 'skip.jpg') === null, 'tags.json exclude honored');
+    $skipStat = stat($tmp . '/photos/skip.jpg');
+    $skipId = substr(hash('sha256', 'skip.jpg:' . $skipStat['mtime'] . ':' . $skipStat['size']), 0, 12);
+    check(!is_file($tmp . '/cache/thumbs/' . $skipId . '_thumb.webp')
+      && !is_file($tmp . '/cache/thumbs/' . $skipId . '_display.webp'), 'excluded photos do not generate derivatives');
 
     if ($hasExiftool && $alpinePhoto !== null) {
         check($alpinePhoto['metadata']['camera'] === 'Canon EOS R5', 'camera Make + Model');

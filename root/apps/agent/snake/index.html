@@ -5,19 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Snake</title>
   <style>
-    :root { --bg:#f4f1ea; --ink:#2b2b28; --muted:#6f6a63; --surface:#fffdf9; --line:#d8d2c8; --accent:#6b7c5a; }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; background: var(--bg); color: var(--ink); font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, sans-serif; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; background: var(--bg, #f4f1ea); color: var(--ink, #2b2b28); font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, sans-serif; }
     .wrap { width: min(100%, 420px); }
     .hud { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; gap: 12px; }
     .title { font: 400 22px/1 Georgia, "Times New Roman", serif; margin: 0; }
-    .meta { color: var(--muted); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+    .meta { color: var(--muted, #6f6a63); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
     .stage { position: relative; }
-    canvas { display: block; width: 100%; height: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; touch-action: none; }
+    canvas { display: block; width: 100%; height: auto; background: var(--surface, #fffdf9); border: 1px solid var(--hairline, #d8d2c8); border-radius: 4px; touch-action: none; }
     .controls { display: flex; gap: 8px; margin-top: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-    button { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
-    button:hover { border-color: var(--ink); }
-    .hint { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+    button { font: inherit; color: var(--ink, #2b2b28); background: transparent; border: 1px solid var(--hairline, #d8d2c8); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+    button:hover { border-color: var(--ink, #2b2b28); }
+    .hint { color: var(--muted, #6f6a63); font-size: 12px; margin: 10px 0 0; }
 
     .screen {
       position: absolute;
@@ -85,13 +84,34 @@
     const size = 20;
     const cells = canvas.width / size;
     let snake, dir, nextDir, food, score, best, state = 'idle', timer;
+    let cachedPalette = null;
+    let repaintFrame = 0;
 
-    function showScreen(title, copy, action) {
+    function storageGet(key) {
+      try { return localStorage.getItem(key); } catch (_) { return null; }
+    }
+    function storageSet(key, value) {
+      try { localStorage.setItem(key, value); } catch (_) {}
+    }
+    function storedBest() {
+      const value = Number(storageGet('snake-best'));
+      return Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
+    }
+    function requestDraw() {
+      if (repaintFrame) return;
+      repaintFrame = requestAnimationFrame(() => {
+        repaintFrame = 0;
+        cachedPalette = null;
+        draw();
+      });
+    }
+
+    function showScreen(title, copy, action, focus = false) {
       screenTitle.textContent = title;
       screenCopy.textContent = copy;
       startBtn.textContent = action;
       screen.hidden = false;
-      startBtn.focus();
+      if (focus) startBtn.focus();
     }
 
     function reset() {
@@ -99,7 +119,7 @@
       dir = {x: 1, y: 0};
       nextDir = {x: 1, y: 0};
       score = 0;
-      best = Number(localStorage.getItem('snake-best') || 0);
+      best = storedBest();
       placeFood();
       draw();
       updateHud();
@@ -121,7 +141,7 @@
       clearInterval(timer);
       statusEl.textContent = 'Paused';
       pauseBtn.textContent = 'Resume';
-      showScreen('Paused', 'Take a breath. Press Resume or Space to continue.', 'Resume');
+      showScreen('Paused', 'Take a breath. Press Resume or Space to continue.', 'Resume', true);
     }
 
     function resumeGame() {
@@ -133,17 +153,19 @@
       timer = setInterval(tick, 120);
     }
 
-    function finishGame() {
+    function finishGame(title = 'Game over') {
       state = 'dead';
       clearInterval(timer);
-      statusEl.textContent = 'Game over';
-      showScreen('Game over', `Score ${score} · Best ${best}. Ready for another round?`, 'Play again');
+      statusEl.textContent = title;
+      showScreen(title, `Score ${score} · Best ${best}. Ready for another round?`, 'Play again', true);
     }
 
     function placeFood() {
+      if (snake.length >= cells * cells) return false;
       do {
         food = {x: Math.floor(Math.random() * cells), y: Math.floor(Math.random() * cells)};
       } while (snake.some(s => s.x === food.x && s.y === food.y));
+      return true;
     }
 
     function updateHud() {
@@ -163,8 +185,13 @@
       snake.unshift(head);
       if (head.x === food.x && head.y === food.y) {
         score += 1;
-        if (score > best) { best = score; localStorage.setItem('snake-best', String(best)); }
-        placeFood();
+        if (score > best) { best = score; storageSet('snake-best', String(best)); }
+        if (!placeFood()) {
+          updateHud();
+          draw();
+          finishGame('Board cleared!');
+          return;
+        }
         updateHud();
       } else {
         snake.pop();
@@ -173,15 +200,16 @@
     }
 
     function palette() {
+      if (cachedPalette) return cachedPalette;
       const css = getComputedStyle(document.documentElement);
       const v = (name, fallback) => (css.getPropertyValue(name).trim() || fallback);
-      return {
+      cachedPalette = {
         surface: v('--surface', '#fffdf9'),
         grid: v('--hairline', '#ece7de'),
         ink: v('--ink', '#2b2b28'),
         active: v('--active', '#6b7c5a'),
-        bg: v('--bg', '#f4f1ea'),
       };
+      return cachedPalette;
     }
 
     function draw() {
@@ -203,10 +231,11 @@
       ctx.globalAlpha = 1;
     }
 
-    new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-density'] });
+    new MutationObserver(requestDraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     window.addEventListener('message', (e) => {
-      if (e.data && e.data.type === 'portfolio:prefs') draw();
+      if (e.data && e.data.type === 'portfolio:prefs') requestDraw();
     });
+    window.addEventListener('load', requestDraw);
 
     function setDir(x, y) {
       if (state === 'idle') startGame();
@@ -222,6 +251,9 @@
     }
 
     window.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target;
+      if (target && target.closest && target.closest('button, a, input, select, textarea, [contenteditable="true"]')) return;
       const key = e.key.toLowerCase();
       if (['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d',' '].includes(key)) e.preventDefault();
       if (key === 'arrowup' || key === 'w') setDir(0, -1);

@@ -17,6 +17,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
+        with:
+          submodules: recursive
 
       - name: Set up PHP 8.4
         uses: shivammathur/setup-php@v2
@@ -28,13 +30,15 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Install exiftool
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libimage-exiftool-perl
 
       - name: PHP lint
-        run: find portfolio root scripts -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: |
+          find portfolio root scripts -name '*.php' -print0 | xargs -0 -n1 php -l
+          php -l site.config.example.php
 
       - name: JavaScript syntax
         run: find portfolio root scripts -name '*.js' -print0 | xargs -0 -n1 node --check

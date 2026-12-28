@@ -135,6 +135,9 @@ function galleryImageStatTags(Imagick $image, array $t): array
     try {
         $sample = clone $image;
         $sample->thumbnailImage($max, $max, true);
+        if ($sample->getImageColorspace() !== Imagick::COLORSPACE_SRGB) {
+            $sample->transformImageColorspace(Imagick::COLORSPACE_SRGB);
+        }
         $quantum = $sample->getQuantumRange()['quantumRangeLong'] ?? 65535;
         if ($quantum <= 0) {
             $quantum = 65535;

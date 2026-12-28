@@ -1,7 +1,8 @@
 /**
  * Frontend behavior tests (no third-party libraries).
- * Loads portfolio/assets/app.js against a minimal DOM stub and the real local API
- * manifest, exercising F3–F5: filtering, sorting, local preferences, lightbox,
+ * Loads portfolio/assets/app.js against a minimal DOM stub and a gallery manifest
+ * (committed synthetic fixture by default, or a live API path passed as argv[2]),
+ * exercising F3–F5: filtering, sorting, local preferences, lightbox,
  * keyboard controls, Info panel, and the linkOriginals privacy flag.
  *
  * Run: node scripts/frontend_test.js [path/to/gallery.json]

@@ -40,7 +40,11 @@ function socialConfig(array $cfg): array
 /** @return array<string,string> Inner SVG markup per platform (24x24, currentColor). */
 function socialIconPaths(): array
 {
-    return [
+    static $paths = null;
+    if ($paths !== null) {
+        return $paths;
+    }
+    return $paths = [
         'github' => '<path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.56 9.56 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/>',
         'instagram' => '<rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.2"/>',
         'facebook' => '<path d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.25-1.5 1.5-1.5h1.7V3.9a22 22 0 0 0-2.5-.1c-2.5 0-4.2 1.5-4.2 4.3V10H7.8v3h2.2v8h3.5Z"/>',
@@ -82,7 +86,7 @@ function socialRender(array $social): string
         }
         $out .= '>';
         if ($showIcon) {
-            $out .= socialIconSvg((string) $link['platform']);
+            $out .= (string) ($link['iconSvg'] ?? socialIconSvg((string) $link['platform']));
         }
         if ($showText) {
             $out .= '<span>' . $label . '</span>';

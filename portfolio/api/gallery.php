@@ -130,7 +130,7 @@ try {
             'photos' => $photos,
         ];
 
-        $json = json_encode($gallery, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $json = json_encode($gallery, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
         galleryAtomicWrite($galleryPath, $json);
         galleryAtomicWrite($signaturePath, $signature);
         echo $json;
@@ -228,9 +228,17 @@ function galleryComputeSignature(array $files, int $tagsMtime, string $tagsPath,
     $parts[] = 'tags:' . $tagsMtime . ':' . (is_file($tagsPath) ? (string) hash_file('sha256', $tagsPath) : 'none');
     $parts[] = 'classify:' . (is_file($root . '/api/classify.php') ? (string) hash_file('sha256', $root . '/api/classify.php') : 'missing');
     $parts[] = 'config:' . (is_file($root . '/config.php') ? (string) hash_file('sha256', $root . '/config.php') : 'missing');
-    foreach (['site.config.php', 'site.config.defaults.php', 'site_config.php'] as $shared) {
-        $path = dirname($root) . '/' . $shared;
-        $parts[] = $shared . ':' . (is_file($path) ? (string) hash_file('sha256', $path) : 'none');
+    $parts[] = 'gallery:' . (is_file(__FILE__) ? (string) hash_file('sha256', __FILE__) : 'missing');
+    $webRoot = dirname($root);
+    $sharedPaths = [
+        'site_config' => is_file($webRoot . '/site_config.php') ? $webRoot . '/site_config.php' : $webRoot . '/root/site_config.php',
+        'social' => is_file($webRoot . '/social.php') ? $webRoot . '/social.php' : $webRoot . '/root/social.php',
+    ];
+    foreach (['site.config.php', 'site.config.defaults.php'] as $shared) {
+        $sharedPaths[$shared] = is_file($webRoot . '/' . $shared) ? $webRoot . '/' . $shared : $webRoot . '/root/' . $shared;
+    }
+    foreach ($sharedPaths as $name => $path) {
+        $parts[] = $name . ':' . (is_file($path) ? (string) hash_file('sha256', $path) : 'none');
     }
     $parts[] = 'thresholds:' . hash('sha256', (string) json_encode($cfg['classify']));
     return hash('sha256', implode("\n", $parts));
@@ -287,6 +295,13 @@ function galleryIndexPhoto(
     array $overrides,
     array $defaultHideAuto
 ): ?array {
+    // Resolve overrides before any image I/O so excluded photos are cheap to skip.
+    $entry = $overrides[$rel] ?? $overrides[basename($rel)] ?? [];
+    $entry = is_array($entry) ? $entry : [];
+    if (!empty($entry['exclude'])) {
+        return null;
+    }
+
     $abs = $file['abs'];
     $info = [];
     $sizeInfo = @getimagesize($abs, $info);
@@ -338,10 +353,12 @@ function galleryIndexPhoto(
         $orientation = 1;
     }
 
-    // Generate derivatives only when missing, then reuse them on subsequent runs.
+    // Generate only missing derivatives, then reuse existing files on subsequent runs.
     $dims = null;
-    if (!is_file($thumbAbs) || !is_file($displayAbs)) {
-        $dims = galleryWriteDerivatives($abs, $imagick, $orientation, $cfg, $thumbAbs, $displayAbs);
+    $needThumb = !is_file($thumbAbs);
+    $needDisplay = !is_file($displayAbs);
+    if ($needThumb || $needDisplay) {
+        $dims = galleryWriteDerivatives($abs, $imagick, $orientation, $cfg, $thumbAbs, $displayAbs, $needThumb, $needDisplay);
     } else {
         // Determine post-orientation dimensions without re-decoding the original.
         $w = (int) $sizeInfo[0];
@@ -365,11 +382,6 @@ function galleryIndexPhoto(
     }
 
     // tags.json overrides: relative-path key first, then filename fallback.
-    $entry = $overrides[$rel] ?? $overrides[basename($rel)] ?? [];
-    $entry = is_array($entry) ? $entry : [];
-    if (!empty($entry['exclude'])) {
-        return null;
-    }
     if (isset($entry['tags'])) {
         foreach (galleryNormalizeTagList($entry['tags']) as $tag) {
             $curated[] = $tag;
@@ -574,15 +586,21 @@ function galleryWriteDerivatives(
     int $orientation,
     array $cfg,
     string $thumbAbs,
-    string $displayAbs
+    string $displayAbs,
+    bool $needThumb,
+    bool $needDisplay
 ): array {
     if ($imagick instanceof Imagick) {
         if ($orientation !== 1) {
             $imagick->autoOrient();
         }
         $dims = ['width' => $imagick->getImageWidth(), 'height' => $imagick->getImageHeight()];
-        gallerySaveImagickVariant($imagick, $cfg['thumb'], $thumbAbs);
-        gallerySaveImagickVariant($imagick, $cfg['display'], $displayAbs);
+        if ($needThumb) {
+            gallerySaveImagickVariant($imagick, $cfg['thumb'], $thumbAbs);
+        }
+        if ($needDisplay) {
+            gallerySaveImagickVariant($imagick, $cfg['display'], $displayAbs);
+        }
         return $dims;
     }
 
@@ -592,8 +610,12 @@ function galleryWriteDerivatives(
     }
     $gd = galleryOrientGd($gd, $orientation);
     $dims = ['width' => imagesx($gd), 'height' => imagesy($gd)];
-    gallerySaveGdVariant($gd, $cfg['thumb'], $thumbAbs);
-    gallerySaveGdVariant($gd, $cfg['display'], $displayAbs);
+    if ($needThumb) {
+        gallerySaveGdVariant($gd, $cfg['thumb'], $thumbAbs);
+    }
+    if ($needDisplay) {
+        gallerySaveGdVariant($gd, $cfg['display'], $displayAbs);
+    }
     imagedestroy($gd);
     return $dims;
 }
@@ -604,7 +626,7 @@ function gallerySaveImagickVariant(Imagick $source, array $spec, string $outAbs)
     $clone = clone $source;
     try {
         if ($clone->getImageColorspace() === Imagick::COLORSPACE_CMYK) {
-            $clone->transformImageColorspace(Imagick::COLORSPACE_sRGB);
+            $clone->transformImageColorspace(Imagick::COLORSPACE_SRGB);
         }
         $clone->stripImage();
         $clone->thumbnailImage($spec['maxWidth'], $spec['maxHeight'], true);
@@ -666,6 +688,8 @@ function galleryGdTranspose(GdImage $gd): GdImage
     $w = imagesx($gd);
     $h = imagesy($gd);
     $out = imagecreatetruecolor($h, $w);
+    imagealphablending($out, false);
+    imagesavealpha($out, true);
     for ($y = 0; $y < $h; $y++) {
         for ($x = 0; $x < $w; $x++) {
             imagecopy($out, $gd, $h - 1 - $y, $x, $x, $y, 1, 1);
@@ -679,6 +703,8 @@ function galleryGdTransverse(GdImage $gd): GdImage
     $w = imagesx($gd);
     $h = imagesy($gd);
     $out = imagecreatetruecolor($h, $w);
+    imagealphablending($out, false);
+    imagesavealpha($out, true);
     for ($y = 0; $y < $h; $y++) {
         for ($x = 0; $x < $w; $x++) {
             imagecopy($out, $gd, $y, $w - 1 - $x, $x, $y, 1, 1);
@@ -696,6 +722,8 @@ function gallerySaveGdVariant(GdImage $source, array $spec, string $outAbs): voi
     $nw = max(1, (int) round($w * $scale));
     $nh = max(1, (int) round($h * $scale));
     $out = imagecreatetruecolor($nw, $nh);
+    imagealphablending($out, false);
+    imagesavealpha($out, true);
     imagecopyresampled($out, $source, 0, 0, 0, 0, $nw, $nh, $w, $h);
     $tmp = $outAbs . '.tmp';
     $ok = imagewebp($out, $tmp, $spec['quality']);
@@ -709,7 +737,8 @@ function gallerySaveGdVariant(GdImage $source, array $spec, string $outAbs): voi
 function galleryAtomicWrite(string $path, string $content): void
 {
     $tmp = $path . '.tmp';
-    if (file_put_contents($tmp, $content, LOCK_EX) === false || !@rename($tmp, $path)) {
+    $written = file_put_contents($tmp, $content, LOCK_EX);
+    if ($written === false || $written !== strlen($content) || !@rename($tmp, $path)) {
         @unlink($tmp);
         throw new RuntimeException('failed to write ' . basename($path));
     }

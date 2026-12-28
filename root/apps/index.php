@@ -48,7 +48,7 @@ function appsSafeSlug(string $slug): ?string
         return null;
     }
     $parts = explode('/', $slug);
-    if (count($parts) < 1 || count($parts) > 2) {
+    if (count($parts) > 2) {
         return null;
     }
     foreach ($parts as $part) {
@@ -168,7 +168,16 @@ function appsDiscover(string $appsDir): array
 }
 
 $apps = appsDiscover($appsDir);
-$selectedSlug = isset($_GET['app']) ? trim((string) $_GET['app']) : '';
+$selectedSlug = '';
+if (isset($_GET['app'])) {
+    if (!is_string($_GET['app'])) {
+        http_response_code(404);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo "Not found\n";
+        exit;
+    }
+    $selectedSlug = trim($_GET['app']);
+}
 $selected = null;
 if ($selectedSlug !== '') {
     foreach ($apps as $app) {
@@ -193,7 +202,6 @@ $themesUrl = $appBase . 'assets/themes.php';
 $frameSrc = $selected !== null
     ? $appsBaseHref . implode('/', array_map('rawurlencode', explode('/', $selected['slug']))) . '/' . implode('/', array_map('rawurlencode', explode('/', $selected['entry'])))
     : '';
-$frameBase = $frameSrc;
 ?>
 <!doctype html>
 <html lang="en">
@@ -224,7 +232,7 @@ $frameBase = $frameSrc;
               <iframe
                 class="app-frame"
                 id="app-frame"
-                data-frame-base="<?= siteEscape($frameBase) ?>"
+                data-frame-base="<?= siteEscape($frameSrc) ?>"
                 data-themes-url="<?= siteEscape($themesUrl) ?>"
                 src="<?= siteEscape($frameSrc) ?>"
                 title="<?= siteEscape($selected['title']) ?>"
@@ -286,6 +294,7 @@ $frameBase = $frameSrc;
         } catch (_) { return src; }
       };
       const post = () => {
+        if (openLink) openLink.setAttribute('href', withPrefs(base));
         try {
           if (frame.contentWindow) frame.contentWindow.postMessage({ type: 'portfolio:prefs', ...prefs(), themesHref: themes }, window.location.origin);
         } catch (_) {}
@@ -297,6 +306,7 @@ $frameBase = $frameSrc;
       };
       frame.addEventListener('load', post);
       sync();
+      post();
       // Live theme/density changes are posted to the app so it can repaint without reloading.
       window.addEventListener('storage', (event) => {
         if (!event || (event.key !== 'portfolio-theme' && event.key !== 'portfolio-density')) return;
