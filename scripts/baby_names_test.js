@@ -172,6 +172,8 @@ function mockFetch(url) {
   $('bn-left').click();
   $('bn-finish').click();
   check(!$('bn-analytics').hidden && !$('bn-panel-rankings').hidden, 'finish opens power rankings');
+  check(!$('bn-analytics-back').hidden && $('bn-setup-btn').hidden === false,
+    'analytics shows fixed back-to-comparison arrow and Setup gear');
   const topRow = $('bn-rank-list').children[0];
   check(Boolean(topRow) && topRow.textContent.includes(secondLeft), 'winner of the latest choice leads power rankings');
   check(!$('bn-rank-list').textContent.includes(firstRight), 'excluded name does not appear in rankings');
@@ -202,7 +204,7 @@ function mockFetch(url) {
   $('bn-resume-session').click();
   check(!$('bn-analytics').hidden && !$('bn-panel-share').hidden,
     'Resume saved session returns to the saved view');
-  $('bn-resume').click();
+  $('bn-analytics-back').click();
   check(!$('bn-compare').hidden && $('bn-progress').textContent.startsWith('Match 1 /'),
     'Keep comparing returns to the saved comparison');
 

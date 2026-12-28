@@ -34,7 +34,7 @@
     excludedWrap: $('bn-excluded-wrap'), excludedCount: $('bn-excluded-count'), excludedList: $('bn-excluded-list'),
     shareCode: $('bn-share-code'), copy: $('bn-copy'), copyLink: $('bn-copy-link'),
     otherCode: $('bn-other-code'), compareCode: $('bn-compare-code'), otherResults: $('bn-other-results'),
-    resume: $('bn-resume'),
+    analyticsBack: $('bn-analytics-back'),
   };
 
   const state = {
@@ -266,6 +266,7 @@
     ui.compare.hidden = view !== 'compare';
     ui.analytics.hidden = view !== 'analytics';
     ui.setupBtn.hidden = view === 'setup';
+    ui.analyticsBack.hidden = view !== 'analytics';
     ui.subtitle.textContent = view === 'compare'
       ? `${genderLabel(state.gender)} · ${state.startYear}–${state.endYear} · ${state.pool.length} names`
       : view === 'analytics'
@@ -683,7 +684,7 @@
     ui.undo.addEventListener('click', undo);
     ui.finish.addEventListener('click', () => { showView('analytics'); showTab('rankings'); });
     ui.setupBtn.addEventListener('click', () => showView('setup'));
-    ui.resume.addEventListener('click', () => showView('compare'));
+    ui.analyticsBack.addEventListener('click', () => showView('compare'));
     for (const tab of ui.tabs) {
       tab.addEventListener('click', () => showTab(tab.dataset.tab));
     }

@@ -112,50 +112,52 @@ check(/rootLayoutHead\(/.test(read('root/apps/index.php')) && /submodules:\s*rec
   && /\.app-back/.test(stylesCss) && /\.app-open/.test(stylesCss)
   && /app-frame/.test(appsCss),
   'apps page shares layout/themed controls and deploy supports submodules without excluding app drops');
+const snakeHtml = read('root/apps/agent/snake/index.html');
+const lifeHtml = read('root/apps/agent/life/index.html');
+const babyHtml = read('root/apps/agent/baby-names/index.html');
+const babyCss = read('root/apps/agent/baby-names/app.css');
+const babyJs = read('root/apps/agent/baby-names/app.js');
+const agentApps = [snakeHtml, lifeHtml, babyHtml];
 check(/portfolio-theme/.test(appThemeJs) && /portfolio-density/.test(appThemeJs)
   && /portfolio:prefs/.test(appThemeJs) && /portfolio:prefs/.test(read('root/apps/index.php'))
-  && ['snake', 'life'].every((name) => {
-    const src = read(`root/apps/agent/${name}/index.html`);
-    return src.includes('/assets/app-theme.js') && /v\(('--surface'|'--active')/.test(src)
-      && !/:root\s*\{[^}]*--(?:bg|surface|ink|muted|hairline|active)\s*:/.test(src);
-  })
-  && read('root/apps/agent/baby-names/index.html').includes('/assets/app-theme.js')
-  && /var\(--(?:bg|surface|ink|muted|hairline|active),/.test(read('root/apps/agent/baby-names/app.css'))
-  && !/:root\s*\{[^}]*--(?:bg|surface|ink|muted|hairline|active)\s*:/.test(read('root/apps/agent/baby-names/app.css'))
-  && /html\[data-density="spacious"\]\s*\{\s*--density:\s*1\.5/.test(read('root/apps/agent/baby-names/app.css'))
-  && /\.bn-x\s*\{[^}]*border:\s*0/.test(read('root/apps/agent/baby-names/app.css'))
-  && /--bn-radius:\s*2px/.test(read('root/apps/agent/baby-names/app.css'))
-  && /\.bn-icon-btn\s*\{/.test(read('root/apps/agent/baby-names/app.css'))
-  && (() => {
-    const bn = read('root/apps/agent/baby-names/index.html');
-    return bn.indexOf('id="bn-undo"') < bn.indexOf('class="bn-pair"')
-      && bn.indexOf('bn-compare-hint') > bn.indexOf('class="bn-pair"')
-      && bn.indexOf('id="bn-resume"') < bn.indexOf('class="bn-tabs"')
-      && !bn.includes('id="bn-new"')
-      && !bn.includes('id="bn-analytics-btn"')
-      && !read('root/apps/agent/baby-names/app.js').includes('newSession')
-      && bn.indexOf('class="bn-back-link"') < bn.indexOf('class="bn-app"')
-      && bn.indexOf('id="bn-setup-btn"') < bn.indexOf('class="bn-app"')
-      && /\.bn-back-link\s*\{[^}]*position:\s*fixed/.test(read('root/apps/agent/baby-names/app.css'))
-      && /\.bn-setup-btn\s*\{[^}]*position:\s*fixed/.test(read('root/apps/agent/baby-names/app.css'))
-      && !/× removes/.test(bn)
-      && !read('root/apps/agent/baby-names/app.js').includes('analyticsBtn');
-  })()
-  && /<option value="25">25<\/option>/.test(read('root/apps/agent/baby-names/index.html'))
-  && !/SSA #/.test(read('root/apps/agent/baby-names/app.js'))
-  && !/bn-card-key/.test(read('root/apps/agent/baby-names/index.html') + read('root/apps/agent/baby-names/app.css'))
-  && /id="bn-resume-session"/.test(read('root/apps/agent/baby-names/index.html'))
-  && /<main class="bn-main">/.test(read('root/apps/agent/baby-names/index.html'))
-  && /min-height:\s*100vh/.test(read('root/apps/agent/baby-names/app.css'))
-  && /\.bn-main\s*\{\s*flex:\s*1/.test(read('root/apps/agent/baby-names/app.css'))
-  && /function updateResumeButton/.test(read('root/apps/agent/baby-names/app.js'))
-  && (read('root/apps/agent/baby-names/index.html').match(/class="bn-hint-line"/g) || []).length === 2
-  && /bn-compare-hint/.test(read('root/apps/agent/baby-names/index.html'))
+  && /setProperty\('--density'/.test(appThemeJs),
+  'app-theme.js applies shared theme/density prefs and bridge messages');
+check(agentApps.every((src) => src.includes('/assets/app-theme.js')
+  && !/:root\s*\{[^}]*--(?:bg|surface|ink|muted|hairline|active)\s*:/.test(src)
+  && !/href="\/apps\/"/.test(src))
+  && [snakeHtml, lifeHtml].every((src) => (src.match(/<style>/g) || []).length === 1
+    && /var\(--density,\s*1\)/.test(src) && !/border-radius:\s*(?:4px|999px)/.test(src)),
+  'agent apps share the theme helper, no recursive apps link, density spacing, and 2px radii');
+check(/var\(--(?:bg|surface|ink|muted|hairline|active),/.test(babyCss)
+  && !/:root\s*\{[^}]*--(?:bg|surface|ink|muted|hairline|active)\s*:/.test(babyCss)
+  && /\.bn-x\s*\{[^}]*border:\s*0/.test(babyCss)
+  && /--bn-radius:\s*2px/.test(babyCss)
+  && /\.bn-icon-btn\s*\{/.test(babyCss)
+  && babyHtml.indexOf('id="bn-undo"') < babyHtml.indexOf('class="bn-pair"')
+  && babyHtml.indexOf('bn-compare-hint') > babyHtml.indexOf('class="bn-pair"')
+  && !babyHtml.includes('id="bn-new"')
+  && !babyHtml.includes('id="bn-analytics-btn"')
+  && !babyJs.includes('newSession') && !babyJs.includes('analyticsBtn')
+  && babyHtml.indexOf('id="bn-analytics-back"') < babyHtml.indexOf('class="bn-app"')
+  && babyHtml.indexOf('id="bn-setup-btn"') < babyHtml.indexOf('class="bn-app"')
+  && /\.bn-back-btn,\s*\.bn-setup-btn\s*\{[^}]*position:\s*fixed/.test(babyCss)
+  && /\.bn-setup-btn\s*\{/.test(babyCss)
+  && !/× removes/.test(babyHtml)
+  && /<option value="25">25<\/option>/.test(babyHtml)
+  && !/SSA #/.test(babyJs)
+  && !/bn-card-key/.test(babyHtml + babyCss)
+  && /id="bn-resume-session"/.test(babyHtml)
+  && /<main class="bn-main">/.test(babyHtml)
+  && /min-height:\s*100vh/.test(babyCss)
+  && /\.bn-main\s*\{\s*flex:\s*1/.test(babyCss)
+  && /function updateResumeButton/.test(babyJs)
+  && (babyHtml.match(/class="bn-hint-line"/g) || []).length === 2
+  && /bn-compare-hint/.test(babyHtml)
   && JSON.parse(read('root/apps/agent/baby-names/app.json')).entry === 'index.html'
-  && /function pickWeighted/.test(read('root/apps/agent/baby-names/app.js'))
-  && /function topCompared/.test(read('root/apps/agent/baby-names/app.js'))
-  && !/state\.queue/.test(read('root/apps/agent/baby-names/app.js')),
-  'apps can opt into site themes and example apps use them without overriding shared tokens');
+  && /function pickWeighted/.test(babyJs)
+  && /function topCompared/.test(babyJs)
+  && !/state\.queue/.test(babyJs),
+  'apps can opt into site themes and example apps stay consistent without overriding shared tokens');
 check(/rootLayoutHead\(/.test(rootPhp) && /rootLayoutHead\(/.test(read('root/about/index.php'))
   && /href="\/assets\/site\.css/.test(layoutPhp)
   && !/href="assets\//.test(layoutPhp)

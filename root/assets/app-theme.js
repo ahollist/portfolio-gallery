@@ -109,8 +109,13 @@
     const density = normalizeDensity(value);
     const current = document.documentElement.getAttribute('data-density') || '';
     if (current === density) return density;
-    if (density) document.documentElement.setAttribute('data-density', density);
-    else document.documentElement.removeAttribute('data-density');
+    if (density) {
+      document.documentElement.setAttribute('data-density', density);
+      document.documentElement.style.setProperty('--density', { tight: '0.8', compact: '1', balanced: '1.25', spacious: '1.5' }[density]);
+    } else {
+      document.documentElement.removeAttribute('data-density');
+      document.documentElement.style.removeProperty('--density');
+    }
     return density;
   }
 
