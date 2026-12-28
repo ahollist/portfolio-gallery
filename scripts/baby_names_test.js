@@ -87,7 +87,7 @@ function boot({ fetchImpl, store, href = 'http://localhost/apps/agent/baby-names
   const $ = (id) => nodes.get(id) || null;
   nodes.get('bn-year-start').value = '2020';
   nodes.get('bn-year-end').value = '2021';
-  nodes.get('bn-pool').value = '150';
+  nodes.get('bn-pool').value = '50';
 
   const document = {
     getElementById: $,

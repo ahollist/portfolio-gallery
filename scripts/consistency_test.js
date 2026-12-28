@@ -123,6 +123,8 @@ check(/portfolio-theme/.test(appThemeJs) && /portfolio-density/.test(appThemeJs)
   && /var\(--(?:bg|surface|ink|muted|hairline|active),/.test(read('root/apps/agent/baby-names/app.css'))
   && !/:root\s*\{[^}]*--(?:bg|surface|ink|muted|hairline|active)\s*:/.test(read('root/apps/agent/baby-names/app.css'))
   && /html\[data-density="spacious"\]\s*\{\s*--density:\s*1\.5/.test(read('root/apps/agent/baby-names/app.css'))
+  && /\.bn-x\s*\{[^}]*border:\s*0/.test(read('root/apps/agent/baby-names/app.css'))
+  && /<option value="25">25<\/option>/.test(read('root/apps/agent/baby-names/index.html'))
   && JSON.parse(read('root/apps/agent/baby-names/app.json')).entry === 'index.html',
   'apps can opt into site themes and example apps use them without overriding shared tokens');
 check(/rootLayoutHead\(/.test(rootPhp) && /rootLayoutHead\(/.test(read('root/about/index.php'))

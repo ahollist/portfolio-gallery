@@ -135,19 +135,20 @@ html[data-density="spacious"] { --density: 1.5; }
   position: absolute;
   top: 0.35rem;
   right: 0.35rem;
-  width: 26px;
-  height: 26px;
+  width: 1.85rem;
+  height: 1.85rem;
   padding: 0;
-  border: 1px solid var(--hairline, #d8d2c8);
-  border-radius: 50%;
-  background: var(--bg, #f4f1ea);
+  border: 0;
+  border-radius: var(--bn-radius);
+  background: transparent;
   color: var(--muted, #6f6a63);
-  font-size: 1rem;
+  font: inherit;
+  font-size: 1.1rem;
   line-height: 1;
   cursor: pointer;
 }
-.bn-x:hover { border-color: var(--active, #221f1b); color: var(--ink, #2b2b28); }
-.bn-x:focus-visible { outline: 2px solid var(--active, #221f1b); outline-offset: 2px; }
+.bn-x:hover { color: var(--ink, #2b2b28); }
+.bn-x:focus-visible { outline: 2px solid var(--active, #221f1b); outline-offset: -2px; }
 .bn-x:disabled { opacity: 0.4; cursor: default; }
 .bn-restore {
   font: inherit;

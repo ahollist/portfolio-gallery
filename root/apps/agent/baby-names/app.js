@@ -39,7 +39,7 @@
 
   const state = {
     view: 'setup', analyticsTab: 'rankings',
-    gender: 'boy', lastName: '', startYear: 1990, endYear: 2025, poolSize: 300,
+    gender: 'boy', lastName: '', startYear: 1990, endYear: 2025, poolSize: 50,
     pool: [], results: {}, history: [], excluded: [],
     queue: [], currentPair: null, target: 0,
     offline: false, other: null,
@@ -570,7 +570,7 @@
       lastName: String(saved.lastName || '').slice(0, 40),
       startYear: Number(saved.startYear) || 1990,
       endYear: Number(saved.endYear) || 2025,
-      poolSize: Number(saved.poolSize) || 300,
+      poolSize: Number(saved.poolSize) || 50,
       pool: saved.pool, results: saved.results || {}, history: saved.history,
       excluded: Array.isArray(saved.excluded) ? saved.excluded : [],
       queue: Array.isArray(saved.queue) ? saved.queue : [],
@@ -616,7 +616,7 @@
       lastName: ui.last.value.trim().slice(0, 40),
       startYear: start,
       endYear: end,
-      poolSize: Number(ui.pool.value) || 300,
+      poolSize: Number(ui.pool.value) || 50,
     };
   }
 
