@@ -280,6 +280,11 @@ try {
       && str_contains($snake, "v('--surface'") && str_contains($life, "v('--active'")
       && str_contains($snake, "e.data.type === 'portfolio:prefs'") && str_contains($life, "e.data.type === 'portfolio:prefs'"),
       'example apps opt into site themes for CSS and canvas');
+    check(str_contains($snake, 'id="screen"') && str_contains($snake, 'id="start"')
+      && str_contains($snake, "state = 'idle'") && str_contains($snake, 'function startGame()')
+      && str_contains($snake, "showScreen('Snake'") && str_contains($snake, "showScreen('Game over'")
+      && str_contains($snake, "showScreen('Paused'"),
+      'snake has themed start, pause, and game-over screens');
 
     check(trim(runApps($tmp, 'missing')) === 'Not found', 'missing app returns 404');
     check(trim(runApps($tmp, '../about')) === 'Not found', 'path traversal app slug returns 404');

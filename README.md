@@ -19,7 +19,7 @@ Requires PHP 8.4 with `exif`, `gd` (WebP), and `imagick`.
 ```bash
 php scripts/doctor.php                 # check PHP version, extensions, limits
 php scripts/smoke_test.php             # 50 backend checks (isolated temp fixtures)
-php scripts/root_smoke_test.php        # 69 landing/about/blog/apps checks (isolated temp web root)
+php scripts/root_smoke_test.php        # 70 landing/about/blog/apps checks (isolated temp web root)
 node scripts/frontend_test.js                               # 95 frontend checks
 node scripts/responsive_test.js                              # 62 responsive/theming checks
 node scripts/consistency_test.js                             # 55 consistency/duplication checks
@@ -248,7 +248,7 @@ The deploy workflow checks out submodules recursively, so tracked/submodule apps
 - Discovery: any `apps/<slug>/` (or one grouped level like `apps/agent/<slug>/`) with an `index.html` or `app.json` is listed. Slugs/entry paths are validated (no `..`, no absolute URLs/schemes, realpath must stay inside the app dir); invalid entries are skipped and missing/unsafe selections return 404.
 - Apps run client-side (vanilla JS/Canvas/DOM) with no build step or dependencies. The iframe sandbox allows scripts/forms/pointer-lock/downloads/same-origin/popups so typical small games and utilities work.
 - **Site themes (opt-in):** include `<script src="/assets/app-theme.js"></script>` in your app and style with the shared tokens (`--bg`, `--surface`, `--ink`, `--muted`, `--hairline`, `--active`, `--density`). The helper loads the site's theme CSS, reads `portfolio-theme`/`portfolio-density`, and applies live updates when the visitor changes Theme or Spacing on the parent page (via `postMessage`, `storage`, and `?theme=&density=&themes=` URL params). The parent page passes the theme/density into the iframe and fullscreen link; apps that don't include the helper keep their own styling.
-- Example agent-made apps live in `root/apps/agent/` (`snake`, `life`) to keep clearly agent-developed apps organized; both use the shared site theme.
+- Example agent-made apps live in `root/apps/agent/` (`snake`, `life`) to keep clearly agent-developed apps organized; both use the shared site theme; Snake has a themed start/pause/game-over screen.
 
 ### Privacy note
 
