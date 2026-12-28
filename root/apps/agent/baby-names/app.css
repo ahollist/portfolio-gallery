@@ -73,7 +73,11 @@ html[data-density="spacious"] { --density: 1.5; }
 .bn-textarea { resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; }
 .bn-preview { margin: 0; font-size: 0.8rem; color: var(--muted, #6f6a63); }
 .bn-help { margin: var(--bn-space) 0; font-size: 0.82rem; line-height: 1.6; }
-.bn-compare-hint { max-width: 46ch; margin-inline: auto; text-align: center; }
+.bn-compare-hint { text-align: center; }
+.bn-hint-line { display: block; }
+@media (min-width: 520px) {
+  .bn-hint-line { white-space: nowrap; }
+}
 
 .bn-btn {
   font: inherit;
