@@ -258,12 +258,34 @@ try {
     $forced = runGallery($tmp, true);
     check(count($forced['photos']) === 7, '?refresh=1 returns valid manifest');
 
+    // Corrupt derivatives are detected and regenerated without changing URLs.
+    $forcedPhoto = findPhoto($forced, 'alpine%20dawn.jpg');
+    $thumbAbs = $tmp . '/' . $forcedPhoto['thumb'];
+    $origSpec = (string) @file_get_contents($thumbAbs . '.spec');
+    file_put_contents($thumbAbs, 'corrupt derivative bytes');
+    runGallery($tmp, true);
+    $repaired = @getimagesize($thumbAbs);
+    check($repaired !== false && ($repaired['mime'] ?? '') === 'image/webp', 'corrupt WebP derivative is regenerated');
+    check((string) @file_get_contents($thumbAbs . '.spec') === $origSpec, 'spec sidecar preserved on corruption repair');
+
+    // Changing derivative specs regenerates files under stable URLs.
+    $cfgNow = (string) file_get_contents($tmp . '/config.php');
+    file_put_contents($tmp . '/config.php', str_replace('return $cfg;', "\$cfg['thumb']['maxWidth'] = 120;\nreturn \$cfg;", $cfgNow));
+    $afterSpec = runGallery($tmp);
+    $specPhoto = findPhoto($afterSpec, 'alpine%20dawn.jpg');
+    $resized = @getimagesize($thumbAbs);
+    check($specPhoto !== null && $specPhoto['thumb'] === $forcedPhoto['thumb']
+      && $resized !== false && $resized[0] <= 120
+      && (string) @file_get_contents($thumbAbs . '.spec') !== $origSpec,
+      'derivative spec change regenerates under the same URL');
+
     // Deletion prunes stale derivatives.
     @unlink($tmp . '/photos/new.jpg');
     $afterDelete = runGallery($tmp);
     check(count($afterDelete['photos']) === 6 && findPhoto($afterDelete, 'new.jpg') === null, 'deleted photo removed');
     $leftover = glob($tmp . '/cache/thumbs/*_thumb.webp') ?: [];
-    check(count($leftover) === 6, 'stale thumbnails pruned');
+    $leftoverSpec = glob($tmp . '/cache/thumbs/*_thumb.webp.spec') ?: [];
+    check(count($leftover) === 6 && count($leftoverSpec) === 6, 'stale thumbnails and spec sidecars pruned');
 
     echo "\nResults: {$pass} passed, {$fail} failed\n";
 } finally {

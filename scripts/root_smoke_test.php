@@ -233,6 +233,11 @@ try {
     check(str_contains($postHtml, '<h2>Notes</h2>') && str_contains($postHtml, '<li>Cold air</li>')
       && str_contains($postHtml, '<a href="/portfolio/">Portfolio</a>'), 'blog post supports headings, lists, and links');
     check(trim(runBlogPost($tmp, 'missing')) === 'Not found', 'missing post returns 404');
+    file_put_contents($tmp . '/secret.md', "---\ntitle: Secret\n---\nHidden outside posts\n");
+    @symlink($tmp . '/secret.md', $tmp . '/blog/posts/leak.md');
+    $blogIndex = (string) shell_exec('php ' . escapeshellarg($tmp . '/blog/index.php'));
+    check(!str_contains($blogIndex, 'leak.md') && !str_contains($blogIndex, 'Secret'), 'blog symlink escaping posts/ is skipped');
+    check(trim(runBlogPost($tmp, 'leak')) === 'Not found', 'blog symlink escaping posts/ cannot be rendered');
     $arrayPost = '$_GET["post"]=["x"]; require ' . var_export($tmp . '/blog/index.php', true) . ';';
     check(trim((string) shell_exec('php -r ' . escapeshellarg($arrayPost))) === 'Not found', 'array post query returns 404 without warnings');
 

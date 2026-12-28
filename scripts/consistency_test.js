@@ -100,6 +100,9 @@ check(deployYml.includes('blog/posts/**')
   && /\.blog-caption/.test(stylesCss) && /\.blog-date/.test(stylesCss) && /\.blog-back/.test(stylesCss),
   'blog posts are host-only, excluded from deploys, and use shared eyebrow typography');
 const appThemeJs = read('root/assets/app-theme.js');
+check(read('portfolio/.htaccess').includes('\\.webp\\.spec')
+  && /galleryDerivativeUsable/.test(read('portfolio/api/gallery.php')),
+  'gallery .htaccess denies derivative spec sidecars and indexer validates WebP derivatives');
 check(/rootLayoutHead\(/.test(read('root/apps/index.php')) && /submodules:\s*recursive/.test(deployYml)
   && !/apps\/\*\*/.test(deployYml)
   && /\.app-back/.test(stylesCss) && /\.app-open/.test(stylesCss)

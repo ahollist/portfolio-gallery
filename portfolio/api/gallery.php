@@ -353,10 +353,12 @@ function galleryIndexPhoto(
         $orientation = 1;
     }
 
-    // Generate only missing derivatives, then reuse existing files on subsequent runs.
+    // Generate only missing, corrupt, or stale-spec derivatives.
+    $thumbSpec = hash('sha256', (string) json_encode($cfg['thumb']));
+    $displaySpec = hash('sha256', (string) json_encode($cfg['display']));
     $dims = null;
-    $needThumb = !is_file($thumbAbs);
-    $needDisplay = !is_file($displayAbs);
+    $needThumb = !galleryDerivativeUsable($thumbAbs, $thumbSpec);
+    $needDisplay = !galleryDerivativeUsable($displayAbs, $displaySpec);
     if ($needThumb || $needDisplay) {
         $dims = galleryWriteDerivatives($abs, $imagick, $orientation, $cfg, $thumbAbs, $displayAbs, $needThumb, $needDisplay);
     } else {
@@ -620,9 +622,23 @@ function galleryWriteDerivatives(
     return $dims;
 }
 
+/** Validate an existing WebP derivative and its generation-spec sidecar. */
+function galleryDerivativeUsable(string $outAbs, string $specHash): bool
+{
+    if (!is_file($outAbs) || !is_file($outAbs . '.spec')) {
+        return false;
+    }
+    if (@file_get_contents($outAbs . '.spec') !== $specHash) {
+        return false;
+    }
+    $info = @getimagesize($outAbs);
+    return $info !== false && ($info['mime'] ?? '') === 'image/webp';
+}
+
 /** @param array{maxWidth:int,maxHeight:int,quality:int} $spec */
 function gallerySaveImagickVariant(Imagick $source, array $spec, string $outAbs): void
 {
+    $specHash = hash('sha256', (string) json_encode($spec));
     $clone = clone $source;
     try {
         if ($clone->getImageColorspace() === Imagick::COLORSPACE_CMYK) {
@@ -640,6 +656,7 @@ function gallerySaveImagickVariant(Imagick $source, array $spec, string $outAbs)
             @unlink($tmp);
             throw new RuntimeException('failed to finalize WebP derivative');
         }
+        galleryAtomicWrite($outAbs . '.spec', $specHash);
     } finally {
         $clone->clear();
     }
@@ -716,6 +733,7 @@ function galleryGdTransverse(GdImage $gd): GdImage
 /** @param array{maxWidth:int,maxHeight:int,quality:int} $spec */
 function gallerySaveGdVariant(GdImage $source, array $spec, string $outAbs): void
 {
+    $specHash = hash('sha256', (string) json_encode($spec));
     $w = imagesx($source);
     $h = imagesy($source);
     $scale = min($spec['maxWidth'] / $w, $spec['maxHeight'] / $h, 1.0);
@@ -732,6 +750,7 @@ function gallerySaveGdVariant(GdImage $source, array $spec, string $outAbs): voi
         @unlink($tmp);
         throw new RuntimeException('failed to write GD WebP derivative');
     }
+    galleryAtomicWrite($outAbs . '.spec', $specHash);
 }
 
 function galleryAtomicWrite(string $path, string $content): void
@@ -752,10 +771,11 @@ function galleryPruneThumbs(string $thumbsDir, array $liveIds): void
         return;
     }
     while (($entry = readdir($handle)) !== false) {
-        if (!str_ends_with($entry, '.webp')) {
+        $isSpec = str_ends_with($entry, '.webp.spec');
+        if (!str_ends_with($entry, '.webp') && !$isSpec) {
             continue;
         }
-        $id = preg_replace('/_(thumb|display)\.webp$/', '', $entry);
+        $id = preg_replace('/_(thumb|display)\.webp(?:\.spec)?$/', '', $entry);
         if ($id !== null && $id !== $entry && !isset($liveIds[$id])) {
             @unlink($thumbsDir . '/' . $entry);
         }

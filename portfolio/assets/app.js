@@ -234,43 +234,66 @@
     }
   }
 
-  function renderGrid() {
-    el.grid.replaceChildren();
-    const photos = state.visible;
-    el.grid.hidden = photos.length === 0;
-    el.empty.hidden = photos.length !== 0;
-    el.status.hidden = true;
+  const tiles = new Map();
 
-    const fragment = document.createDocumentFragment();
-    photos.forEach((photo, index) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'tile';
-      button.setAttribute('aria-label', 'Open photo: ' + (photo.caption || filenameLabel(photo.src)));
-      button.addEventListener('click', () => openLightbox(index, button));
-
-      const img = document.createElement('img');
-      const ratio = photo.width > 0 && photo.height > 0 ? `${photo.width} / ${photo.height}` : '3 / 2';
-      img.style.setProperty('--ratio', ratio);
-      img.src = assetUrl(photo.thumb);
-      img.alt = photo.caption || filenameLabel(photo.src);
-      if (photo.width > 0 && photo.height > 0) {
-        img.width = photo.width;
-        img.height = photo.height;
+  function syncTile(tile, photo, index) {
+    tile._index = index;
+    tile.setAttribute('aria-label', 'Open photo: ' + (photo.caption || filenameLabel(photo.src)));
+    const img = tile._img;
+    const ratio = photo.width > 0 && photo.height > 0 ? `${photo.width} / ${photo.height}` : '3 / 2';
+    img.style.setProperty('--ratio', ratio);
+    const src = assetUrl(photo.thumb);
+    if (img.src !== src) img.src = src;
+    img.alt = photo.caption || filenameLabel(photo.src);
+    if (photo.width > 0 && photo.height > 0) {
+      img.width = photo.width;
+      img.height = photo.height;
+    }
+    if (photo.caption) {
+      if (!tile._caption) {
+        const caption = document.createElement('span');
+        caption.className = 'tile-caption';
+        tile._caption = caption;
+        tile.append(caption);
       }
+      tile._caption.textContent = photo.caption;
+      tile._caption.hidden = false;
+    } else if (tile._caption) {
+      tile._caption.hidden = true;
+    }
+    return tile;
+  }
+
+  function tileFor(photo, index) {
+    const key = photo.id || photo.src;
+    let tile = tiles.get(key);
+    if (!tile) {
+      tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'tile';
+      tile.addEventListener('click', () => openLightbox(tile._index, tile));
+      const img = document.createElement('img');
       img.loading = 'lazy';
       img.decoding = 'async';
       img.addEventListener('load', () => img.classList.add('is-loaded'), { once: true });
-      button.append(img);
-      if (photo.caption) {
-        const caption = document.createElement('span');
-        caption.className = 'tile-caption';
-        caption.textContent = photo.caption;
-        button.append(caption);
-      }
-      fragment.append(button);
-    });
-    el.grid.append(fragment);
+      tile._img = img;
+      tile.append(img);
+      tiles.set(key, tile);
+    }
+    return syncTile(tile, photo, index);
+  }
+
+  function renderGrid() {
+    const photos = state.visible;
+    const desired = new Set(photos.map((photo) => photo.id || photo.src));
+    for (const key of tiles.keys()) {
+      if (!desired.has(key)) tiles.delete(key);
+    }
+    el.grid.replaceChildren();
+    photos.forEach((photo, index) => el.grid.append(tileFor(photo, index)));
+    el.grid.hidden = photos.length === 0;
+    el.empty.hidden = photos.length !== 0;
+    el.status.hidden = true;
 
     const total = state.data.photos.length;
     el.footerCount.textContent = photos.length < total

@@ -29,16 +29,31 @@ $titleSuffix = (string) ($cfg['meta']['titleSuffix'] ?? ' — Photography');
 $postsDir = __DIR__ . '/posts';
 $postBaseHref = '/blog/posts/';
 
+/** Resolve a post inside posts/, rejecting symlinks that escape the directory. */
+function blogSafePostPath(string $postsDir, string $slug): ?string
+{
+    if (preg_match('/^[a-z0-9_-]+$/i', $slug) !== 1) {
+        return null;
+    }
+    $root = realpath($postsDir);
+    $real = realpath($postsDir . '/' . $slug . '.md');
+    if ($root === false || $real === false || !is_file($real)) {
+        return null;
+    }
+    return str_starts_with($real, $root . DIRECTORY_SEPARATOR) ? $real : null;
+}
+
 /** @return list<array{slug:string,title:string,date:string,summary:string,mtime:int}> */
 function blogListPosts(string $postsDir): array
 {
     $posts = [];
     foreach (glob($postsDir . '/*.md') ?: [] as $path) {
         $slug = basename($path, '.md');
-        if (preg_match('/^[a-z0-9_-]+$/i', $slug) !== 1) {
+        $real = blogSafePostPath($postsDir, $slug);
+        if ($real === null) {
             continue;
         }
-        [$meta, $body] = blogParseFrontmatter((string) @file_get_contents($path));
+        [$meta, $body] = blogParseFrontmatter((string) @file_get_contents($real));
         $label = ucwords(str_replace(['-', '_'], ' ', $slug));
         $date = trim((string) ($meta['date'] ?? ''));
         $summary = trim((string) ($meta['summary'] ?? ''));
@@ -46,7 +61,7 @@ function blogListPosts(string $postsDir): array
             $first = trim(preg_replace('/^[#>*\-\s]+/m', '', $body) ?? '');
             $summary = blogTruncate(preg_replace('/!?\[([^\]]*)\]\([^)]*\)/', '$1', $first) ?? '', 160);
         }
-        $mtime = (int) (filemtime($path) ?: 0);
+        $mtime = (int) (filemtime($real) ?: 0);
         $posts[] = [
             'slug' => $slug,
             'title' => trim((string) ($meta['title'] ?? $label)),
@@ -79,8 +94,8 @@ $postHtml = '';
 $posts = [];
 
 if ($postSlug !== '') {
-    $path = $postsDir . '/' . $postSlug . '.md';
-    if (preg_match('/^[a-z0-9_-]+$/i', $postSlug) !== 1 || !is_file($path)) {
+    $path = blogSafePostPath($postsDir, $postSlug);
+    if ($path === null) {
         http_response_code(404);
         header('Content-Type: text/plain; charset=utf-8');
         echo "Not found\n";

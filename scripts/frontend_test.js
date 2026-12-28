@@ -311,6 +311,12 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
   $('sort-select').value = 'oldest';
   $('sort-select').dispatchEvent({ type: 'change' });
   check(localStorage.getItem('portfolio-sort') === 'oldest', 'sort order persisted to localStorage');
+  const reusedTile = $('grid').children[0];
+  $('sort-select').value = 'newest';
+  $('sort-select').dispatchEvent({ type: 'change' });
+  check($('grid').children[0] === reusedTile, 'sorting reconciles existing tiles instead of rebuilding them');
+  $('sort-select').value = 'oldest';
+  $('sort-select').dispatchEvent({ type: 'change' });
 
   // Persisted tag and sort preferences survive reloads.
   chips().find((c) => c.textContent.includes('golden-hour')).click();
