@@ -128,9 +128,12 @@ check(/portfolio-theme/.test(appThemeJs) && /portfolio-density/.test(appThemeJs)
   && /\.bn-icon-btn\s*\{/.test(read('root/apps/agent/baby-names/app.css'))
   && (() => {
     const bn = read('root/apps/agent/baby-names/index.html');
-    return bn.indexOf('id="bn-undo"') > bn.indexOf('class="bn-pair"')
+    return bn.indexOf('id="bn-undo"') < bn.indexOf('class="bn-pair"')
+      && bn.indexOf('bn-compare-hint') > bn.indexOf('class="bn-pair"')
       && bn.indexOf('id="bn-resume"') < bn.indexOf('class="bn-tabs"')
-      && !/× removes/.test(bn);
+      && !bn.includes('id="bn-analytics-btn"')
+      && !/× removes/.test(bn)
+      && !read('root/apps/agent/baby-names/app.js').includes('analyticsBtn');
   })()
   && /<option value="25">25<\/option>/.test(read('root/apps/agent/baby-names/index.html'))
   && !/SSA #/.test(read('root/apps/agent/baby-names/app.js'))

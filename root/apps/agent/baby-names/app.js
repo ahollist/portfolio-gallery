@@ -14,7 +14,7 @@
   const $ = (id) => document.getElementById(id);
   const ui = {
     subtitle: $('bn-subtitle'), notice: $('bn-notice'),
-    analyticsBtn: $('bn-analytics-btn'), setupBtn: $('bn-setup-btn'),
+    setupBtn: $('bn-setup-btn'),
     setup: $('bn-setup'), compare: $('bn-compare'), analytics: $('bn-analytics'),
     gender: () => document.querySelector('input[name="gender"]:checked'),
     last: $('bn-last'), preview: $('bn-preview'),
@@ -265,7 +265,6 @@
     ui.setup.hidden = view !== 'setup';
     ui.compare.hidden = view !== 'compare';
     ui.analytics.hidden = view !== 'analytics';
-    ui.analyticsBtn.hidden = view !== 'compare';
     ui.setupBtn.hidden = view === 'setup';
     ui.subtitle.textContent = view === 'compare'
       ? `${genderLabel(state.gender)} · ${state.startYear}–${state.endYear} · ${state.pool.length} names`
@@ -697,7 +696,6 @@
     ui.rightX.addEventListener('click', () => excludeName('right'));
     ui.undo.addEventListener('click', undo);
     ui.finish.addEventListener('click', () => { showView('analytics'); showTab('rankings'); });
-    ui.analyticsBtn.addEventListener('click', () => { showView('analytics'); showTab('rankings'); });
     ui.setupBtn.addEventListener('click', () => showView('setup'));
     ui.resume.addEventListener('click', () => showView('compare'));
     ui.newSession.addEventListener('click', resetSession);

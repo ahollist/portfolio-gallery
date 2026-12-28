@@ -87,7 +87,7 @@ body { margin: 0; }
 .bn-textarea { resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; }
 .bn-preview { margin: 0; font-size: 0.8rem; color: var(--muted, #6f6a63); }
 .bn-help { margin: var(--bn-space) 0; font-size: 0.82rem; line-height: 1.6; }
-.bn-compare-hint { text-align: center; }
+.bn-compare-hint { margin-top: auto; margin-bottom: 0; text-align: center; }
 .bn-hint-line { display: block; }
 @media (min-width: 520px) {
   .bn-hint-line { white-space: nowrap; }
@@ -140,7 +140,6 @@ body { margin: 0; }
 .bn-code-box summary { cursor: pointer; color: var(--muted, #6f6a63); }
 .bn-code-box .bn-btn { margin-top: 0.5rem; }
 
-.bn-progress-row { display: flex; justify-content: space-between; gap: var(--bn-space); }
 .bn-toolbar {
   display: flex;
   align-items: center;
@@ -149,8 +148,8 @@ body { margin: 0; }
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.bn-compare-toolbar { margin-top: auto; justify-content: center; padding-top: var(--bn-space); }
 .bn-toolbar-actions { display: flex; gap: 0.25rem; }
+.bn-toolbar-end { margin-left: auto; }
 .bn-bar { height: 3px; margin: 0.6rem 0 var(--bn-space); background: var(--hairline, #d8d2c8); border-radius: 2px; overflow: hidden; }
 .bn-bar-fill { height: 100%; width: 0; background: var(--active, #221f1b); transition: width var(--bn-dur) ease; }
 
