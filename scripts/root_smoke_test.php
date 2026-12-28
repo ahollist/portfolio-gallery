@@ -288,7 +288,7 @@ try {
       && str_contains($appHtml, 'class="app-frame"')
       && str_contains($appHtml, 'sandbox="allow-scripts allow-forms allow-pointer-lock allow-downloads allow-same-origin allow-popups"'),
       'selected app renders sandboxed iframe within page');
-    check(str_contains($appHtml, 'class="app-stage" style="max-width:520px"') && str_contains($appHtml, 'height:min(72vh, 560px)'), 'app frame uses manifest dimensions');
+    check(str_contains($appHtml, 'class="app-stage" style="max-width:520px"') && str_contains($appHtml, 'height:min(82vh, 560px)'), 'app frame uses manifest dimensions');
     check(str_contains($appHtml, 'href="/apps/agent/snake/index.html"') && str_contains($appHtml, 'Open fullscreen')
       && str_contains($appHtml, 'href="/apps/">← All apps</a>'), 'app page includes fullscreen and back links');
     check(str_contains($appHtml, '<footer class="site-footer">') && str_contains($appHtml, 'class="home-link"'), 'app launch page keeps shared footer and home link');

@@ -126,7 +126,8 @@ check(agentApps.every((src) => src.includes('/assets/app-theme.js')
   && !/:root\s*\{[^}]*--(?:bg|surface|ink|muted|hairline|active)\s*:/.test(src)
   && !/href="\/apps\/"/.test(src))
   && [snakeHtml, lifeHtml].every((src) => (src.match(/<style>/g) || []).length === 1
-    && /var\(--density,\s*1\)/.test(src) && !/border-radius:\s*(?:4px|999px)/.test(src)),
+    && /var\(--density,\s*1\)/.test(src) && !/border-radius:\s*(?:4px|999px)/.test(src)
+    && /100vh\s*-\s*[\d.]+rem\s*\*\s*var\(--density/.test(src)),
   'agent apps share the theme helper, no recursive apps link, density spacing, and 2px radii');
 check(/var\(--(?:bg|surface|ink|muted|hairline|active),/.test(babyCss)
   && !/:root\s*\{[^}]*--(?:bg|surface|ink|muted|hairline|active)\s*:/.test(babyCss)
@@ -148,7 +149,10 @@ check(/var\(--(?:bg|surface|ink|muted|hairline|active),/.test(babyCss)
   && !/bn-card-key/.test(babyHtml + babyCss)
   && /id="bn-resume-session"/.test(babyHtml)
   && /<main class="bn-main">/.test(babyHtml)
-  && /min-height:\s*100vh/.test(babyCss)
+  && /height:\s*100vh/.test(babyCss)
+  && /\.bn-app\s*\{[^}]*overflow:\s*hidden/.test(babyCss)
+  && /\.bn-rank-list\s*\{[^}]*overflow-y:\s*auto[^}]*max-height/.test(babyCss)
+  && /html,\s*body\s*\{\s*height:\s*100%;\s*overflow:\s*hidden/.test(appThemeJs)
   && /\.bn-main\s*\{\s*flex:\s*1/.test(babyCss)
   && /function updateResumeButton/.test(babyJs)
   && (babyHtml.match(/class="bn-hint-line"/g) || []).length === 2

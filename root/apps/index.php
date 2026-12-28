@@ -238,7 +238,7 @@ $frameSrc = $selected !== null
                 title="<?= siteEscape($selected['title']) ?>"
                 loading="lazy"
                 sandbox="allow-scripts allow-forms allow-pointer-lock allow-downloads allow-same-origin allow-popups"
-                style="height:min(72vh, <?= (int) $selected['height'] ?>px)"
+                style="height:min(82vh, <?= (int) $selected['height'] ?>px)"
               ></iframe>
             </div>
             <div class="app-actions">
