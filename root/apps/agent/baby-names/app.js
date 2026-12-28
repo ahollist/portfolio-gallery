@@ -315,9 +315,7 @@
     ui.leftX.disabled = ui.rightX.disabled = false;
     const meta = (name) => {
       const info = state.pool.find((p) => p.name === name);
-      const rank = info ? `SSA #${info.bestRank}` : '';
-      const lean = state.gender === 'all' && info && info.lean !== 'both' ? ` · ${info.lean}` : '';
-      return rank + lean;
+      return state.gender === 'all' && info && info.lean !== 'both' ? info.lean : '';
     };
     ui.leftMeta.textContent = meta(left);
     ui.rightMeta.textContent = meta(right);

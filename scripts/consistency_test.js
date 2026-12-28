@@ -132,6 +132,9 @@ check(/portfolio-theme/.test(appThemeJs) && /portfolio-density/.test(appThemeJs)
       && bn.indexOf('id="bn-resume"') < bn.indexOf('class="bn-tabs"');
   })()
   && /<option value="25">25<\/option>/.test(read('root/apps/agent/baby-names/index.html'))
+  && !/SSA #/.test(read('root/apps/agent/baby-names/app.js'))
+  && !/bn-card-key/.test(read('root/apps/agent/baby-names/index.html') + read('root/apps/agent/baby-names/app.css'))
+  && /bn-compare-hint/.test(read('root/apps/agent/baby-names/index.html'))
   && JSON.parse(read('root/apps/agent/baby-names/app.json')).entry === 'index.html'
   && /function pickWeighted/.test(read('root/apps/agent/baby-names/app.js'))
   && /function topCompared/.test(read('root/apps/agent/baby-names/app.js'))
