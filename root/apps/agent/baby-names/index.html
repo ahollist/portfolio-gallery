@@ -82,24 +82,30 @@
       <div class="bn-bar"><div class="bn-bar-fill" id="bn-bar-fill"></div></div>
 
       <div class="bn-pair">
-        <button type="button" class="bn-name-card" id="bn-left" data-side="left">
-          <span class="bn-card-key">1 / ←</span>
-          <span class="bn-card-name" id="bn-left-name"></span>
-          <span class="bn-card-meta" id="bn-left-meta"></span>
-        </button>
+        <div class="bn-name-card">
+          <button type="button" class="bn-card-pick" id="bn-left" data-side="left">
+            <span class="bn-card-key">1 / ←</span>
+            <span class="bn-card-name" id="bn-left-name"></span>
+            <span class="bn-card-meta" id="bn-left-meta"></span>
+          </button>
+          <button type="button" class="bn-x" id="bn-left-x" title="Remove from pool" aria-label="Remove name from pool">×</button>
+        </div>
         <span class="bn-vs">or</span>
-        <button type="button" class="bn-name-card" id="bn-right" data-side="right">
-          <span class="bn-card-key">2 / →</span>
-          <span class="bn-card-name" id="bn-right-name"></span>
-          <span class="bn-card-meta" id="bn-right-meta"></span>
-        </button>
+        <div class="bn-name-card">
+          <button type="button" class="bn-card-pick" id="bn-right" data-side="right">
+            <span class="bn-card-key">2 / →</span>
+            <span class="bn-card-name" id="bn-right-name"></span>
+            <span class="bn-card-meta" id="bn-right-meta"></span>
+          </button>
+          <button type="button" class="bn-x" id="bn-right-x" title="Remove from pool" aria-label="Remove name from pool">×</button>
+        </div>
       </div>
 
       <div class="bn-compare-actions">
         <button type="button" class="bn-btn" id="bn-undo">Undo</button>
         <button type="button" class="bn-btn bn-primary" id="bn-finish">Finish &amp; rank</button>
       </div>
-      <p class="bn-help">Click a name or press ← / → (or 1 / 2). U undoes, A opens analytics.</p>
+      <p class="bn-help">Click a name or press ← / → (or 1 / 2). × removes a name from the pool. U undoes, A opens analytics.</p>
     </section>
 
     <!-- Analytics -->
@@ -127,6 +133,10 @@
         <div class="bn-stats" id="bn-stats"></div>
         <h3 class="bn-section-title bn-subhead">Closest matchups</h3>
         <ul class="bn-close-list" id="bn-close-list"></ul>
+        <div id="bn-excluded-wrap" hidden>
+          <h3 class="bn-section-title bn-subhead">Excluded names <span class="bn-meta" id="bn-excluded-count"></span></h3>
+          <ul class="bn-close-list" id="bn-excluded-list"></ul>
+        </div>
       </div>
 
       <div class="bn-tab-panel" id="bn-panel-share" hidden>

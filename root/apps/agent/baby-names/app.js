@@ -23,6 +23,7 @@
     codeBox: $('bn-code-box'), codeInput: $('bn-code-input'), codeApply: $('bn-code-apply'),
     progress: $('bn-progress'), leader: $('bn-leader'), bar: $('bn-bar-fill'),
     left: $('bn-left'), right: $('bn-right'),
+    leftX: $('bn-left-x'), rightX: $('bn-right-x'),
     leftName: $('bn-left-name'), rightName: $('bn-right-name'),
     leftMeta: $('bn-left-meta'), rightMeta: $('bn-right-meta'),
     undo: $('bn-undo'), finish: $('bn-finish'),
@@ -30,6 +31,7 @@
     panels: { rankings: $('bn-panel-rankings'), stats: $('bn-panel-stats'), share: $('bn-panel-share') },
     rankMeta: $('bn-rank-meta'), rankList: $('bn-rank-list'),
     stats: $('bn-stats'), closeList: $('bn-close-list'),
+    excludedWrap: $('bn-excluded-wrap'), excludedCount: $('bn-excluded-count'), excludedList: $('bn-excluded-list'),
     shareCode: $('bn-share-code'), copy: $('bn-copy'), copyLink: $('bn-copy-link'),
     otherCode: $('bn-other-code'), compareCode: $('bn-compare-code'), otherResults: $('bn-other-results'),
     resume: $('bn-resume'), newSession: $('bn-new'),
@@ -38,7 +40,8 @@
   const state = {
     view: 'setup', analyticsTab: 'rankings',
     gender: 'boy', lastName: '', startYear: 1990, endYear: 2025, poolSize: 300,
-    pool: [], results: {}, history: [], queue: [], currentPair: null, target: 0,
+    pool: [], results: {}, history: [], excluded: [],
+    queue: [], currentPair: null, target: 0,
     offline: false, other: null,
   };
 
@@ -219,6 +222,29 @@
     showPair();
   }
 
+  function excludeName(side) {
+    if (state.view !== 'compare' || !state.currentPair || state.pool.length < 2) return;
+    const name = side === 'left' ? state.currentPair[0] : state.currentPair[1];
+    const entry = state.pool.find((p) => p.name === name);
+    if (!entry) return;
+    state.pool = state.pool.filter((p) => p.name !== name);
+    state.queue = state.queue.filter((n) => n !== name);
+    state.excluded.push(entry);
+    state.currentPair = null;
+    saveSession();
+    showPair();
+  }
+
+  function restoreName(name) {
+    const entry = state.excluded.find((p) => p.name === name);
+    if (!entry) return;
+    state.excluded = state.excluded.filter((p) => p.name !== name);
+    state.pool.push(entry);
+    saveSession();
+    renderStats();
+    notice('');
+  }
+
   function rankings() {
     return state.pool
       .map((p) => ({ ...p, ...(state.results[p.name] || { elo: ELO_START, wins: 0, losses: 0, seen: 0, streak: 0, bestStreak: 0 }) }))
@@ -257,11 +283,28 @@
   }
 
   function showPair() {
-    if (!state.pool.length) return;
+    if (state.pool.length < 2) {
+      state.currentPair = null;
+      ui.leftName.textContent = 'No names left';
+      ui.rightName.textContent = '';
+      ui.leftMeta.textContent = '';
+      ui.rightMeta.textContent = '';
+      ui.progress.textContent = 'Pool exhausted';
+      ui.bar.style.width = '100%';
+      ui.leader.textContent = 'Restore excluded names or start over';
+      ui.undo.disabled = state.history.length === 0;
+      ui.leftX.disabled = ui.rightX.disabled = true;
+      notice('You excluded too many names. Restore them in Analytics → Stats, or start over.');
+      return;
+    }
+    if (ui.progress.textContent === 'Pool exhausted') notice('');
     if (!state.currentPair) state.currentPair = nextPair();
     const [left, right] = state.currentPair;
     ui.leftName.textContent = fullName(left);
     ui.rightName.textContent = fullName(right);
+    ui.leftX.setAttribute('aria-label', `Exclude ${left} from the pool`);
+    ui.rightX.setAttribute('aria-label', `Exclude ${right} from the pool`);
+    ui.leftX.disabled = ui.rightX.disabled = false;
     const meta = (name) => {
       const info = state.pool.find((p) => p.name === name);
       const rank = info ? `SSA #${info.bestRank}` : '';
@@ -370,6 +413,22 @@
       const li = document.createElement('li');
       li.textContent = 'Compare a few names to see your closest matchups.';
       ui.closeList.append(li);
+    }
+    ui.excludedWrap.hidden = state.excluded.length === 0;
+    ui.excludedCount.textContent = `(${state.excluded.length})`;
+    ui.excludedList.replaceChildren();
+    for (const entry of state.excluded) {
+      const li = document.createElement('li');
+      const label = document.createElement('span');
+      label.textContent = fullName(entry.name);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'bn-restore';
+      button.textContent = 'Restore';
+      button.setAttribute('aria-label', `Restore ${entry.name} to the pool`);
+      button.addEventListener('click', () => restoreName(entry.name));
+      li.append(label, button);
+      ui.excludedList.append(li);
     }
   }
 
@@ -498,7 +557,7 @@
       view: state.view, analyticsTab: state.analyticsTab,
       gender: state.gender, lastName: state.lastName,
       startYear: state.startYear, endYear: state.endYear, poolSize: state.poolSize,
-      pool: state.pool, results: state.results, history: state.history,
+      pool: state.pool, results: state.results, history: state.history, excluded: state.excluded,
       queue: state.queue, currentPair: state.currentPair, target: state.target, offline: state.offline,
     });
   }
@@ -513,6 +572,7 @@
       endYear: Number(saved.endYear) || 2025,
       poolSize: Number(saved.poolSize) || 300,
       pool: saved.pool, results: saved.results || {}, history: saved.history,
+      excluded: Array.isArray(saved.excluded) ? saved.excluded : [],
       queue: Array.isArray(saved.queue) ? saved.queue : [],
       currentPair: saved.currentPair || null,
       target: Number(saved.target) || saved.pool.length * 3,
@@ -535,6 +595,7 @@
     state.pool = [];
     state.results = {};
     state.history = [];
+    state.excluded = [];
     state.queue = [];
     state.currentPair = null;
     state.other = null;
@@ -561,7 +622,7 @@
 
   async function startComparison() {
     const setup = readSetup();
-    Object.assign(state, setup, { results: {}, history: [], queue: [], currentPair: null, other: null });
+    Object.assign(state, setup, { results: {}, history: [], excluded: [], queue: [], currentPair: null, other: null });
     ui.otherResults.hidden = true;
     notice('');
     ui.start.disabled = true;
@@ -607,6 +668,8 @@
     ui.codeApply.addEventListener('click', () => loadSharedCode(ui.codeInput.value, 'Loaded a friend’s results.'));
     ui.left.addEventListener('click', () => choose('left'));
     ui.right.addEventListener('click', () => choose('right'));
+    ui.leftX.addEventListener('click', () => excludeName('left'));
+    ui.rightX.addEventListener('click', () => excludeName('right'));
     ui.undo.addEventListener('click', undo);
     ui.finish.addEventListener('click', () => { showView('analytics'); showTab('rankings'); });
     ui.analyticsBtn.addEventListener('click', () => { showView('analytics'); showTab('rankings'); });

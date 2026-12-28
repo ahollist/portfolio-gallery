@@ -107,22 +107,61 @@ html[data-density="spacious"] { --density: 1.5; }
 
 .bn-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 0.6rem; }
 .bn-name-card {
+  position: relative;
+  border: 1px solid var(--hairline, #d8d2c8);
+  border-radius: var(--bn-radius);
+  background: var(--surface, #ece7de);
+  color: var(--ink, #2b2b28);
+  transition: border-color var(--bn-dur) ease, transform var(--bn-dur) ease;
+}
+.bn-name-card:hover { border-color: var(--active, #221f1b); transform: translateY(-2px); }
+.bn-card-pick {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
+  width: 100%;
   min-height: 190px;
   padding: 1rem;
-  border: 1px solid var(--hairline, #d8d2c8);
-  border-radius: var(--bn-radius);
-  background: var(--surface, #ece7de);
-  color: var(--ink, #2b2b28);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   cursor: pointer;
-  transition: border-color var(--bn-dur) ease, transform var(--bn-dur) ease;
 }
-.bn-name-card:hover { border-color: var(--active, #221f1b); transform: translateY(-2px); }
-.bn-name-card:focus-visible { outline: 2px solid var(--active, #221f1b); outline-offset: 2px; }
+.bn-card-pick:focus-visible { outline: 2px solid var(--active, #221f1b); outline-offset: -2px; }
+.bn-x {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--hairline, #d8d2c8);
+  border-radius: 50%;
+  background: var(--bg, #f4f1ea);
+  color: var(--muted, #6f6a63);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.bn-x:hover { border-color: var(--active, #221f1b); color: var(--ink, #2b2b28); }
+.bn-x:focus-visible { outline: 2px solid var(--active, #221f1b); outline-offset: 2px; }
+.bn-x:disabled { opacity: 0.4; cursor: default; }
+.bn-restore {
+  font: inherit;
+  padding: 0.1rem 0.5rem;
+  margin-left: 0.5rem;
+  border: 1px solid var(--hairline, #d8d2c8);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink, #2b2b28);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.bn-restore:hover { border-color: var(--active, #221f1b); }
+.bn-restore:focus-visible { outline: 2px solid var(--active, #221f1b); outline-offset: 2px; }
 .bn-card-key { font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; }
 .bn-card-name { font: 400 1.5rem/1.2 var(--bn-serif); text-align: center; overflow-wrap: anywhere; }
 .bn-card-meta { font-size: 0.72rem; text-align: center; }
@@ -170,7 +209,7 @@ html[data-density="spacious"] { --density: 1.5; }
 
 @media (max-width: 520px) {
   .bn-pair { grid-template-columns: 1fr; }
-  .bn-name-card { min-height: 130px; }
+  .bn-card-pick { min-height: 130px; }
   .bn-vs { display: none; }
   .bn-duo { grid-template-columns: 1fr; }
 }

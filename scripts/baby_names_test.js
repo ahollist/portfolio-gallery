@@ -158,16 +158,26 @@ function mockFetch(url) {
   $('bn-undo').click();
   check($('bn-left-name').textContent === firstLeft && $('bn-right-name').textContent === firstRight,
     'undo restores previous pair');
+  $('bn-right-x').click();
+  check($('bn-left-name').textContent !== firstRight && $('bn-right-name').textContent !== firstRight,
+    'x removes a name from the active pool');
   $('bn-left').click();
   $('bn-finish').click();
   check(!$('bn-analytics').hidden && !$('bn-panel-rankings').hidden, 'finish opens power rankings');
   const topRow = $('bn-rank-list').children[0];
   check(Boolean(topRow) && topRow.textContent.includes(firstLeft), 'winner of first choice leads power rankings');
+  check(!$('bn-rank-list').textContent.includes(firstRight), 'excluded name does not appear in rankings');
   check($('bn-rank-meta').textContent.includes('1 comparison'), 'rankings show comparison count');
 
   app.tabs.find((t) => t.dataset.tab === 'stats').click();
   check(!$('bn-panel-stats').hidden && $('bn-stats').children.length === 6, 'stats tab renders stat cards');
   check($('bn-close-list').children.length > 0, 'closest matchups listed');
+  check(!$('bn-excluded-wrap').hidden && $('bn-excluded-list').textContent.includes(firstRight),
+    'excluded names are listed for review');
+  $('bn-excluded-list').children[0].children[1].click();
+  app.tabs.find((t) => t.dataset.tab === 'rankings').click();
+  check($('bn-rank-list').textContent.includes(firstRight), 'restoring an excluded name returns it to the pool');
+  app.tabs.find((t) => t.dataset.tab === 'stats').click();
 
   app.tabs.find((t) => t.dataset.tab === 'share').click();
   const code = $('bn-share-code').value;
@@ -188,6 +198,14 @@ function mockFetch(url) {
   await flush();
   check(!offline.$('bn-compare').hidden && offline.$('bn-notice').textContent.includes('sample list'),
     'failed live fetch falls back to built-in sample list');
+
+  const exhaust = boot({ fetchImpl: mockFetch, store: new Map() });
+  exhaust.$('bn-start').click();
+  await flush();
+  for (let i = 0; i < 5; i++) exhaust.$('bn-right-x').click();
+  check(exhaust.$('bn-progress').textContent === 'Pool exhausted'
+    && exhaust.$('bn-notice').textContent.includes('Restore'),
+    'excluding down to fewer than two names shows a clear recovery message');
 
   console.log(`\nResults: ${passed} passed, ${failed} failed`);
   process.exit(failed === 0 ? 0 : 1);
