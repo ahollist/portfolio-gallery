@@ -77,17 +77,9 @@
 
     <!-- Compare -->
     <section class="bn-view" id="bn-compare" hidden>
-      <div class="bn-toolbar">
-        <div class="bn-toolbar-actions">
-          <button type="button" class="bn-icon-btn" id="bn-undo" title="Undo (U)" aria-label="Undo last choice">
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3 2 7l4 4"/><path d="M2 7h7a4 4 0 1 1 0 8H7"/></svg>
-          </button>
-          <button type="button" class="bn-icon-btn" id="bn-finish" title="Finish & rank (A)" aria-label="Finish and see power rankings">
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 13.5h11"/><path d="M4.5 13.5V9M8 13.5V3.5M11.5 13.5V7"/></svg>
-          </button>
-        </div>
+      <div class="bn-progress-row">
         <span class="bn-meta" id="bn-progress">0 / 0</span>
-        <span class="bn-meta bn-toolbar-end" id="bn-leader">Leader: —</span>
+        <span class="bn-meta" id="bn-leader">Leader: —</span>
       </div>
       <div class="bn-bar"><div class="bn-bar-fill" id="bn-bar-fill"></div></div>
 
@@ -111,8 +103,19 @@
 
       <p class="bn-help bn-compare-hint">
         <span class="bn-hint-line">Choose a name by clicking it or pressing ← / → (or 1 / 2).</span>
-        <span class="bn-hint-line">× removes a name from the pool; U undoes; A opens analytics.</span>
+        <span class="bn-hint-line">U undoes; A opens analytics.</span>
       </p>
+
+      <div class="bn-toolbar bn-compare-toolbar">
+        <div class="bn-toolbar-actions">
+          <button type="button" class="bn-icon-btn" id="bn-undo" title="Undo (U)" aria-label="Undo last choice">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3 2 7l4 4"/><path d="M2 7h7a4 4 0 1 1 0 8H7"/></svg>
+          </button>
+          <button type="button" class="bn-icon-btn" id="bn-finish" title="Finish & rank (A)" aria-label="Finish and see power rankings">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 13.5h11"/><path d="M4.5 13.5V9M8 13.5V3.5M11.5 13.5V7"/></svg>
+          </button>
+        </div>
+      </div>
     </section>
 
     <!-- Analytics -->

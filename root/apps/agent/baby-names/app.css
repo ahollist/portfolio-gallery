@@ -140,6 +140,7 @@ body { margin: 0; }
 .bn-code-box summary { cursor: pointer; color: var(--muted, #6f6a63); }
 .bn-code-box .bn-btn { margin-top: 0.5rem; }
 
+.bn-progress-row { display: flex; justify-content: space-between; gap: var(--bn-space); }
 .bn-toolbar {
   display: flex;
   align-items: center;
@@ -148,8 +149,8 @@ body { margin: 0; }
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+.bn-compare-toolbar { margin-top: auto; justify-content: center; padding-top: var(--bn-space); }
 .bn-toolbar-actions { display: flex; gap: 0.25rem; }
-.bn-toolbar-end { margin-left: auto; }
 .bn-bar { height: 3px; margin: 0.6rem 0 var(--bn-space); background: var(--hairline, #d8d2c8); border-radius: 2px; overflow: hidden; }
 .bn-bar-fill { height: 100%; width: 0; background: var(--active, #221f1b); transition: width var(--bn-dur) ease; }
 
