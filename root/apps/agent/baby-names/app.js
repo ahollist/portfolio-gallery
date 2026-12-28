@@ -34,7 +34,7 @@
     excludedWrap: $('bn-excluded-wrap'), excludedCount: $('bn-excluded-count'), excludedList: $('bn-excluded-list'),
     shareCode: $('bn-share-code'), copy: $('bn-copy'), copyLink: $('bn-copy-link'),
     otherCode: $('bn-other-code'), compareCode: $('bn-compare-code'), otherResults: $('bn-other-results'),
-    resume: $('bn-resume'), newSession: $('bn-new'),
+    resume: $('bn-resume'),
   };
 
   const state = {
@@ -614,20 +614,6 @@
     return true;
   }
 
-  function resetSession() {
-    try { localStorage.removeItem('babynames-session-v1'); } catch (_) {}
-    state.pool = [];
-    state.results = {};
-    state.history = [];
-    state.excluded = [];
-    state.currentPair = null;
-    state.other = null;
-    state.offline = false;
-    ui.otherResults.hidden = true;
-    notice('');
-    showView('setup');
-  }
-
   /* ---- Setup & events ---- */
 
   function readSetup() {
@@ -698,7 +684,6 @@
     ui.finish.addEventListener('click', () => { showView('analytics'); showTab('rankings'); });
     ui.setupBtn.addEventListener('click', () => showView('setup'));
     ui.resume.addEventListener('click', () => showView('compare'));
-    ui.newSession.addEventListener('click', resetSession);
     for (const tab of ui.tabs) {
       tab.addEventListener('click', () => showTab(tab.dataset.tab));
     }

@@ -8,14 +8,16 @@
   <script src="/assets/app-theme.js"></script>
 </head>
 <body>
+  <a class="bn-back-link" href="/apps/">← All apps</a>
+  <button type="button" class="bn-icon-btn bn-setup-btn" id="bn-setup-btn" hidden title="Setup" aria-label="Setup">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9v.01a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51.96Z"/></svg>
+  </button>
+
   <div class="bn-app">
     <header class="bn-header">
       <div>
         <h1 class="bn-title">Baby Names</h1>
         <p class="bn-subtitle" id="bn-subtitle">Two names at a time. Pick your favorite.</p>
-      </div>
-      <div class="bn-header-actions">
-        <button type="button" class="bn-btn" id="bn-setup-btn" hidden>Setup</button>
       </div>
     </header>
 
@@ -120,9 +122,6 @@
         <div class="bn-toolbar-actions">
           <button type="button" class="bn-icon-btn" id="bn-resume" title="Keep comparing" aria-label="Keep comparing">
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3"/><path d="M7 4 3 8l4 4"/></svg>
-          </button>
-          <button type="button" class="bn-icon-btn" id="bn-new" title="Start over" aria-label="Start over">
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5V6H10"/></svg>
           </button>
         </div>
       </div>
