@@ -6,6 +6,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 
 const root = path.join(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -195,6 +196,13 @@ for (const key of ['text', 'meta', 'social', 'about', 'blog', 'apps', 'portfolio
   check(defaultsPhp.includes(`'${key}'`) && examplePhp.includes(`'${key}'`) && readme.includes(`'${key}'`), `config key '${key}' present in defaults, example, and README`);
 }
 check(!/^  push:/m.test(deployYml) && deployYml.includes('needs: test') && testYml.includes('workflow_call'), 'deploy remains manual-only and gated on tests');
+
+const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
+  .split('\0')
+  .filter((f) => f && f !== 'LICENSE' && !/\.(?:jpe?g|png|gif|webp|avif|ico|zip)$/i.test(f));
+const personalPattern = new RegExp('holl' + 'ister|aholl' + 'ist', 'i');
+const personalInTracked = tracked.filter((f) => personalPattern.test(read(f)));
+check(personalInTracked.length === 0, `tracked site files contain no personal name${personalInTracked.length ? ': ' + personalInTracked.join(', ') : ''}`);
 
 console.log(`\nResults: ${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);
