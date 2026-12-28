@@ -117,7 +117,12 @@ check(/portfolio-theme/.test(appThemeJs) && /portfolio-density/.test(appThemeJs)
     const src = read(`root/apps/agent/${name}/index.html`);
     return src.includes('/assets/app-theme.js') && /v\(('--surface'|'--active')/.test(src)
       && !/:root\s*\{[^}]*--(?:bg|surface|ink|muted|hairline|active)\s*:/.test(src);
-  }),
+  })
+  && read('root/apps/agent/baby-names/index.html').includes('/assets/app-theme.js')
+  && /var\(--(?:bg|surface|ink|muted|hairline|active),/.test(read('root/apps/agent/baby-names/app.css'))
+  && !/:root\s*\{[^}]*--(?:bg|surface|ink|muted|hairline|active)\s*:/.test(read('root/apps/agent/baby-names/app.css'))
+  && /html\[data-density="spacious"\]\s*\{\s*--density:\s*1\.5/.test(read('root/apps/agent/baby-names/app.css'))
+  && JSON.parse(read('root/apps/agent/baby-names/app.json')).entry === 'index.html',
   'apps can opt into site themes and example apps use them without overriding shared tokens');
 check(/rootLayoutHead\(/.test(rootPhp) && /rootLayoutHead\(/.test(read('root/about/index.php'))
   && /href="\/assets\/site\.css/.test(layoutPhp)

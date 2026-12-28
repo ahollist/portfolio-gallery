@@ -1,0 +1,684 @@
+/* Baby Names — zero-dependency head-to-head name comparison with Elo rankings. */
+(() => {
+  'use strict';
+
+  const DATA_BASE = 'https://raw.githubusercontent.com/aruljohn/popular-baby-names/master';
+  const ELO_START = 1500;
+  const ELO_K = 28;
+  const CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
+  const SHARE_TOP = 20;
+  const FALLBACK = {
+    boys: ['Liam','Noah','Oliver','Theodore','James','Henry','Mateo','Elijah','Lucas','William','Benjamin','Levi','Ezra','Sebastian','Jack','Daniel','Samuel','Michael','Ethan','Asher','John','Hudson','Luca','Leo','Elias','Owen','Alexander','Dylan','Julian','David','Joseph','Matthew','Luke','Jackson','Miles','Wyatt','Thomas','Isaac','Jacob','Mason','Gabriel','Anthony','Carter','Logan','Aiden','Caleb','Oscar','Nolan','Lincoln'],
+    girls: ['Olivia','Emma','Amelia','Charlotte','Mia','Sophia','Isabella','Evelyn','Ava','Sofia','Camila','Harper','Luna','Eleanor','Violet','Aurora','Elizabeth','Eliana','Hazel','Maeve','Chloe','Lily','Nora','Zoe','Mila','Aria','Layla','Riley','Natalie','Stella','Zara','Claire','Iris','Sadie','Ruby','Elena','Naomi','Quinn','Paisley','Ella','Scarlett','Grace','Chloe','Vera','Freya','Sienna','Juniper','Ivy','Ada']
+  };
+  const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+  const $ = (id) => document.getElementById(id);
+  const ui = {
+    subtitle: $('bn-subtitle'), notice: $('bn-notice'),
+    analyticsBtn: $('bn-analytics-btn'), setupBtn: $('bn-setup-btn'),
+    setup: $('bn-setup'), compare: $('bn-compare'), analytics: $('bn-analytics'),
+    gender: () => document.querySelector('input[name="gender"]:checked'),
+    last: $('bn-last'), preview: $('bn-preview'),
+    startYear: $('bn-year-start'), endYear: $('bn-year-end'), pool: $('bn-pool'),
+    start: $('bn-start'), loadCode: $('bn-load-code'),
+    codeBox: $('bn-code-box'), codeInput: $('bn-code-input'), codeApply: $('bn-code-apply'),
+    progress: $('bn-progress'), leader: $('bn-leader'), bar: $('bn-bar-fill'),
+    left: $('bn-left'), right: $('bn-right'),
+    leftName: $('bn-left-name'), rightName: $('bn-right-name'),
+    leftMeta: $('bn-left-meta'), rightMeta: $('bn-right-meta'),
+    undo: $('bn-undo'), finish: $('bn-finish'),
+    tabs: Array.from(document.querySelectorAll('.bn-tab')),
+    panels: { rankings: $('bn-panel-rankings'), stats: $('bn-panel-stats'), share: $('bn-panel-share') },
+    rankMeta: $('bn-rank-meta'), rankList: $('bn-rank-list'),
+    stats: $('bn-stats'), closeList: $('bn-close-list'),
+    shareCode: $('bn-share-code'), copy: $('bn-copy'), copyLink: $('bn-copy-link'),
+    otherCode: $('bn-other-code'), compareCode: $('bn-compare-code'), otherResults: $('bn-other-results'),
+    resume: $('bn-resume'), newSession: $('bn-new'),
+  };
+
+  const state = {
+    view: 'setup', analyticsTab: 'rankings',
+    gender: 'boy', lastName: '', startYear: 1990, endYear: 2025, poolSize: 300,
+    pool: [], results: {}, history: [], queue: [], currentPair: null, target: 0,
+    offline: false, other: null,
+  };
+
+  function safeGet(key) {
+    try { return localStorage.getItem(key); } catch (_) { return null; }
+  }
+  function safeSet(key, value) {
+    try { localStorage.setItem(key, value); } catch (_) {}
+  }
+  function readJson(key) {
+    const raw = safeGet(key);
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch (_) { return null; }
+  }
+  function writeJson(key, value) {
+    safeSet(key, JSON.stringify(value));
+  }
+  function notice(text) {
+    ui.notice.textContent = text || '';
+    ui.notice.hidden = !text;
+  }
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+  function fullName(name) {
+    return state.lastName ? `${name} ${state.lastName}` : name;
+  }
+  function genderLabel(g) {
+    return g === 'boy' ? 'Boy' : g === 'girl' ? 'Girl' : 'Unsure';
+  }
+  function resultFor(name) {
+    if (!state.results[name]) {
+      state.results[name] = { elo: ELO_START, wins: 0, losses: 0, seen: 0, streak: 0, bestStreak: 0 };
+    }
+    return state.results[name];
+  }
+  function snapshot(r) {
+    return { elo: r.elo, wins: r.wins, losses: r.losses, seen: r.seen, streak: r.streak, bestStreak: r.bestStreak };
+  }
+  function restore(name, snap) {
+    state.results[name] = { ...snap };
+  }
+  function copySnap(snap) {
+    return { ...snap };
+  }
+
+  /* ---- Data fetching & aggregation ---- */
+
+  async function fetchYear(year) {
+    const url = `${DATA_BASE}/${year}/girl_boy_names_${year}.json`;
+    const res = await fetch(url, { cache: 'force-cache' });
+    if (!res.ok) throw new Error(`HTTP ${res.status} for ${year}`);
+    const data = await res.json();
+    if (!Array.isArray(data.boys) || !Array.isArray(data.girls)) {
+      throw new Error(`Unexpected data for ${year}`);
+    }
+    return { year, boys: data.boys, girls: data.girls };
+  }
+
+  function addYear(target, names) {
+    names.forEach((raw, index) => {
+      const name = String(raw).trim();
+      if (!name) return;
+      const rank = index + 1;
+      const entry = target.get(name) || { name, score: 0, bestRank: rank, years: 0 };
+      entry.score += 1001 - rank;
+      entry.bestRank = Math.min(entry.bestRank, rank);
+      entry.years += 1;
+      target.set(name, entry);
+    });
+  }
+
+  function toSorted(map) {
+    return Array.from(map.values()).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  }
+
+  async function loadData(start, end) {
+    const key = `babynames-data-v1-${start}-${end}`;
+    const cached = readJson(key);
+    if (cached && cached.boys && cached.girls && Date.now() - cached.at < CACHE_TTL) {
+      return cached;
+    }
+    const years = [];
+    for (let y = start; y <= end; y++) years.push(y);
+    const boys = new Map();
+    const girls = new Map();
+    for (let i = 0; i < years.length; i += 4) {
+      const chunk = await Promise.all(years.slice(i, i + 4).map(fetchYear));
+      for (const data of chunk) {
+        addYear(boys, data.boys);
+        addYear(girls, data.girls);
+      }
+    }
+    const result = { at: Date.now(), boys: toSorted(boys), girls: toSorted(girls) };
+    writeJson(key, result);
+    return result;
+  }
+
+  function fallbackData() {
+    const boys = new Map();
+    const girls = new Map();
+    FALLBACK.boys.forEach((n, i) => boys.set(n, { name: n, score: 1000 - i, bestRank: i + 1, years: 1 }));
+    FALLBACK.girls.forEach((n, i) => girls.set(n, { name: n, score: 1000 - i, bestRank: i + 1, years: 1 }));
+    return { boys: toSorted(boys), girls: toSorted(girls), offline: true };
+  }
+
+  function buildPool(data, gender, size) {
+    const list = data[gender === 'boy' ? 'boys' : 'girls'];
+    return list.slice(0, size).map((e) => ({
+      name: e.name, score: e.score, bestRank: e.bestRank, years: e.years,
+      lean: gender === 'boy' ? 'boy' : 'girl', boyScore: gender === 'boy' ? e.score : 0, girlScore: gender === 'girl' ? e.score : 0,
+    }));
+  const boys = new Map(data.boys.map((e) => [e.name, e]));
+    const girls = new Map(data.girls.map((e) => [e.name, e]));
+    const names = new Set([...boys.keys(), ...girls.keys()]);
+    const combined = [];
+    for (const name of names) {
+      const b = boys.get(name);
+      const g = girls.get(name);
+      const boyScore = b ? b.score : 0;
+      const girlScore = g ? g.score : 0;
+      combined.push({
+        name, score: boyScore + girlScore,
+        bestRank: Math.min(b ? b.bestRank : 9999, g ? g.bestRank : 9999),
+        years: (b ? b.years : 0) + (g ? g.years : 0),
+        lean: b && g ? 'both' : (b ? 'boy' : 'girl'),
+        boyScore, girlScore,
+      });
+    }
+    combined.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+    return combined.slice(0, size);
+  }
+
+  /* ---- Pairing & Elo ---- */
+
+  function refillQueue() {
+    const seen = (name) => (state.results[name] ? state.results[name].seen : 0);
+    const min = Math.min(...state.pool.map((p) => seen(p.name)));
+    const group = state.pool.filter((p) => seen(p.name) <= min + 1).map((p) => p.name);
+    shuffle(group);
+    group.sort((a, b) => (state.results[a] ? state.results[a].elo : ELO_START) - (state.results[b] ? state.results[b].elo : ELO_START));
+    state.queue = group;
+  }
+
+  function nextPair() {
+    if (state.queue.length < 2) refillQueue();
+    let left = state.queue.shift();
+    let right = state.queue.shift();
+    const recent = state.history.slice(-6).map((h) => [h.left, h.right].sort().join('|'));
+    let tries = 0;
+    while (left === right || recent.includes([left, right].sort().join('|'))) {
+      if (state.queue.length === 0) refillQueue();
+      right = state.queue.shift();
+      if (++tries > 20) break;
+    }
+    if (left === right) {
+      const alt = state.pool.find((p) => p.name !== left);
+      right = alt ? alt.name : left;
+    }
+    resultFor(left).seen += 1;
+    resultFor(right).seen += 1;
+    return [left, right];
+  }
+
+  function recordChoice(winner, loser) {
+    const a = resultFor(winner);
+    const b = resultFor(loser);
+    const beforeA = copySnap(snapshot(a));
+    const beforeB = copySnap(snapshot(b));
+    const expected = 1 / (1 + Math.pow(10, (b.elo - a.elo) / 400));
+    const delta = Math.round(ELO_K * (1 - expected));
+    a.elo += delta;
+    b.elo -= delta;
+    a.wins += 1;
+    b.losses += 1;
+    a.streak += 1;
+    b.streak = 0;
+    a.bestStreak = Math.max(a.bestStreak, a.streak);
+    state.history.push({ left: state.currentPair[0], right: state.currentPair[1], winner, beforeLeft: beforeA, beforeRight: beforeB, delta });
+  }
+
+  function undo() {
+    const last = state.history.pop();
+    if (!last) return;
+    restore(last.left, last.beforeLeft);
+    restore(last.right, last.beforeRight);
+    state.currentPair = [last.left, last.right];
+    state.queue.unshift(last.right, last.left);
+    saveSession();
+    showPair();
+  }
+
+  function rankings() {
+    return state.pool
+      .map((p) => ({ ...p, ...(state.results[p.name] || { elo: ELO_START, wins: 0, losses: 0, seen: 0, streak: 0, bestStreak: 0 }) }))
+      .sort((a, b) => b.elo - a.elo || b.wins - a.wins || a.name.localeCompare(b.name));
+  }
+
+  /* ---- Views & rendering ---- */
+
+  function showView(view) {
+    state.view = view;
+    ui.setup.hidden = view !== 'setup';
+    ui.compare.hidden = view !== 'compare';
+    ui.analytics.hidden = view !== 'analytics';
+    ui.analyticsBtn.hidden = view !== 'compare';
+    ui.setupBtn.hidden = view === 'setup';
+    ui.subtitle.textContent = view === 'compare'
+      ? `${genderLabel(state.gender)} · ${state.startYear}–${state.endYear} · ${state.pool.length} names`
+      : view === 'analytics'
+        ? 'Power rankings, stats, and share codes.'
+        : 'Two names at a time. Pick your favorite.';
+    if (view === 'analytics') showTab(state.analyticsTab);
+    if (state.pool.length) saveSession();
+  }
+
+  function showTab(tab) {
+    state.analyticsTab = tab;
+    for (const button of ui.tabs) {
+      button.setAttribute('aria-selected', String(button.dataset.tab === tab));
+    }
+    for (const [name, panel] of Object.entries(ui.panels)) {
+      panel.hidden = name !== tab;
+    }
+    if (tab === 'rankings') renderRankings();
+    if (tab === 'stats') renderStats();
+    if (tab === 'share') renderShare();
+  }
+
+  function showPair() {
+    if (!state.pool.length) return;
+    if (!state.currentPair) state.currentPair = nextPair();
+    const [left, right] = state.currentPair;
+    ui.leftName.textContent = fullName(left);
+    ui.rightName.textContent = fullName(right);
+    const meta = (name) => {
+      const info = state.pool.find((p) => p.name === name);
+      const rank = info ? `SSA #${info.bestRank}` : '';
+      const lean = state.gender === 'all' && info && info.lean !== 'both' ? ` · ${info.lean}` : '';
+      return rank + lean;
+    };
+    ui.leftMeta.textContent = meta(left);
+    ui.rightMeta.textContent = meta(right);
+    const done = state.history.length;
+    ui.progress.textContent = `Match ${done} / ${state.target}`;
+    ui.bar.style.width = `${Math.min(100, Math.round((done / Math.max(1, state.target)) * 100))}%`;
+    const top = rankings()[0];
+    ui.leader.textContent = top && top.seen ? `Leader: ${top.name} (${top.elo})` : 'Leader: —';
+    ui.undo.disabled = done === 0;
+  }
+
+  function choose(side) {
+    if (state.view !== 'compare' || !state.currentPair) return;
+    const winner = side === 'left' ? state.currentPair[0] : state.currentPair[1];
+    const loser = side === 'left' ? state.currentPair[1] : state.currentPair[0];
+    recordChoice(winner, loser);
+    state.currentPair = null;
+    if (state.history.length >= state.target) {
+      showView('analytics');
+      showTab('rankings');
+      return;
+    }
+    saveSession();
+    showPair();
+  }
+
+  function renderRankings() {
+    const ranked = rankings();
+    const compared = ranked.filter((r) => r.seen > 0);
+    ui.rankMeta.textContent = `${state.history.length} comparisons · ${compared.length} names seen`;
+    ui.rankList.replaceChildren();
+    ranked.slice(0, 30).forEach((r, i) => {
+      const li = document.createElement('li');
+      const num = document.createElement('span');
+      num.className = 'bn-rank-num';
+      num.textContent = `#${i + 1}`;
+      const name = document.createElement('span');
+      name.className = 'bn-rank-name';
+      name.textContent = fullName(r.name) + (state.gender === 'all' && r.lean !== 'both' ? ` (${r.lean})` : '');
+      const score = document.createElement('span');
+      score.className = 'bn-rank-score';
+      score.textContent = r.seen ? `${r.elo} · ${r.wins}-${r.losses}` : 'not seen';
+      li.append(num, name, score);
+      ui.rankList.append(li);
+    });
+  }
+
+  function statCard(value, label) {
+    const box = document.createElement('div');
+    box.className = 'bn-stat';
+    const v = document.createElement('span');
+    v.className = 'bn-stat-value';
+    v.textContent = String(value);
+    const l = document.createElement('span');
+    l.className = 'bn-stat-label';
+    l.textContent = label;
+    box.append(v, l);
+    return box;
+  }
+
+  function renderStats() {
+    const ranked = rankings();
+    const seen = ranked.filter((r) => r.seen > 0);
+    const top = ranked.slice(0, 10);
+    const bestStreak = Math.max(0, ...Object.values(state.results).map((r) => r.bestStreak || 0));
+    const initials = {};
+    let lengthSum = 0;
+    let boyLean = 0;
+    let girlLean = 0;
+    for (const r of top) {
+      const letter = (r.name[0] || '?').toUpperCase();
+      initials[letter] = (initials[letter] || 0) + 1;
+      lengthSum += r.name.length;
+      if (r.lean === 'boy') boyLean += 1;
+      if (r.lean === 'girl') girlLean += 1;
+    }
+    const initialTop = Object.entries(initials).sort((a, b) => b[1] - a[1])[0];
+    ui.stats.replaceChildren(
+      statCard(state.history.length, 'Comparisons'),
+      statCard(seen.length, 'Names seen'),
+      statCard(bestStreak, 'Best streak'),
+      statCard(top.length ? (lengthSum / top.length).toFixed(1) : '—', 'Avg top-10 length'),
+      statCard(initialTop ? `${initialTop[0]} (${initialTop[1]})` : '—', 'Top initial'),
+      statCard(top.length ? `${boyLean}B / ${girlLean}G` : '—', 'Top-10 lean')
+    );
+
+    ui.closeList.replaceChildren();
+    const close = state.history
+      .map((h) => ({
+        left: h.left, right: h.right, winner: h.winner,
+        diff: Math.abs((h.beforeLeft.elo) - (h.beforeRight.elo)),
+      }))
+      .sort((a, b) => a.diff - b.diff)
+      .slice(0, 5);
+    for (const c of close) {
+      const li = document.createElement('li');
+      li.textContent = `${c.left} vs ${c.right} → ${c.winner} (pre-match Elo gap ${c.diff})`;
+      ui.closeList.append(li);
+    }
+    if (close.length === 0) {
+      const li = document.createElement('li');
+      li.textContent = 'Compare a few names to see your closest matchups.';
+      ui.closeList.append(li);
+    }
+  }
+
+  /* ---- Share codes ---- */
+
+  function encodeCode() {
+    const payload = {
+      v: 1, g: state.gender, l: state.lastName, y: [state.startYear, state.endYear],
+      n: state.poolSize, c: state.history.length,
+      r: rankings().slice(0, SHARE_TOP).map((r) => [r.name, Math.round(r.elo), r.wins, r.losses]),
+    };
+    const bytes = new TextEncoder().encode(JSON.stringify(payload));
+    let binary = '';
+    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function decodeCode(code) {
+    const clean = String(code || '').replace(/\s+/g, '');
+    if (!/^[A-Za-z0-9_-]+$/.test(clean) || clean.length < 20 || clean.length > 8000) {
+      throw new Error('Invalid share code');
+    }
+    const base64 = clean.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - clean.length % 4) % 4);
+    const binary = atob(base64);
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    const data = JSON.parse(new TextDecoder().decode(bytes));
+    if (!data || data.v !== 1 || !['boy', 'girl', 'all'].includes(data.g) || !Array.isArray(data.r)) {
+      throw new Error('Unsupported share code');
+    }
+    return {
+      gender: data.g,
+      lastName: String(data.l || '').slice(0, 40),
+      years: Array.isArray(data.y) ? data.y : [1990, 2025],
+      comparisons: Number(data.c) || 0,
+      names: data.r.slice(0, SHARE_TOP)
+        .filter((row) => Array.isArray(row) && typeof row[0] === 'string')
+        .map((row) => ({ name: row[0].slice(0, 40), elo: Number(row[1]) || ELO_START, wins: Number(row[2]) || 0, losses: Number(row[3]) || 0 })),
+    };
+  }
+
+  function compareWith(other) {
+    ui.otherResults.replaceChildren();
+    const box = document.createElement('div');
+    box.className = 'bn-other';
+    const title = document.createElement('h4');
+    title.className = 'bn-section-title';
+    title.textContent = `Their results · ${genderLabel(other.gender)} · ${other.comparisons} comparisons`;
+    box.append(title);
+
+    const mine = rankings().slice(0, SHARE_TOP).map((r) => r.name);
+    const theirs = other.names.map((r) => r.name);
+    const shared = mine.filter((n) => theirs.includes(n));
+    const topMine = mine.slice(0, 10);
+    const topTheirs = theirs.slice(0, 10);
+    const overlap = topMine.filter((n) => topTheirs.includes(n)).length;
+
+    const stats = document.createElement('div');
+    stats.className = 'bn-stats';
+    stats.append(
+      statCard(`${overlap}/10`, 'Top-10 agreement'),
+      statCard(shared.length, 'Shared favorites'),
+      statCard(topMine[0] || '—', 'Your #1'),
+      statCard(topTheirs[0] || '—', 'Their #1')
+    );
+    box.append(stats);
+
+    const duo = document.createElement('div');
+    duo.className = 'bn-duo';
+    for (const [label, list, suffix] of [
+      ['Your top 5', topMine, state.lastName],
+      ['Their top 5', topTheirs, other.lastName],
+    ]) {
+      const col = document.createElement('div');
+      const h = document.createElement('h4');
+      h.textContent = label;
+      const ol = document.createElement('ol');
+      for (const name of list) {
+        const li = document.createElement('li');
+        li.textContent = suffix ? `${name} ${suffix}` : name;
+        ol.append(li);
+      }
+      col.append(h, ol);
+      duo.append(col);
+    }
+    box.append(duo);
+
+    const sharedNote = document.createElement('p');
+    sharedNote.className = 'bn-help';
+    sharedNote.textContent = shared.length
+      ? `You both love: ${shared.slice(0, 8).join(', ')}.`
+      : 'No shared favorites in the top 20 yet — very different taste!';
+    box.append(sharedNote);
+    ui.otherResults.append(box);
+    ui.otherResults.hidden = false;
+  }
+
+  function renderShare() {
+    const code = state.history.length ? encodeCode() : '';
+    ui.shareCode.value = code;
+    ui.copy.disabled = !code;
+    ui.copyLink.disabled = !code;
+    if (state.other) compareWith(state.other);
+  }
+
+  async function copyText(text, button) {
+    let ok = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      }
+    } catch (_) { /* fallback below */ }
+    if (!ok) {
+      const tmp = document.createElement('textarea');
+      tmp.value = text;
+      document.body.append(tmp);
+      tmp.select();
+      try { ok = document.execCommand('copy'); } catch (_) {}
+      tmp.remove();
+    }
+    const original = button.textContent;
+    button.textContent = ok ? 'Copied' : 'Select & copy manually';
+    setTimeout(() => { button.textContent = original; }, 1600);
+  }
+
+  /* ---- Session persistence ---- */
+
+  function saveSession() {
+    writeJson('babynames-session-v1', {
+      view: state.view, analyticsTab: state.analyticsTab,
+      gender: state.gender, lastName: state.lastName,
+      startYear: state.startYear, endYear: state.endYear, poolSize: state.poolSize,
+      pool: state.pool, results: state.results, history: state.history,
+      queue: state.queue, currentPair: state.currentPair, target: state.target, offline: state.offline,
+    });
+  }
+
+  function restoreSession() {
+    const saved = readJson('babynames-session-v1');
+    if (!saved || !Array.isArray(saved.pool) || !saved.pool.length || !Array.isArray(saved.history)) return false;
+    Object.assign(state, {
+      gender: ['boy', 'girl', 'all'].includes(saved.gender) ? saved.gender : 'boy',
+      lastName: String(saved.lastName || '').slice(0, 40),
+      startYear: Number(saved.startYear) || 1990,
+      endYear: Number(saved.endYear) || 2025,
+      poolSize: Number(saved.poolSize) || 300,
+      pool: saved.pool, results: saved.results || {}, history: saved.history,
+      queue: Array.isArray(saved.queue) ? saved.queue : [],
+      currentPair: saved.currentPair || null,
+      target: Number(saved.target) || saved.pool.length * 3,
+      offline: Boolean(saved.offline),
+    });
+    const radio = document.querySelector(`input[name="gender"][value="${state.gender}"]`);
+    if (radio) radio.checked = true;
+    ui.last.value = state.lastName;
+    ui.startYear.value = String(state.startYear);
+    ui.endYear.value = String(state.endYear);
+    ui.pool.value = String(state.poolSize);
+    showView(saved.view === 'analytics' ? 'analytics' : 'compare');
+    showTab(['rankings', 'stats', 'share'].includes(saved.analyticsTab) ? saved.analyticsTab : 'rankings');
+    if (state.offline) notice('Using the built-in sample list (live data was unavailable).');
+    return true;
+  }
+
+  function resetSession() {
+    try { localStorage.removeItem('babynames-session-v1'); } catch (_) {}
+    state.pool = [];
+    state.results = {};
+    state.history = [];
+    state.queue = [];
+    state.currentPair = null;
+    state.other = null;
+    state.offline = false;
+    ui.otherResults.hidden = true;
+    notice('');
+    showView('setup');
+  }
+
+  /* ---- Setup & events ---- */
+
+  function readSetup() {
+    const radio = ui.gender();
+    const start = Math.max(1880, Math.min(2025, Number(ui.startYear.value) || 1990));
+    const end = Math.max(start, Math.min(2025, Number(ui.endYear.value) || 2025));
+    return {
+      gender: radio ? radio.value : 'boy',
+      lastName: ui.last.value.trim().slice(0, 40),
+      startYear: start,
+      endYear: end,
+      poolSize: Number(ui.pool.value) || 300,
+    };
+  }
+
+  async function startComparison() {
+    const setup = readSetup();
+    Object.assign(state, setup, { results: {}, history: [], queue: [], currentPair: null, other: null });
+    ui.otherResults.hidden = true;
+    notice('');
+    ui.start.disabled = true;
+    ui.start.textContent = 'Loading names…';
+    try {
+      const data = await loadData(setup.startYear, setup.endYear);
+      state.pool = buildPool(data, setup.gender, setup.poolSize);
+      state.offline = Boolean(data.offline);
+      if (state.offline) notice('Live rankings unavailable — using the built-in sample list.');
+    } catch (err) {
+      const data = fallbackData();
+      state.pool = buildPool(data, setup.gender, Math.min(setup.poolSize, data.boys.length + data.girls.length));
+      state.offline = true;
+      notice('Live rankings unavailable — using the built-in sample list.');
+    }
+    ui.start.disabled = false;
+    ui.start.textContent = 'Start comparing';
+    state.target = Math.min(state.pool.length * 3, 1200);
+    showView('compare');
+    showPair();
+  }
+
+  function applyOtherCode() {
+    try {
+      state.other = decodeCode(ui.otherCode.value);
+      if (state.view !== 'analytics') showView('analytics');
+      showTab('share');
+      renderShare();
+      notice('');
+    } catch (err) {
+      notice(err.message);
+    }
+  }
+
+  function loadSharedCode(code) {
+    try {
+      state.other = decodeCode(code);
+      showView('analytics');
+      showTab('share');
+      notice('Loaded a friend’s results. Start your own comparison anytime.');
+    } catch (_) {
+      notice('That share code could not be read.');
+    }
+  }
+
+  function bindEvents() {
+    ui.last.addEventListener('input', () => {
+      const name = ui.last.value.trim();
+      ui.preview.textContent = `Preview: ${name ? 'First ' + name : 'First Last'}`;
+    });
+    ui.start.addEventListener('click', startComparison);
+    ui.loadCode.addEventListener('click', () => {
+      ui.codeBox.open = true;
+      ui.codeInput.focus();
+    });
+    ui.codeApply.addEventListener('click', () => loadSharedCode(ui.codeInput.value));
+    ui.left.addEventListener('click', () => choose('left'));
+    ui.right.addEventListener('click', () => choose('right'));
+    ui.undo.addEventListener('click', undo);
+    ui.finish.addEventListener('click', () => { showView('analytics'); showTab('rankings'); });
+    ui.analyticsBtn.addEventListener('click', () => { showView('analytics'); showTab('rankings'); });
+    ui.setupBtn.addEventListener('click', () => showView('setup'));
+    ui.resume.addEventListener('click', () => showView('compare'));
+    ui.newSession.addEventListener('click', resetSession);
+    for (const tab of ui.tabs) {
+      tab.addEventListener('click', () => showTab(tab.dataset.tab));
+    }
+    ui.copy.addEventListener('click', () => copyText(ui.shareCode.value, ui.copy));
+    ui.copyLink.addEventListener('click', () => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('code', ui.shareCode.value);
+      copyText(url.toString(), ui.copyLink);
+    });
+    ui.compareCode.addEventListener('click', applyOtherCode);
+
+    window.addEventListener('keydown', (event) => {
+      if (state.view !== 'compare' || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target;
+      if (target && target.closest && target.closest('input, textarea, select, a, [contenteditable="true"]')) return;
+      const key = event.key.toLowerCase();
+      if (key === 'arrowleft' || key === '1') { event.preventDefault(); choose('left'); }
+      else if (key === 'arrowright' || key === '2') { event.preventDefault(); choose('right'); }
+      else if (key === 'u') { event.preventDefault(); undo(); }
+      else if (key === 'a') { event.preventDefault(); showView('analytics'); showTab('rankings'); }
+    });
+  }
+
+  bindEvents();
+  let sharedCode = '';
+  try {
+    sharedCode = new URL(window.location.href).searchParams.get('code') || '';
+  } catch (_) { /* ignore malformed URL */ }
+  if (sharedCode) {
+    loadSharedCode(sharedCode);
+  } else {
+    restoreSession();
+  }
+})();

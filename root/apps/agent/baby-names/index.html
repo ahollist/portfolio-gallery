@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Baby Names</title>
+  <link rel="stylesheet" href="app.css">
+  <script src="/assets/app-theme.js"></script>
+</head>
+<body>
+  <div class="bn-app">
+    <header class="bn-header">
+      <div>
+        <h1 class="bn-title">Baby Names</h1>
+        <p class="bn-subtitle" id="bn-subtitle">Two names at a time. Pick your favorite.</p>
+      </div>
+      <div class="bn-header-actions">
+        <button type="button" class="bn-btn" id="bn-analytics-btn" hidden>Analytics</button>
+        <button type="button" class="bn-btn" id="bn-setup-btn" hidden>Setup</button>
+      </div>
+    </header>
+
+    <p class="bn-notice" id="bn-notice" role="status" aria-live="polite" hidden></p>
+
+    <!-- Setup -->
+    <section class="bn-view" id="bn-setup">
+      <div class="bn-field">
+        <span class="bn-label">Baby gender</span>
+        <div class="bn-choices" role="group" aria-label="Baby gender">
+          <label class="bn-choice"><input type="radio" name="gender" value="boy" checked><span>Boy</span></label>
+          <label class="bn-choice"><input type="radio" name="gender" value="girl"><span>Girl</span></label>
+          <label class="bn-choice"><input type="radio" name="gender" value="all"><span>Unsure</span></label>
+        </div>
+      </div>
+
+      <div class="bn-field">
+        <label class="bn-label" for="bn-last">Last name <span class="bn-optional">(optional)</span></label>
+        <input class="bn-input" id="bn-last" type="text" maxlength="40" autocomplete="off" placeholder="e.g. Hollister">
+        <p class="bn-preview" id="bn-preview">Preview: First Last</p>
+      </div>
+
+      <div class="bn-row">
+        <div class="bn-field">
+          <label class="bn-label" for="bn-year-start">From year</label>
+          <input class="bn-input" id="bn-year-start" type="number" min="1880" max="2025" value="1990">
+        </div>
+        <div class="bn-field">
+          <label class="bn-label" for="bn-year-end">To year</label>
+          <input class="bn-input" id="bn-year-end" type="number" min="1880" max="2025" value="2025">
+        </div>
+        <div class="bn-field">
+          <label class="bn-label" for="bn-pool">Top names</label>
+          <select class="bn-input" id="bn-pool">
+            <option value="150">150</option>
+            <option value="300" selected>300</option>
+            <option value="600">600</option>
+            <option value="1000">1,000</option>
+          </select>
+        </div>
+      </div>
+
+      <p class="bn-help">Names are fetched from SSA popularity rankings (top 1,000 per year, 1880–2025) and combined across your chosen years. Everything else stays in this browser.</p>
+
+      <div class="bn-setup-actions">
+        <button type="button" class="bn-btn bn-primary" id="bn-start">Start comparing</button>
+        <button type="button" class="bn-btn" id="bn-load-code">Compare a share code</button>
+      </div>
+
+      <details class="bn-code-box" id="bn-code-box">
+        <summary>Paste a friend's share code</summary>
+        <textarea class="bn-input bn-textarea" id="bn-code-input" rows="3" placeholder="Paste share code here"></textarea>
+        <button type="button" class="bn-btn" id="bn-code-apply">View comparison</button>
+      </details>
+    </section>
+
+    <!-- Compare -->
+    <section class="bn-view" id="bn-compare" hidden>
+      <div class="bn-progress-row">
+        <span class="bn-meta" id="bn-progress">0 / 0</span>
+        <span class="bn-meta" id="bn-leader">Leader: —</span>
+      </div>
+      <div class="bn-bar"><div class="bn-bar-fill" id="bn-bar-fill"></div></div>
+
+      <div class="bn-pair">
+        <button type="button" class="bn-name-card" id="bn-left" data-side="left">
+          <span class="bn-card-key">1 / ←</span>
+          <span class="bn-card-name" id="bn-left-name"></span>
+          <span class="bn-card-meta" id="bn-left-meta"></span>
+        </button>
+        <span class="bn-vs">or</span>
+        <button type="button" class="bn-name-card" id="bn-right" data-side="right">
+          <span class="bn-card-key">2 / →</span>
+          <span class="bn-card-name" id="bn-right-name"></span>
+          <span class="bn-card-meta" id="bn-right-meta"></span>
+        </button>
+      </div>
+
+      <div class="bn-compare-actions">
+        <button type="button" class="bn-btn" id="bn-undo">Undo</button>
+        <button type="button" class="bn-btn bn-primary" id="bn-finish">Finish &amp; rank</button>
+      </div>
+      <p class="bn-help">Click a name or press ← / → (or 1 / 2). U undoes, A opens analytics.</p>
+    </section>
+
+    <!-- Analytics -->
+    <section class="bn-view" id="bn-analytics" hidden>
+      <nav class="bn-tabs" role="tablist" aria-label="Analytics sections">
+        <button type="button" class="bn-tab" data-tab="rankings" aria-selected="true">Power rankings</button>
+        <button type="button" class="bn-tab" data-tab="stats" aria-selected="false">Stats</button>
+        <button type="button" class="bn-tab" data-tab="share" aria-selected="false">Share &amp; compare</button>
+      </nav>
+
+      <div class="bn-tab-panel" id="bn-panel-rankings">
+        <div class="bn-analytics-head">
+          <h2 class="bn-section-title">Power rankings</h2>
+          <span class="bn-meta" id="bn-rank-meta"></span>
+        </div>
+        <ol class="bn-rank-list" id="bn-rank-list"></ol>
+        <div class="bn-compare-actions">
+          <button type="button" class="bn-btn" id="bn-resume">Keep comparing</button>
+          <button type="button" class="bn-btn" id="bn-new">Start over</button>
+        </div>
+      </div>
+
+      <div class="bn-tab-panel" id="bn-panel-stats" hidden>
+        <h2 class="bn-section-title">Your comparison stats</h2>
+        <div class="bn-stats" id="bn-stats"></div>
+        <h3 class="bn-section-title bn-subhead">Closest matchups</h3>
+        <ul class="bn-close-list" id="bn-close-list"></ul>
+      </div>
+
+      <div class="bn-tab-panel" id="bn-panel-share" hidden>
+        <h2 class="bn-section-title">Share your results</h2>
+        <p class="bn-help">Send this code (or link) to someone else. Paste theirs below to compare your top picks.</p>
+        <div class="bn-share-row">
+          <textarea class="bn-input bn-textarea" id="bn-share-code" rows="4" readonly></textarea>
+        </div>
+        <div class="bn-compare-actions">
+          <button type="button" class="bn-btn bn-primary" id="bn-copy">Copy code</button>
+          <button type="button" class="bn-btn" id="bn-copy-link">Copy link</button>
+        </div>
+
+        <h3 class="bn-section-title bn-subhead">Compare with someone else</h3>
+        <textarea class="bn-input bn-textarea" id="bn-other-code" rows="3" placeholder="Paste their share code"></textarea>
+        <div class="bn-compare-actions">
+          <button type="button" class="bn-btn" id="bn-compare-code">Show comparison</button>
+        </div>
+        <div id="bn-other-results" hidden></div>
+      </div>
+    </section>
+
+    <footer class="bn-footer">Data: U.S. Social Security Administration top names via aruljohn/popular-baby-names</footer>
+  </div>
+  <script src="app.js" defer></script>
+</body>
+</html>

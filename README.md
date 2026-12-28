@@ -21,6 +21,7 @@ php scripts/doctor.php                 # check PHP version, extensions, limits
 php scripts/smoke_test.php             # 56 backend checks (ExifTool required; isolated temp fixtures)
 php scripts/root_smoke_test.php        # 75 landing/about/blog/apps checks (isolated temp web root)
 node scripts/frontend_test.js                               # 96 frontend checks
+node scripts/baby_names_test.js                               # 16 baby-names app checks
 node scripts/responsive_test.js                              # 63 responsive/theming checks
 node scripts/consistency_test.js                             # 58 consistency/duplication checks
 
@@ -247,7 +248,7 @@ The deploy workflow checks out submodules recursively, so tracked/submodule apps
 - Discovery: any `apps/<slug>/` (or one grouped level like `apps/agent/<slug>/`) with an `index.html` or `app.json` is listed. Slugs/entry paths are validated (no `..`, no absolute URLs/schemes, realpath must stay inside the app dir); invalid entries are skipped and missing/unsafe selections return 404.
 - Apps run client-side (vanilla JS/Canvas/DOM) with no build step or dependencies. The iframe sandbox allows scripts/forms/pointer-lock/downloads/same-origin/popups so typical small games and utilities work. Treat apps as trusted code: `allow-same-origin` is required for same-origin themes/storage, so only install apps from sources you trust.
 - **Site themes (opt-in):** include `<script src="/assets/app-theme.js"></script>` in your app and style with the shared tokens (`--bg`, `--surface`, `--ink`, `--muted`, `--hairline`, `--active`, `--density`). The helper loads the site's theme CSS, reads `portfolio-theme`/`portfolio-density`, and applies live updates when the visitor changes Theme or Spacing on the parent page (via `postMessage`, `storage`, and `?theme=&density=&themes=` URL params). The parent page passes the theme/density into the iframe and fullscreen link; apps that don't include the helper keep their own styling.
-- Example agent-made apps live in `root/apps/agent/` (`snake`, `life`) to keep clearly agent-developed apps organized; both use the shared site theme; Snake has a themed start/pause/game-over screen.
+- Example agent-made apps live in `root/apps/agent/` (`snake`, `life`, `baby-names`) to keep clearly agent-developed apps organized; all use the shared site theme; Snake has a themed start/pause/game-over screen. **Baby Names** fetches SSA top-1,000 names for a selected year range (1880–2025) from `aruljohn/popular-baby-names`, runs head-to-head Elo comparisons with a last-name preview, and offers power rankings, stats, and shareable comparison codes.
 
 ### Privacy note
 

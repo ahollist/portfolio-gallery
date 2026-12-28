@@ -1,0 +1,194 @@
+/**
+ * Baby Names app behavior tests (no third-party libraries).
+ * Loads root/apps/agent/baby-names/app.js against a minimal DOM stub and
+ * mocked year data, exercising setup, pairing, Elo rankings, undo, analytics,
+ * share codes, friend comparison, and offline fallback.
+ *
+ * Run: node scripts/baby_names_test.js
+ */
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const appDir = path.join(__dirname, '..', 'root', 'apps', 'agent', 'baby-names');
+const appSource = fs.readFileSync(path.join(appDir, 'app.js'), 'utf8');
+const html = fs.readFileSync(path.join(appDir, 'index.html'), 'utf8');
+const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+const hiddenIds = new Set(html.split('\n')
+  .filter((line) => /\bhidden\b/.test(line))
+  .map((line) => (line.match(/\bid="([^"]+)"/) || [])[1])
+  .filter(Boolean));
+
+let passed = 0;
+let failed = 0;
+function check(condition, label) {
+  if (condition) {
+    passed++;
+    console.log(`  ok   ${label}`);
+  } else {
+    failed++;
+    console.log(`  FAIL ${label}`);
+  }
+}
+
+class FakeNode {
+  constructor(tag = 'div', id = '') {
+    this.tagName = tag.toUpperCase();
+    this.id = id;
+    this.parent = null;
+    this.children = [];
+    this.attrs = new Map();
+    this.listeners = new Map();
+    this.hidden = hiddenIds.has(id);
+    this._text = '';
+    this.value = '';
+    this.disabled = false;
+    this.open = false;
+    this.checked = false;
+    this.style = { props: {}, setProperty(k, v) { this.props[k] = v; } };
+  }
+  get textContent() {
+    return this.children.length ? this.children.map((c) => c.textContent).join('') : this._text;
+  }
+  set textContent(v) { this._text = String(v); this.children = []; }
+  setAttribute(k, v) { this.attrs.set(k, String(v)); }
+  getAttribute(k) { return this.attrs.get(k) ?? null; }
+  append(...nodes) {
+    for (const n of nodes) { n.parent = this; this.children.push(n); }
+  }
+  replaceChildren(...nodes) { this.children = [...nodes]; for (const n of nodes) n.parent = this; }
+  addEventListener(type, fn) {
+    if (!this.listeners.has(type)) this.listeners.set(type, []);
+    this.listeners.get(type).push(fn);
+  }
+  click() {
+    for (const fn of this.listeners.get('click') || []) fn({ target: this, preventDefault() {} });
+  }
+  focus() {}
+  closest() { return null; }
+}
+
+function boot({ fetchImpl, store, href = 'http://localhost/apps/agent/baby-names/index.html' }) {
+  const nodes = new Map(ids.map((id) => [id, new FakeNode('div', id)]));
+  const radios = ['boy', 'girl', 'all'].map((value) => {
+    const n = new FakeNode('input');
+    n.value = value;
+    n.checked = value === 'boy';
+    n.attrs.set('name', 'gender');
+    return n;
+  });
+  const tabs = ['rankings', 'stats', 'share'].map((name) => {
+    const n = new FakeNode('button');
+    n.dataset = { tab: name };
+    return n;
+  });
+  const $ = (id) => nodes.get(id) || null;
+  nodes.get('bn-year-start').value = '2020';
+  nodes.get('bn-year-end').value = '2021';
+  nodes.get('bn-pool').value = '150';
+
+  const document = {
+    getElementById: $,
+    querySelector(sel) {
+      if (sel === 'input[name="gender"]:checked') return radios.find((r) => r.checked) || null;
+      return null;
+    },
+    querySelectorAll(sel) { return sel === '.bn-tab' ? tabs : []; },
+    createElement(tag) { return new FakeNode(tag); },
+    body: new FakeNode('body'),
+    execCommand() { return true; },
+    addEventListener() {},
+  };
+  const window = {
+    location: { href, origin: 'http://localhost', pathname: '/apps/agent/baby-names/index.html' },
+    addEventListener() {},
+  };
+  const localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  vm.runInNewContext(appSource, {
+    document, window, localStorage, fetch: fetchImpl,
+    URL, TextEncoder, TextDecoder, btoa, atob, Number, String, Array, Object, Map, Set,
+    Math, Date, Promise, Boolean, Error, setTimeout, clearTimeout, JSON, RegExp,
+  });
+  return { $, tabs, radios };
+}
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = async () => { for (let i = 0; i < 10; i++) await tick(); };
+const store = new Map();
+let fetchCalls = 0;
+function mockFetch(url) {
+  fetchCalls++;
+  const year = Number(String(url).match(/\/(\d{4})\//)[1]);
+  return Promise.resolve({
+    ok: true,
+    json: () => Promise.resolve({
+      year,
+      boys: ['Liam', 'Noah', 'Oliver', `Boy${year}`],
+      girls: ['Olivia', 'Emma', 'Amelia', `Girl${year}`],
+    }),
+  });
+}
+
+(async () => {
+  console.log('Baby Names app');
+  const app = boot({ fetchImpl: mockFetch, store });
+  const $ = app.$;
+  check(!$('bn-setup').hidden && $('bn-compare').hidden, 'setup screen shown first');
+  $('bn-last').value = 'Smith';
+  $('bn-last').click();
+  $('bn-start').click();
+  await flush();
+  check(fetchCalls === 2, 'fetches one SSA JSON file per selected year');
+  check(!$('bn-compare').hidden && $('bn-setup').hidden, 'comparison screen shown after loading');
+  check($('bn-left-name').textContent.endsWith(' Smith') && $('bn-right-name').textContent.endsWith(' Smith'),
+    'last name appended to both choices');
+
+  const firstLeft = $('bn-left-name').textContent;
+  const firstRight = $('bn-right-name').textContent;
+  $('bn-left').click();
+  check($('bn-progress').textContent.startsWith('Match 1 /'), 'choice advances match counter');
+  check($('bn-left-name').textContent !== firstLeft || $('bn-right-name').textContent !== firstRight,
+    'next pair shown after a choice');
+  $('bn-undo').click();
+  check($('bn-left-name').textContent === firstLeft && $('bn-right-name').textContent === firstRight,
+    'undo restores previous pair');
+  $('bn-left').click();
+  $('bn-finish').click();
+  check(!$('bn-analytics').hidden && !$('bn-panel-rankings').hidden, 'finish opens power rankings');
+  const topRow = $('bn-rank-list').children[0];
+  check(Boolean(topRow) && topRow.textContent.includes(firstLeft), 'winner of first choice leads power rankings');
+  check($('bn-rank-meta').textContent.includes('1 comparison'), 'rankings show comparison count');
+
+  app.tabs.find((t) => t.dataset.tab === 'stats').click();
+  check(!$('bn-panel-stats').hidden && $('bn-stats').children.length === 6, 'stats tab renders stat cards');
+  check($('bn-close-list').children.length > 0, 'closest matchups listed');
+
+  app.tabs.find((t) => t.dataset.tab === 'share').click();
+  const code = $('bn-share-code').value;
+  check(code.length > 20 && /^[A-Za-z0-9_-]+$/.test(code), 'share code generated in URL-safe form');
+
+  const shared = boot({
+    fetchImpl: mockFetch, store,
+    href: `http://localhost/apps/agent/baby-names/index.html?code=${code}`,
+  });
+  check(!shared.$('bn-other-results').hidden && shared.$('bn-other-results').textContent.includes('Their results'),
+    'share code in URL renders friend comparison even with a saved local session');
+  check(shared.$('bn-other-results').textContent.includes('Top-10 agreement'), 'friend comparison shows agreement stats');
+
+  const offline = boot({
+    fetchImpl: () => Promise.reject(new Error('offline')), store: new Map(),
+  });
+  offline.$('bn-start').click();
+  await flush();
+  check(!offline.$('bn-compare').hidden && offline.$('bn-notice').textContent.includes('sample list'),
+    'failed live fetch falls back to built-in sample list');
+
+  console.log(`\nResults: ${passed} passed, ${failed} failed`);
+  process.exit(failed === 0 ? 0 : 1);
+})();
