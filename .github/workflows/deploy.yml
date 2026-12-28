@@ -33,6 +33,8 @@ jobs:
 
       - name: Checkout code
         uses: actions/checkout@v5
+        with:
+          submodules: recursive
 
       - name: Sync root landing site to web root via FTPS
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0

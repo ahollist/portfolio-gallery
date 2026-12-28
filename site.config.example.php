@@ -62,6 +62,15 @@ return [
         'cardDescription' => 'Notes, stories, and field reports.',
         'order' => 30,
     ],
+    // Optional apps at /apps/ (card hidden while 'enabled' is false).
+    // Drop a folder into public_html/apps/<slug>/ (or a git submodule) with an
+    // index.html and optional app.json: {title, description, entry, order, width, height}.
+    'apps' => [
+        'enabled' => false,
+        'title' => 'Apps',
+        'cardDescription' => 'Small games and utilities.',
+        'order' => 40,
+    ],
     // 'portfolio' => [
     //     'path' => 'portfolio',
     //     'cardTitle' => 'Portfolio',

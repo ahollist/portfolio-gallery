@@ -87,14 +87,29 @@ check(themeFiles.every((file) => {
 }), 'every theme defines the full variable contract with correct selector specificity');
 check(themesPhp.includes("'/themes/cream.css'") && themesPhp.includes('array_unshift'), 'cream :root defaults imported first');
 const aboutCss = read('root/assets/about.css');
+const appsCss = read('root/assets/apps.css');
 check(!/#[0-9a-fA-F]{3,6}|rgba?\(/.test(siteCss)
   && !/#[0-9a-fA-F]{3,6}/.test(stylesCss)
   && !/#[0-9a-fA-F]{3,6}|rgba?\(/.test(aboutCss)
   && !/#[0-9a-fA-F]{3,6}|rgba?\(/.test(read('root/assets/blog.css'))
+  && !/#[0-9a-fA-F]{3,6}|rgba?\(/.test(appsCss)
   && !/rgba\(12, 11, 10/.test(stylesCss), 'structural CSS has no hardcoded palette colors');
 check(deployYml.includes('blog/posts/**')
   && /\.blog-caption/.test(stylesCss) && /\.blog-date/.test(stylesCss) && /\.blog-back/.test(stylesCss),
   'blog posts are host-only, excluded from deploys, and use shared eyebrow typography');
+const appThemeJs = read('root/assets/app-theme.js');
+check(/rootLayoutHead\(/.test(read('root/apps/index.php')) && /submodules:\s*recursive/.test(deployYml)
+  && !/apps\/\*\*/.test(deployYml)
+  && /\.app-back/.test(stylesCss) && /\.app-open/.test(stylesCss)
+  && /app-frame/.test(appsCss),
+  'apps page shares layout/themed controls and deploy supports submodules without excluding app drops');
+check(/portfolio-theme/.test(appThemeJs) && /portfolio-density/.test(appThemeJs)
+  && /portfolio:prefs/.test(appThemeJs) && /portfolio:prefs/.test(read('root/apps/index.php'))
+  && ['snake', 'life'].every((name) => {
+    const src = read(`root/apps/agent/${name}/index.html`);
+    return src.includes('/assets/app-theme.js') && /v\(('--surface'|'--active')/.test(src);
+  }),
+  'apps can opt into site themes and example apps use them');
 check(/rootLayoutHead\(/.test(rootPhp) && /rootLayoutHead\(/.test(read('root/about/index.php'))
   && /href="\/assets\/site\.css/.test(layoutPhp)
   && !/href="assets\//.test(layoutPhp)
@@ -123,7 +138,7 @@ check(!/\bdev\//.test([portfolioHtml, rootPhp, read('root/about/index.php'), rea
   && /siteConfigLoad\(/.test(read('scripts/serve.php'))
   && /vars\.PORTFOLIO_PATH/.test(deployYml),
   'repo uses portfolio/ naming and derives subpath from one config/variable per environment');
-check([portfolioHtml, rootPhp, read('root/about/index.php')].every((src) => src.includes('<footer class="site-footer">'))
+check([portfolioHtml, rootPhp, read('root/about/index.php'), read('root/blog/index.php'), read('root/apps/index.php')].every((src) => src.includes('<footer class="site-footer">'))
   && /margin-top:\s*var\(--gap-section\)/.test(stylesCss.match(/\.site-footer\s*\{([^}]*)\}/)?.[1] || '')
   && !/\.site-footer/.test(siteCss),
   'all pages share the same header-to-content and content-to-footer separator template');
@@ -162,7 +177,7 @@ for (const helper of ['function setGlideOpen', 'function applyTheme', 'function 
 }
 
 console.log('Config & docs');
-for (const key of ['text', 'meta', 'social', 'about', 'blog', 'portfolio', 'defaults', 'options', 'home', 'heading', 'cardTitle', 'cardDescription', 'titleSuffix', 'homeHref', 'homeLabel']) {
+for (const key of ['text', 'meta', 'social', 'about', 'blog', 'apps', 'portfolio', 'defaults', 'options', 'home', 'heading', 'cardTitle', 'cardDescription', 'titleSuffix', 'homeHref', 'homeLabel']) {
   check(defaultsPhp.includes(`'${key}'`) && examplePhp.includes(`'${key}'`) && readme.includes(`'${key}'`), `config key '${key}' present in defaults, example, and README`);
 }
 check(!/^  push:/m.test(deployYml) && deployYml.includes('needs: test') && testYml.includes('workflow_call'), 'deploy remains manual-only and gated on tests');

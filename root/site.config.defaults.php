@@ -64,6 +64,13 @@ return [
         'cardDescription' => 'Notes, stories, and field reports.',
         'order' => 30,
     ],
+    // Optional apps at /apps/ (drop-in folders or git submodules).
+    'apps' => [
+        'enabled' => false,
+        'title' => 'Apps',
+        'cardDescription' => 'Small games and utilities.',
+        'order' => 40,
+    ],
     'portfolio' => [
         // Web-root-relative path; 'portfolio' => example.com/portfolio/
         'path' => 'portfolio',

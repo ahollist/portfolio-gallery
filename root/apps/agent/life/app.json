@@ -1,0 +1,8 @@
+{
+  "title": "Life",
+  "description": "Conway's Game of Life. Click to draw cells, then run.",
+  "entry": "index.html",
+  "order": 20,
+  "width": 560,
+  "height": 620
+}

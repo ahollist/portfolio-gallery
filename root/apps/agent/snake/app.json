@@ -1,0 +1,8 @@
+{
+  "title": "Snake",
+  "description": "A tiny canvas snake game. Arrow keys or WASD to move.",
+  "entry": "index.html",
+  "order": 10,
+  "width": 520,
+  "height": 560
+}

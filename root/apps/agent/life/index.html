@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Life</title>
+  <style>
+    :root { --bg:#f4f1ea; --ink:#2b2b28; --muted:#6f6a63; --surface:#fffdf9; --line:#d8d2c8; --alive:#6b7c5a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; background: var(--bg); color: var(--ink); font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, sans-serif; }
+    .wrap { width: min(100%, 480px); }
+    .hud { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; gap: 12px; }
+    .title { font: 400 22px/1 Georgia, "Times New Roman", serif; margin: 0; }
+    .meta { color: var(--muted); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+    canvas { display: block; width: 100%; height: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; cursor: crosshair; touch-action: none; }
+    .controls { display: flex; gap: 8px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+    button { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+    button:hover { border-color: var(--ink); }
+    .hint { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+  </style>
+  <script src="/assets/app-theme.js"></script>
+  <style>
+    /* Theme-aware app styling, with fallbacks for standalone use. */
+    body { background: var(--bg, #f4f1ea); color: var(--ink, #2b2b28); }
+    .title { color: var(--ink, #2b2b28); }
+    .meta, .hint { color: var(--muted, #6f6a63); }
+    canvas { background: var(--surface, #fffdf9); border-color: var(--hairline, #d8d2c8); }
+    button { color: var(--ink, #2b2b28); border-color: var(--hairline, #d8d2c8); }
+    button:hover { border-color: var(--ink, #2b2b28); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hud">
+      <h1 class="title">Life</h1>
+      <div class="meta">Generation <span id="gen">0</span></div>
+    </div>
+    <canvas id="grid" width="480" height="480" aria-label="Conway's Game of Life" role="img"></canvas>
+    <div class="controls">
+      <button id="run" type="button">Run</button>
+      <button id="step" type="button">Step</button>
+      <button id="random" type="button">Random</button>
+      <button id="clear" type="button">Clear</button>
+      <span class="meta" id="status">Paused</span>
+    </div>
+    <p class="hint">Click or drag to toggle cells. A living cell survives with 2–3 neighbors; an empty cell is born with 3.</p>
+  </div>
+  <script>
+    const canvas = document.getElementById('grid');
+    const ctx = canvas.getContext('2d');
+    const genEl = document.getElementById('gen');
+    const statusEl = document.getElementById('status');
+    const runBtn = document.getElementById('run');
+    const cols = 48;
+    const rows = 48;
+    const cell = canvas.width / cols;
+    let grid = makeGrid(false);
+    let gen = 0;
+    let running = false;
+    let timer = null;
+    let drawing = false;
+    let drawValue = true;
+
+    function makeGrid(random) {
+      return Array.from({length: rows}, () => Array.from({length: cols}, () => random ? Math.random() < 0.28 : false));
+    }
+
+    function count(x, y) {
+      let n = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dy === 0) continue;
+          const nx = (x + dx + cols) % cols;
+          const ny = (y + dy + rows) % rows;
+          if (grid[ny][nx]) n++;
+        }
+      }
+      return n;
+    }
+
+    function step() {
+      const next = makeGrid(false);
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const n = count(x, y);
+          next[y][x] = grid[y][x] ? (n === 2 || n === 3) : n === 3;
+        }
+      }
+      grid = next;
+      gen += 1;
+      draw();
+    }
+
+    function palette() {
+      const css = getComputedStyle(document.documentElement);
+      const v = (name, fallback) => (css.getPropertyValue(name).trim() || fallback);
+      return {
+        surface: v('--surface', '#fffdf9'),
+        grid: v('--hairline', '#ece7de'),
+        active: v('--active', '#6b7c5a'),
+      };
+    }
+
+    function draw() {
+      const c = palette();
+      ctx.fillStyle = c.surface;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = c.active;
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          if (grid[y][x]) ctx.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2);
+        }
+      }
+      ctx.strokeStyle = c.grid;
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= cols; i++) {
+        ctx.beginPath(); ctx.moveTo(i * cell + 0.5, 0); ctx.lineTo(i * cell + 0.5, canvas.height); ctx.stroke();
+      }
+      for (let i = 0; i <= rows; i++) {
+        ctx.beginPath(); ctx.moveTo(0, i * cell + 0.5); ctx.lineTo(canvas.width, i * cell + 0.5); ctx.stroke();
+      }
+      genEl.textContent = String(gen);
+    }
+
+    new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-density'] });
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'portfolio:prefs') draw();
+    });
+
+    function setRunning(value) {
+      running = value;
+      runBtn.textContent = running ? 'Pause' : 'Run';
+      statusEl.textContent = running ? 'Running' : 'Paused';
+      clearInterval(timer);
+      if (running) timer = setInterval(step, 140);
+    }
+
+    function cellFromEvent(e) {
+      const rect = canvas.getBoundingClientRect();
+      const x = Math.floor(((e.clientX - rect.left) / rect.width) * cols);
+      const y = Math.floor(((e.clientY - rect.top) / rect.height) * rows);
+      return {x: Math.max(0, Math.min(cols - 1, x)), y: Math.max(0, Math.min(rows - 1, y))};
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const p = cellFromEvent(e);
+      drawing = true;
+      drawValue = !grid[p.y][p.x];
+      grid[p.y][p.x] = drawValue;
+      draw();
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!drawing) return;
+      const p = cellFromEvent(e);
+      grid[p.y][p.x] = drawValue;
+      draw();
+    });
+    canvas.addEventListener('pointerup', () => { drawing = false; });
+    canvas.addEventListener('pointerleave', () => { drawing = false; });
+
+    runBtn.addEventListener('click', () => setRunning(!running));
+    document.getElementById('step').addEventListener('click', () => { setRunning(false); step(); });
+    document.getElementById('random').addEventListener('click', () => { grid = makeGrid(true); gen = 0; draw(); });
+    document.getElementById('clear').addEventListener('click', () => { grid = makeGrid(false); gen = 0; draw(); });
+
+    grid = makeGrid(true);
+    draw();
+  </script>
+</body>
+</html>

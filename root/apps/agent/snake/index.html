@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Snake</title>
+  <style>
+    :root { --bg:#f4f1ea; --ink:#2b2b28; --muted:#6f6a63; --surface:#fffdf9; --line:#d8d2c8; --accent:#6b7c5a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; background: var(--bg); color: var(--ink); font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, sans-serif; }
+    .wrap { width: min(100%, 420px); }
+    .hud { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; gap: 12px; }
+    .title { font: 400 22px/1 Georgia, "Times New Roman", serif; margin: 0; }
+    .meta { color: var(--muted); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+    canvas { display: block; width: 100%; height: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; touch-action: none; }
+    .controls { display: flex; gap: 8px; margin-top: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    button { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+    button:hover { border-color: var(--ink); }
+    .hint { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
+  </style>
+  <script src="/assets/app-theme.js"></script>
+  <style>
+    /* Theme-aware app styling, with fallbacks for standalone use. */
+    body { background: var(--bg, #f4f1ea); color: var(--ink, #2b2b28); }
+    .title { color: var(--ink, #2b2b28); }
+    .meta, .hint { color: var(--muted, #6f6a63); }
+    canvas { background: var(--surface, #fffdf9); border-color: var(--hairline, #d8d2c8); }
+    button { color: var(--ink, #2b2b28); border-color: var(--hairline, #d8d2c8); }
+    button:hover { border-color: var(--ink, #2b2b28); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hud">
+      <h1 class="title">Snake</h1>
+      <div class="meta">Score <span id="score">0</span> · Best <span id="best">0</span></div>
+    </div>
+    <canvas id="game" width="400" height="400" aria-label="Snake game" role="img"></canvas>
+    <div class="controls">
+      <button id="restart" type="button">Restart</button>
+      <button id="pause" type="button">Pause</button>
+      <span class="meta" id="status">Arrow keys / WASD</span>
+    </div>
+    <p class="hint">Eat the apple. Don't hit the wall or yourself.</p>
+  </div>
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const bestEl = document.getElementById('best');
+    const statusEl = document.getElementById('status');
+    const size = 20;
+    const cells = canvas.width / size;
+    let snake, dir, nextDir, food, score, best, dead, paused, timer;
+
+    function reset() {
+      snake = [{x: 10, y: 10}, {x: 9, y: 10}, {x: 8, y: 10}];
+      dir = {x: 1, y: 0};
+      nextDir = {x: 1, y: 0};
+      score = 0;
+      dead = false;
+      paused = false;
+      best = Number(localStorage.getItem('snake-best') || 0);
+      placeFood();
+      draw();
+      updateHud();
+      statusEl.textContent = 'Arrow keys / WASD';
+      clearInterval(timer);
+      timer = setInterval(tick, 120);
+    }
+
+    function placeFood() {
+      do {
+        food = {x: Math.floor(Math.random() * cells), y: Math.floor(Math.random() * cells)};
+      } while (snake.some(s => s.x === food.x && s.y === food.y));
+    }
+
+    function updateHud() {
+      scoreEl.textContent = String(score);
+      bestEl.textContent = String(best);
+    }
+
+    function tick() {
+      if (dead || paused) return;
+      dir = nextDir;
+      const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+      if (head.x < 0 || head.y < 0 || head.x >= cells || head.y >= cells || snake.some(s => s.x === head.x && s.y === head.y)) {
+        dead = true;
+        statusEl.textContent = 'Game over — press Restart';
+        draw();
+        return;
+      }
+      snake.unshift(head);
+      if (head.x === food.x && head.y === food.y) {
+        score += 1;
+        if (score > best) { best = score; localStorage.setItem('snake-best', String(best)); }
+        placeFood();
+        updateHud();
+      } else {
+        snake.pop();
+      }
+      draw();
+    }
+
+    function palette() {
+      const css = getComputedStyle(document.documentElement);
+      const v = (name, fallback) => (css.getPropertyValue(name).trim() || fallback);
+      return {
+        surface: v('--surface', '#fffdf9'),
+        grid: v('--hairline', '#ece7de'),
+        ink: v('--ink', '#2b2b28'),
+        active: v('--active', '#6b7c5a'),
+        bg: v('--bg', '#f4f1ea'),
+      };
+    }
+
+    function draw() {
+      const c = palette();
+      ctx.fillStyle = c.surface;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = c.grid;
+      for (let i = 0; i <= cells; i++) {
+        ctx.beginPath(); ctx.moveTo(i * size, 0); ctx.lineTo(i * size, canvas.height); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i * size); ctx.lineTo(canvas.width, i * size); ctx.stroke();
+      }
+      ctx.fillStyle = c.ink;
+      ctx.fillRect(food.x * size + 3, food.y * size + 3, size - 6, size - 6);
+      snake.forEach((part, i) => {
+        ctx.fillStyle = i === 0 ? c.ink : c.active;
+        ctx.globalAlpha = i === 0 ? 1 : 0.78;
+        ctx.fillRect(part.x * size + 2, part.y * size + 2, size - 4, size - 4);
+      });
+      ctx.globalAlpha = 1;
+      if (dead || paused) {
+        ctx.fillStyle = c.bg;
+        ctx.globalAlpha = 0.72;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = c.ink;
+        ctx.font = '28px Georgia, "Times New Roman", serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(dead ? 'Game over' : 'Paused', canvas.width / 2, canvas.height / 2);
+      }
+    }
+
+    new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-density'] });
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'portfolio:prefs') draw();
+    });
+
+    function setDir(x, y) {
+      if (dead) return;
+      if (x === -dir.x && y === -dir.y) return;
+      nextDir = {x, y};
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const key = e.key.toLowerCase();
+      if (['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d',' '].includes(key)) e.preventDefault();
+      if (key === 'arrowup' || key === 'w') setDir(0, -1);
+      else if (key === 'arrowdown' || key === 's') setDir(0, 1);
+      else if (key === 'arrowleft' || key === 'a') setDir(-1, 0);
+      else if (key === 'arrowright' || key === 'd') setDir(1, 0);
+      else if (key === ' ') { paused = !paused; statusEl.textContent = paused ? 'Paused' : 'Arrow keys / WASD'; draw(); }
+    });
+
+    let touchStart = null;
+    canvas.addEventListener('pointerdown', (e) => { touchStart = {x: e.clientX, y: e.clientY}; });
+    canvas.addEventListener('pointerup', (e) => {
+      if (!touchStart) return;
+      const dx = e.clientX - touchStart.x;
+      const dy = e.clientY - touchStart.y;
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      if (Math.abs(dx) > Math.abs(dy)) setDir(dx > 0 ? 1 : -1, 0); else setDir(0, dy > 0 ? 1 : -1);
+      touchStart = null;
+    });
+
+    document.getElementById('restart').addEventListener('click', reset);
+    document.getElementById('pause').addEventListener('click', () => { paused = !paused; statusEl.textContent = paused ? 'Paused' : 'Arrow keys / WASD'; draw(); });
+    reset();
+  </script>
+</body>
+</html>

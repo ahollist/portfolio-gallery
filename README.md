@@ -19,10 +19,10 @@ Requires PHP 8.4 with `exif`, `gd` (WebP), and `imagick`.
 ```bash
 php scripts/doctor.php                 # check PHP version, extensions, limits
 php scripts/smoke_test.php             # 50 backend checks (isolated temp fixtures)
-php scripts/root_smoke_test.php        # 51 landing/about/blog checks (isolated temp web root)
+php scripts/root_smoke_test.php        # 69 landing/about/blog/apps checks (isolated temp web root)
 node scripts/frontend_test.js                               # 95 frontend checks
 node scripts/responsive_test.js                              # 62 responsive/theming checks
-node scripts/consistency_test.js                             # 52 consistency/duplication checks
+node scripts/consistency_test.js                             # 55 consistency/duplication checks
 
 mkdir -p portfolio/photos portfolio/cache
 cp test_photos/*.jpg portfolio/photos/       # gitignored copies; never commit photos
@@ -147,6 +147,12 @@ return [
         'cardDescription' => 'Notes, stories, and field reports.',
         'order' => 30,
     ],
+    'apps' => [
+        'enabled' => true,
+        'title' => 'Apps',
+        'cardDescription' => 'Small games and utilities.',
+        'order' => 40,
+    ],
     'portfolio' => ['path' => 'portfolio', 'cardTitle' => 'Portfolio', 'cardDescription' => '...'],
     'defaults' => ['theme' => 'cream', 'density' => 'compact', 'tagsVisible' => true],
     'options' => ['gpsEnabled' => false, 'linkOriginals' => false, 'lightboxOriginals' => true],
@@ -157,6 +163,8 @@ return [
 - `meta.home.*` / `meta.portfolio.*` — distinct browser `<title>` (optional `title`, else `heading` + `titleSuffix`) and `<meta name="description">` per page; `meta.titleSuffix` and `meta.homeHref` are shared.
 - `social.mode` / `social.links` — header social links anchored bottom-right on both pages, rendered in config order. `mode` is `'icon'` (theme-consistent SVG icons), `'text'` (labels), or `'both'`. Each key is a platform name (e.g. `github`, `instagram`, `facebook`, `x`, `linkedin`, `youtube`, `bluesky`, `flickr`, `pinterest`, `mastodon`, `email`, or any custom key with a generic icon); the value is a URL string (`https://` or `mailto:`) or `['url' => ..., 'label' => ...]` for a custom display name. Icons use `currentColor` so they follow the active theme, and no icon SVG markup is emitted when `links` is empty.
 - `blog.*` — optional blog at `example.com/blog/` and its landing card; hidden (404) while `enabled` is `false`. Posts are single Markdown files dropped directly into `public_html/blog/posts/` (excluded from deploys), no build step.
+- `blog.*` — optional blog at `example.com/blog/` and its landing card; hidden (404) while `enabled` is `false`. Posts are single Markdown files dropped directly into `public_html/blog/posts/` (excluded from deploys), no build step.
+- `apps.*` — optional apps page at `example.com/apps/` and its landing card; hidden (404) while `enabled` is `false`. Apps are drop-in folders or git submodules under `public_html/apps/` (see [Apps](#apps-drop-in-games--utilities)).
 - `about.*` — optional About page at `example.com/about/` and its landing card. Card and page are hidden (404) while `enabled` is `false`; `title`, `cardDescription`, `order`, `description` (blank lines separate paragraphs, HTML-escaped), `imageAlt`, and optional `imageCaption` are all config-driven. Upload a picture directly to `public_html/about/portrait.jpg` (or set `image` to another filename) — no deploy needed for the picture, and deploy excludes `about/*.{jpg,jpeg,png,webp,avif,gif}` so your upload is never overwritten. Large pictures are capped to `min(100%, 20rem * density)` wide and `min(55vh, 26rem * density)` tall so they fit their column without upscaling; until a picture is uploaded, a subtle placeholder reserves the space.
 - `portfolio.*` — web-root-relative path (`path`, also the default link for cards without `href`) and authoritative `cardTitle`/`cardDescription` for the portfolio card on the landing page (they take priority over `root/pages/portfolio.json`; that manifest only sets `order`, `href`, and `visible`).
 - `defaults.*` — starting theme, density detent, and Tags visibility for new visitors (visitor `localStorage` preferences win).
@@ -212,6 +220,35 @@ A paragraph with **bold**, *italic*, and [a link](/portfolio/).
 - Supported Markdown: `##`/`###` headings, paragraphs, bullet lists, `**bold**`, `*italic*`, `[links](url)`, and `![caption](image.jpg)` images with captions.
 - Upload images alongside the `.md` file in `public_html/blog/posts/` (e.g. `branch.jpg`); images are capped to fit the content column without frames or upscaling, captions use the shared eyebrow typography, and all HTML is escaped with URL allowlisting (`https?://`, `mailto:`, `/`, or safe relative paths).
 - The page follows the same template as the other pages: header separator → post/content → footer separator, with the shared themes, settings menu, social links, and fixed top-left Home link.
+
+### Apps (drop-in games & utilities)
+
+Enable the `apps` section in `site.config.php`. `/apps/` lists apps; `/apps/?app=<slug>` launches one inside the page in a sandboxed iframe (so the app's own CSS/JS stays isolated while the page keeps the shared header/footer and bounds).
+
+**Drop in a host-only app (no deploy/build):** upload a folder to `public_html/apps/<slug>/` containing an `index.html`. It appears on the next page load. Because deploys use `dangerous-clean-slate: false`, host-only folders are not overwritten or deleted.
+
+**Ship an app as a git submodule (deployed):**
+```bash
+git submodule add <repo-url> root/apps/<slug>
+git commit -am "Add app submodule"
+```
+The deploy workflow checks out submodules recursively, so tracked/submodule apps are published with the site.
+
+**Optional `app.json` manifest** (inside the app folder):
+```json
+{
+  "title": "Snake",
+  "description": "A tiny canvas snake game.",
+  "entry": "index.html",
+  "order": 10,
+  "width": 520,
+  "height": 560
+}
+```
+- Discovery: any `apps/<slug>/` (or one grouped level like `apps/agent/<slug>/`) with an `index.html` or `app.json` is listed. Slugs/entry paths are validated (no `..`, no absolute URLs/schemes, realpath must stay inside the app dir); invalid entries are skipped and missing/unsafe selections return 404.
+- Apps run client-side (vanilla JS/Canvas/DOM) with no build step or dependencies. The iframe sandbox allows scripts/forms/pointer-lock/downloads/same-origin/popups so typical small games and utilities work.
+- **Site themes (opt-in):** include `<script src="/assets/app-theme.js"></script>` in your app and style with the shared tokens (`--bg`, `--surface`, `--ink`, `--muted`, `--hairline`, `--active`, `--density`). The helper loads the site's theme CSS, reads `portfolio-theme`/`portfolio-density`, and applies live updates when the visitor changes Theme or Spacing on the parent page (via `postMessage`, `storage`, and `?theme=&density=&themes=` URL params). The parent page passes the theme/density into the iframe and fullscreen link; apps that don't include the helper keep their own styling.
+- Example agent-made apps live in `root/apps/agent/` (`snake`, `life`) to keep clearly agent-developed apps organized; both use the shared site theme.
 
 ### Privacy note
 

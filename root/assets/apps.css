@@ -1,0 +1,57 @@
+/* Apps index and embedded app frame. Uses shared theme tokens (no hardcoded colors). */
+.apps-layout {
+  width: 100%;
+  color: var(--ink);
+}
+
+.app-stage {
+  width: 100%;
+  margin-inline: auto;
+}
+
+.app-description {
+  margin: 0 0 var(--s-4);
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.app-frame-wrap {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--panel-radius);
+  overflow: hidden;
+}
+
+.app-frame {
+  display: block;
+  width: 100%;
+  min-height: 320px;
+  border: 0;
+  background: var(--surface);
+}
+
+.app-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin-top: var(--s-4);
+}
+
+.app-back, .app-open {
+  color: var(--muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: color var(--dur-hover) ease;
+}
+
+.app-back:hover, .app-open:hover { color: var(--ink); }
+.app-back:focus-visible, .app-open:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 3px;
+}

@@ -33,6 +33,16 @@ function runBlogPost(string $dir, string $slug): string
     return (string) shell_exec('php -r ' . escapeshellarg($cmd));
 }
 
+function runApps(string $dir, string $slug = ''): string
+{
+    $cmd = '';
+    if ($slug !== '') {
+        $cmd .= '$_GET["app"]=' . var_export($slug, true) . '; ';
+    }
+    $cmd .= 'require ' . var_export($dir . '/apps/index.php', true) . ';';
+    return (string) shell_exec('php -r ' . escapeshellarg($cmd));
+}
+
 $tmp = sys_get_temp_dir() . '/portfolio-root-smoke-' . getmypid();
 mkdir($tmp . '/pages', 0775, true);
 mkdir($tmp . '/assets', 0775, true);
@@ -49,6 +59,10 @@ mkdir($tmp . '/blog/posts', 0775, true);
 copy($repoRoot . '/root/blog/index.php', $tmp . '/blog/index.php');
 copy($repoRoot . '/root/blog/markdown.php', $tmp . '/blog/markdown.php');
 copy($repoRoot . '/root/assets/blog.css', $tmp . '/assets/blog.css');
+mkdir($tmp . '/apps/agent', 0775, true);
+copy($repoRoot . '/root/apps/index.php', $tmp . '/apps/index.php');
+copy($repoRoot . '/root/assets/apps.css', $tmp . '/assets/apps.css');
+copy($repoRoot . '/root/assets/app-theme.js', $tmp . '/assets/app-theme.js');
 copy($repoRoot . '/root/pages/portfolio.json', $tmp . '/pages/portfolio.json');
 copy($repoRoot . '/root/pages/example.json', $tmp . '/pages/example.json');
 
@@ -70,7 +84,7 @@ try {
       && str_contains($html, 'id="density-slider"'), 'shared settings menu markup present on landing page');
     check(str_contains($html, '/assets/prefs.js') && str_contains($html, '/assets/settings.js?v=1'), 'shared prefs and settings scripts loaded');
     check(str_contains($html, 'href="/portfolio/assets/themes.php?v=3"')
-      && str_contains($html, 'href="/portfolio/assets/styles.css?v=45"'), 'landing page loads portfolio theme and structural CSS');
+      && str_contains($html, 'href="/portfolio/assets/styles.css?v=46"'), 'landing page loads portfolio theme and structural CSS');
     check(str_contains($html, 'data-themes-url="/portfolio/assets/themes.php?manifest=1"'), 'settings menu points to portfolio theme manifest');
 
     $html = runRoot($tmp);
@@ -200,6 +214,75 @@ try {
     check(str_contains($postHtml, '<h2>Notes</h2>') && str_contains($postHtml, '<li>Cold air</li>')
       && str_contains($postHtml, '<a href="/portfolio/">Portfolio</a>'), 'blog post supports headings, lists, and links');
     check(trim(runBlogPost($tmp, 'missing')) === 'Not found', 'missing post returns 404');
+
+    echo "Apps (drop-in folders/submodules)\n";
+    file_put_contents($tmp . '/site.config.php', "<?php\nreturn [];\n");
+    $html = runRoot($tmp);
+    check(!str_contains($html, 'href="/apps/"'), 'apps card hidden when disabled');
+    check(trim(runApps($tmp)) === 'Not found', 'apps page returns 404 when disabled');
+
+    file_put_contents($tmp . '/site.config.php', "<?php\nreturn ['apps' => ['enabled' => true, 'title' => 'Playground', 'cardDescription' => 'Small <b>tools</b>']];\n");
+    $html = runRoot($tmp);
+    check(str_contains($html, 'href="/apps/"') && str_contains($html, '>Playground<')
+      && str_contains($html, 'Small &lt;b&gt;tools&lt;/b&gt;'), 'enabled apps section adds escaped card');
+
+    $appsIndex = runApps($tmp);
+    check(str_contains($appsIndex, 'No apps yet'), 'empty apps page shows drop-in hint');
+    check(str_contains($appsIndex, '/assets/apps.css?v=2') && str_contains($appsIndex, '<footer class="site-footer">')
+      && str_contains($appsIndex, 'class="home-link"'), 'apps page shares themed layout, footer separator, and home link');
+
+    mkdir($tmp . '/apps/hello', 0775, true);
+    file_put_contents($tmp . '/apps/hello/index.html', "<!doctype html><title>Hello</title><p>Hello app</p>\n");
+    mkdir($tmp . '/apps/agent/snake', 0775, true);
+    file_put_contents($tmp . '/apps/agent/snake/app.json', json_encode([
+        'title' => 'Snake & Co.',
+        'description' => 'Classic <canvas> snake',
+        'entry' => 'index.html',
+        'order' => 10,
+        'width' => 520,
+        'height' => 560,
+    ]));
+    file_put_contents($tmp . '/apps/agent/snake/index.html', "<!doctype html><title>Snake</title>\n");
+    mkdir($tmp . '/apps/agent/evil', 0775, true);
+    file_put_contents($tmp . '/apps/agent/evil/app.json', json_encode([
+        'title' => 'Evil',
+        'entry' => '../../../index.php',
+    ]));
+    file_put_contents($tmp . '/apps/agent/evil/index.html', "<!doctype html><title>Evil</title>\n");
+
+    $appsIndex = runApps($tmp);
+    check(str_contains($appsIndex, '/apps/?app=hello') && str_contains($appsIndex, '>Hello<'), 'drop-in folder with index.html is listed');
+    check(str_contains($appsIndex, '/apps/?app=agent%2Fsnake') && str_contains($appsIndex, 'Snake &amp; Co.')
+      && str_contains($appsIndex, 'Classic &lt;canvas&gt; snake'), 'nested agent app is listed with escaped manifest metadata');
+    check(!str_contains($appsIndex, 'agent%2Fevil') && !str_contains($appsIndex, '>Evil<'), 'app with unsafe manifest entry is not listed');
+
+    $appHtml = runApps($tmp, 'agent/snake');
+    check(str_contains($appHtml, '<h1 class="site-title">Snake &amp; Co.</h1>'), 'app page renders selected app title');
+    check(str_contains($appHtml, 'src="/apps/agent/snake/index.html"')
+      && str_contains($appHtml, 'class="app-frame"')
+      && str_contains($appHtml, 'sandbox="allow-scripts allow-forms allow-pointer-lock allow-downloads allow-same-origin allow-popups"'),
+      'selected app renders sandboxed iframe within page');
+    check(str_contains($appHtml, 'class="app-stage" style="max-width:520px"') && str_contains($appHtml, 'height:min(72vh, 560px)'), 'app frame uses manifest dimensions');
+    check(str_contains($appHtml, 'href="/apps/agent/snake/index.html"') && str_contains($appHtml, 'Open fullscreen')
+      && str_contains($appHtml, 'href="/apps/">← All apps</a>'), 'app page includes fullscreen and back links');
+    check(str_contains($appHtml, '<footer class="site-footer">') && str_contains($appHtml, 'class="home-link"'), 'app launch page keeps shared footer and home link');
+    check(str_contains($appHtml, 'id="app-frame"') && str_contains($appHtml, 'data-themes-url="/portfolio/assets/themes.php"')
+      && str_contains($appHtml, 'portfolio:prefs') && str_contains($appHtml, 'data-density'), 'app page passes site theme/density to iframe and updates prefs live');
+
+    $appThemeJs = (string) file_get_contents($repoRoot . '/root/assets/app-theme.js');
+    check(str_contains($appThemeJs, 'portfolio-theme') && str_contains($appThemeJs, 'portfolio-density')
+      && str_contains($appThemeJs, "data.type !== 'portfolio:prefs'")
+      && str_contains($appThemeJs, 'data-portfolio-themes'), 'app-theme.js applies and syncs site theme/density for opt-in apps');
+
+    $snake = (string) file_get_contents($repoRoot . '/root/apps/agent/snake/index.html');
+    $life = (string) file_get_contents($repoRoot . '/root/apps/agent/life/index.html');
+    check(str_contains($snake, '/assets/app-theme.js') && str_contains($life, '/assets/app-theme.js')
+      && str_contains($snake, "v('--surface'") && str_contains($life, "v('--active'")
+      && str_contains($snake, "e.data.type === 'portfolio:prefs'") && str_contains($life, "e.data.type === 'portfolio:prefs'"),
+      'example apps opt into site themes for CSS and canvas');
+
+    check(trim(runApps($tmp, 'missing')) === 'Not found', 'missing app returns 404');
+    check(trim(runApps($tmp, '../about')) === 'Not found', 'path traversal app slug returns 404');
 } finally {
     exec('rm -rf ' . escapeshellarg($tmp));
 }
