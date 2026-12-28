@@ -134,6 +134,11 @@ check(/portfolio-theme/.test(appThemeJs) && /portfolio-density/.test(appThemeJs)
   && /<option value="25">25<\/option>/.test(read('root/apps/agent/baby-names/index.html'))
   && !/SSA #/.test(read('root/apps/agent/baby-names/app.js'))
   && !/bn-card-key/.test(read('root/apps/agent/baby-names/index.html') + read('root/apps/agent/baby-names/app.css'))
+  && /id="bn-resume-session"/.test(read('root/apps/agent/baby-names/index.html'))
+  && /<main class="bn-main">/.test(read('root/apps/agent/baby-names/index.html'))
+  && /min-height:\s*100vh/.test(read('root/apps/agent/baby-names/app.css'))
+  && /\.bn-main\s*\{\s*flex:\s*1/.test(read('root/apps/agent/baby-names/app.css'))
+  && /function updateResumeButton/.test(read('root/apps/agent/baby-names/app.js'))
   && (read('root/apps/agent/baby-names/index.html').match(/class="bn-hint-line"/g) || []).length === 2
   && /bn-compare-hint/.test(read('root/apps/agent/baby-names/index.html'))
   && JSON.parse(read('root/apps/agent/baby-names/app.json')).entry === 'index.html'

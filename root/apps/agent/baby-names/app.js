@@ -19,7 +19,7 @@
     gender: () => document.querySelector('input[name="gender"]:checked'),
     last: $('bn-last'), preview: $('bn-preview'),
     startYear: $('bn-year-start'), endYear: $('bn-year-end'), pool: $('bn-pool'),
-    start: $('bn-start'), loadCode: $('bn-load-code'),
+    start: $('bn-start'), resumeSession: $('bn-resume-session'), loadCode: $('bn-load-code'),
     codeBox: $('bn-code-box'), codeInput: $('bn-code-input'), codeApply: $('bn-code-apply'),
     progress: $('bn-progress'), leader: $('bn-leader'), bar: $('bn-bar-fill'),
     left: $('bn-left'), right: $('bn-right'),
@@ -274,7 +274,8 @@
         : 'Two names at a time. Pick your favorite.';
     if (view === 'analytics') showTab(state.analyticsTab);
     if (view === 'compare') showPair();
-    if (state.pool.length) saveSession();
+    if (view === 'setup') updateResumeButton();
+    else if (state.pool.length) saveSession();
   }
 
   function showTab(tab) {
@@ -288,6 +289,7 @@
     if (tab === 'rankings') renderRankings();
     if (tab === 'stats') renderStats();
     if (tab === 'share') renderShare();
+    if (state.pool.length) saveSession();
   }
 
   function showPair() {
@@ -566,6 +568,15 @@
 
   /* ---- Session persistence ---- */
 
+  function savedSession() {
+    const saved = readJson('babynames-session-v1');
+    return saved && Array.isArray(saved.pool) && saved.pool.length && Array.isArray(saved.history) ? saved : null;
+  }
+
+  function updateResumeButton() {
+    ui.resumeSession.hidden = !savedSession();
+  }
+
   function saveSession() {
     writeJson('babynames-session-v1', {
       view: state.view, analyticsTab: state.analyticsTab,
@@ -674,6 +685,7 @@
       ui.preview.textContent = `Preview: ${name ? 'First ' + name : 'First Last'}`;
     });
     ui.start.addEventListener('click', startComparison);
+    ui.resumeSession.addEventListener('click', () => restoreSession());
     ui.loadCode.addEventListener('click', () => {
       ui.codeBox.open = true;
       ui.codeInput.focus();
@@ -713,6 +725,7 @@
   }
 
   bindEvents();
+  updateResumeButton();
   let sharedCode = '';
   try {
     sharedCode = new URL(window.location.href).searchParams.get('code') || '';

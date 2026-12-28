@@ -196,6 +196,16 @@ function mockFetch(url) {
     && decoded.c === 1 && decoded.r[0] === secondLeft.replace(' Smith', ''),
     'share code payload contains session setup and current top-ranked name');
 
+  $('bn-setup-btn').click();
+  check(!$('bn-setup').hidden && !$('bn-resume-session').hidden,
+    'setup screen offers a Resume saved session button');
+  $('bn-resume-session').click();
+  check(!$('bn-analytics').hidden && !$('bn-panel-share').hidden,
+    'Resume saved session returns to the saved view');
+  $('bn-resume').click();
+  check(!$('bn-compare').hidden && $('bn-progress').textContent.startsWith('Match 1 /'),
+    'Keep comparing returns to the saved comparison');
+
   const shared = boot({
     fetchImpl: mockFetch, store,
     href: `http://localhost/apps/agent/baby-names/index.html?code=${code}`,

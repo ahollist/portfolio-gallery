@@ -5,12 +5,17 @@ html[data-density="balanced"] { --density: 1.25; }
 html[data-density="spacious"] { --density: 1.5; }
 
 /* Baby Names — uses shared theme tokens from /assets/app-theme.js. */
+body { margin: 0; }
 .bn-app {
   --bn-space: calc(0.85rem * var(--density, 1));
   --bn-serif: Georgia, "Times New Roman", serif;
   --bn-sans: ui-sans-serif, system-ui, -apple-system, sans-serif;
   --bn-radius: 2px;
   --bn-dur: 140ms;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
   width: min(100%, 660px);
   margin-inline: auto;
   padding: calc(1rem * var(--density, 1));
@@ -18,6 +23,7 @@ html[data-density="spacious"] { --density: 1.5; }
   font: 14px/1.5 var(--bn-sans);
 }
 .bn-app [hidden] { display: none !important; }
+.bn-main { flex: 1; display: flex; flex-direction: column; }
 
 .bn-header {
   display: flex;
@@ -35,6 +41,14 @@ html[data-density="spacious"] { --density: 1.5; }
 .bn-header-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 
 .bn-view { padding-top: var(--bn-space); }
+.bn-view:not([hidden]) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  justify-content: safe center;
+}
+.bn-view > * { flex-shrink: 0; }
 .bn-field { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: var(--bn-space); min-width: 0; }
 .bn-label { font-size: 0.7rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted, #6f6a63); }
 .bn-optional { text-transform: none; letter-spacing: 0; }
@@ -239,7 +253,7 @@ html[data-density="spacious"] { --density: 1.5; }
 .bn-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--bn-space); }
 .bn-duo h4 { font: 400 0.9rem var(--bn-serif); margin: 0 0 0.4rem; }
 .bn-duo ol { margin: 0; padding-left: 1.3rem; font-size: 0.85rem; }
-.bn-footer { margin-top: var(--bn-space); padding-top: var(--bn-space); border-top: 1px solid var(--hairline, #d8d2c8); font-size: 0.7rem; }
+.bn-footer { padding-top: var(--bn-space); border-top: 1px solid var(--hairline, #d8d2c8); font-size: 0.7rem; }
 
 @media (max-width: 520px) {
   .bn-pair { grid-template-columns: 1fr; }
