@@ -103,6 +103,9 @@ const appThemeJs = read('root/assets/app-theme.js');
 check(read('portfolio/.htaccess').includes('\\.webp\\.spec')
   && /galleryDerivativeUsable/.test(read('portfolio/api/gallery.php')),
   'gallery .htaccess denies derivative spec sidecars and indexer validates WebP derivatives');
+check(read('portfolio/.htaccess').includes('refresh\\.json')
+  && /GALLERY_REFRESH_COOLDOWN\s*=\s*60/.test(read('portfolio/api/gallery.php')),
+  'refresh state is private and public forced refreshes are throttled');
 check(/rootLayoutHead\(/.test(read('root/apps/index.php')) && /submodules:\s*recursive/.test(deployYml)
   && !/apps\/\*\*/.test(deployYml)
   && /\.app-back/.test(stylesCss) && /\.app-open/.test(stylesCss)

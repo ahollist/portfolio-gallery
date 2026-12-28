@@ -6,7 +6,7 @@
 </FilesMatch>
 
 # Internal index state stays readable/writable by PHP but not over HTTP.
-<FilesMatch "^(gallery\.json|signature\.json|index\.lock|[a-f0-9]{12}_(thumb|display)\.webp\.spec)$">
+<FilesMatch "^(gallery\.json|signature\.json|refresh\.json|index\.lock|[a-f0-9]{12}_(thumb|display)\.webp\.spec)$">
   Require all denied
 </FilesMatch>
 

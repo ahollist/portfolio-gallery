@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/classify.php';
 
+// Public ?refresh=1 is coalesced and throttled so repeated requests cannot
+// force repeated full rescans of photos/.
+const GALLERY_REFRESH_COOLDOWN = 60;
+
 /**
  * GET /api/gallery.php — auto-indexes photos/ on demand and emits the shared
  * JSON contract. No cron, no build step, no database.
@@ -20,8 +24,10 @@ try {
     $galleryPath = $cacheDir . '/gallery.json';
     $signaturePath = $cacheDir . '/signature.json';
     $lockPath = $cacheDir . '/index.lock';
+    $refreshPath = $cacheDir . '/refresh.json';
     $tagsPath = $photosDir . '/tags.json';
-    $refresh = isset($_GET['refresh']) && $_GET['refresh'] === '1';
+    $refreshRequested = isset($_GET['refresh']) && $_GET['refresh'] === '1';
+    $refresh = $refreshRequested && (max(0, time() - galleryLastRefresh($refreshPath)) >= GALLERY_REFRESH_COOLDOWN);
 
     if (!is_dir($thumbsDir) && !@mkdir($thumbsDir, 0775, true) && !is_dir($thumbsDir)) {
         throw new RuntimeException('Cannot create cache directory');
@@ -68,6 +74,11 @@ try {
             : [];
         $tagsMtime = is_file($tagsPath) ? (int) filemtime($tagsPath) : 0;
         $signature = galleryComputeSignature($files, $tagsMtime, $tagsPath, $root, $cfg);
+
+        // Another refresh may have completed while waiting on the lock.
+        if ($refresh && max(0, time() - galleryLastRefresh($refreshPath)) < GALLERY_REFRESH_COOLDOWN) {
+            $refresh = false;
+        }
 
         if (!$refresh && is_file($signaturePath) && is_file($galleryPath)) {
             $cachedSig = @file_get_contents($signaturePath);
@@ -133,6 +144,9 @@ try {
         $json = json_encode($gallery, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
         galleryAtomicWrite($galleryPath, $json);
         galleryAtomicWrite($signaturePath, $signature);
+        if ($refresh) {
+            galleryRecordRefresh($refreshPath);
+        }
         echo $json;
     } finally {
         flock($lock, LOCK_UN);
@@ -751,6 +765,26 @@ function gallerySaveGdVariant(GdImage $source, array $spec, string $outAbs): voi
         throw new RuntimeException('failed to write GD WebP derivative');
     }
     galleryAtomicWrite($outAbs . '.spec', $specHash);
+}
+
+function galleryLastRefresh(string $path): int
+{
+    $raw = @file_get_contents($path);
+    if ($raw === false) {
+        return 0;
+    }
+    $data = json_decode($raw, true);
+    $at = (int) ($data['at'] ?? 0);
+    return $at > 0 ? $at : 0;
+}
+
+function galleryRecordRefresh(string $path): void
+{
+    try {
+        galleryAtomicWrite($path, json_encode(['at' => time()], JSON_THROW_ON_ERROR));
+    } catch (Throwable $e) {
+        error_log('gallery.php: refresh state warning: ' . $e->getMessage());
+    }
 }
 
 function galleryAtomicWrite(string $path, string $content): void

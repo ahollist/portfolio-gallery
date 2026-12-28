@@ -53,6 +53,11 @@ function runGallery(string $tmp, bool $refresh = false): array
     return $decoded;
 }
 
+function allowRefresh(string $tmp): void
+{
+    file_put_contents($tmp . '/cache/refresh.json', json_encode(['at' => time() - 120]));
+}
+
 function makeJpeg(string $path, array $rgb, int $w = 120, int $h = 80): void
 {
     $dir = dirname($path);
@@ -254,15 +259,27 @@ try {
     $alpineAfterThreshold = findPhoto($afterThreshold, 'alpine%20dawn.jpg');
     check($alpineAfterThreshold !== null && !in_array('wide', $alpineAfterThreshold['autoTags'], true), 'classifier threshold change invalidates cache');
 
-    // Force rescan.
+    // Force rescan, then verify public refresh throttling.
+    allowRefresh($tmp);
     $forced = runGallery($tmp, true);
     check(count($forced['photos']) === 7, '?refresh=1 returns valid manifest');
+    $refreshMtime = filemtime($tmp . '/cache/gallery.json');
+    $throttled = runGallery($tmp, true);
+    check($throttled === $forced && filemtime($tmp . '/cache/gallery.json') === $refreshMtime,
+        'repeated ?refresh=1 inside cooldown serves cached manifest without rescan');
+    makeJpeg($tmp . '/photos/cooldown.jpg', [90, 60, 40]);
+    $duringCooldown = runGallery($tmp);
+    check(count($duringCooldown['photos']) === 8 && findPhoto($duringCooldown, 'cooldown.jpg') !== null,
+        'normal signature changes still auto-index during refresh cooldown');
+    @unlink($tmp . '/photos/cooldown.jpg');
+    runGallery($tmp);
 
     // Corrupt derivatives are detected and regenerated without changing URLs.
     $forcedPhoto = findPhoto($forced, 'alpine%20dawn.jpg');
     $thumbAbs = $tmp . '/' . $forcedPhoto['thumb'];
     $origSpec = (string) @file_get_contents($thumbAbs . '.spec');
     file_put_contents($thumbAbs, 'corrupt derivative bytes');
+    allowRefresh($tmp);
     runGallery($tmp, true);
     $repaired = @getimagesize($thumbAbs);
     check($repaired !== false && ($repaired['mime'] ?? '') === 'image/webp', 'corrupt WebP derivative is regenerated');

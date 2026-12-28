@@ -7,7 +7,7 @@ The web root serves a landing page (`root/`) with a card linking to the portfoli
 ## How it works
 
 - `root/index.php` renders the landing page from shared site config and drop-in `root/pages/*.json` card manifests, using the same drop-in themes and top-right settings menu (Theme + Spacing) as the portfolio.
-- `portfolio/api/gallery.php` fingerprints the `photos/` tree (paths, mtimes, sizes, `tags.json` content hash, classifier version, and shared config), serves a cached JSON manifest when unchanged, and otherwise rescans under `flock()`.
+- `portfolio/api/gallery.php` fingerprints the `photos/` tree (paths, mtimes, sizes, `tags.json` content hash, classifier version, and shared config), serves a cached JSON manifest when unchanged, and otherwise rescans under `flock()`. Public `?refresh=1` is coalesced under the lock and throttled to one forced rescan per 60 seconds (normal auto-indexing on file/config changes is unaffected).
 - EXIF/IPTC metadata is read with PHP core extensions; Tier 1 auto tags are computed locally by `portfolio/api/classify.php` (no cloud vision API).
 - WebP thumbnails (480px) and display copies (1600px) are generated incrementally in `cache/thumbs/` with EXIF stripped. Corrupt or stale-spec derivatives are regenerated automatically under stable URLs. Originals are never modified.
 - The front end (`portfolio/index.html`, `portfolio/assets/`) and shared settings (`root/assets/`) are vanilla HTML/CSS/JS; `portfolio/assets/themes.php` auto-discovers theme files in `portfolio/assets/themes/`, and `portfolio/assets/site-text.php` injects the portfolio's personalized title/text synchronously before first paint.
@@ -18,11 +18,11 @@ Requires PHP 8.4 with `exif`, `gd` (WebP), and `imagick`. The backend smoke suit
 
 ```bash
 php scripts/doctor.php                 # check PHP version, extensions, limits
-php scripts/smoke_test.php             # 54 backend checks (ExifTool required; isolated temp fixtures)
+php scripts/smoke_test.php             # 56 backend checks (ExifTool required; isolated temp fixtures)
 php scripts/root_smoke_test.php        # 75 landing/about/blog/apps checks (isolated temp web root)
 node scripts/frontend_test.js                               # 96 frontend checks
 node scripts/responsive_test.js                              # 63 responsive/theming checks
-node scripts/consistency_test.js                             # 57 consistency/duplication checks
+node scripts/consistency_test.js                             # 58 consistency/duplication checks
 
 mkdir -p portfolio/photos portfolio/cache
 cp test_photos/*.jpg portfolio/photos/       # gitignored copies; never commit photos
