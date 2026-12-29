@@ -113,7 +113,7 @@ body {
 .bn-textarea { resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; }
 .bn-preview { margin: 0; font-size: 0.8rem; color: var(--muted, #7a7368); }
 .bn-help { margin: var(--bn-space) 0; font-size: 0.82rem; line-height: 1.6; }
-.bn-compare-hint { margin-top: auto; margin-bottom: 0; text-align: center; }
+.bn-compare-hint { margin: 0; text-align: center; }
 .bn-hint-line { display: block; }
 @media (min-width: 520px) {
   .bn-hint-line { white-space: nowrap; }
@@ -177,7 +177,15 @@ body {
 }
 .bn-toolbar-actions { display: flex; gap: 0.25rem; }
 .bn-toolbar-end { margin-left: auto; }
-.bn-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 0.6rem; margin-top: var(--bn-space); }
+.bn-pair { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 0.6rem; }
+.bn-compare-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: calc(1.5rem * var(--density, 1));
+}
 .bn-name-card {
   position: relative;
   border: 1px solid var(--hairline, #dfd8cc);
@@ -279,6 +287,8 @@ body {
 .bn-stat-label { display: block; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted, #7a7368); }
 .bn-close-list { list-style: none; padding: 0; margin: 0; font-size: 0.82rem; }
 .bn-close-list li { padding: 0.35rem 0; border-bottom: 1px solid var(--hairline, #dfd8cc); }
+.bn-close-list li:last-child, .bn-rank-list li:last-child { border-bottom: 0; }
+#bn-panel-stats, #bn-panel-share { padding-bottom: var(--bn-space); }
 .bn-share-row { margin-bottom: 0.6rem; }
 .bn-other { margin-top: var(--bn-space); padding-top: var(--bn-space); border-top: 1px solid var(--hairline, #dfd8cc); }
 .bn-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--bn-space); }
