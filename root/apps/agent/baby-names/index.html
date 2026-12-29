@@ -79,9 +79,12 @@
     </section>
 
     <!-- Compare -->
-    <section class="bn-view" id="bn-compare" hidden>
+    <section class="bn-view" id="bn-compare" tabindex="-1" hidden>
       <div class="bn-toolbar">
         <div class="bn-toolbar-actions">
+          <button type="button" class="bn-icon-btn" id="bn-add-btn" title="Add names" aria-label="Add names to the pool">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>
+          </button>
           <button type="button" class="bn-icon-btn" id="bn-undo" title="Undo (U)" aria-label="Undo last choice">
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3 2 7l4 4"/><path d="M2 7h7a4 4 0 1 1 0 8H7"/></svg>
           </button>
@@ -166,6 +169,47 @@
     </main>
 
     <footer class="bn-footer">Data: U.S. Social Security Administration top names via aruljohn/popular-baby-names</footer>
+  </div>
+  <div class="bn-modal" id="bn-add-modal" role="dialog" aria-modal="true" aria-labelledby="bn-add-title" hidden>
+    <div class="bn-modal-box">
+      <div class="bn-modal-head">
+        <h2 id="bn-add-title">Add names</h2>
+        <button type="button" class="bn-icon-btn" id="bn-add-close" title="Close" aria-label="Close add names">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+        </button>
+      </div>
+
+      <div class="bn-add-section">
+        <h3 class="bn-section-title">From SSA years</h3>
+        <div class="bn-row">
+          <div class="bn-field">
+            <label class="bn-label" for="bn-add-start">From year</label>
+            <input class="bn-input" id="bn-add-start" type="number" min="1880" max="2025" value="1990">
+          </div>
+          <div class="bn-field">
+            <label class="bn-label" for="bn-add-end">To year</label>
+            <input class="bn-input" id="bn-add-end" type="number" min="1880" max="2025" value="2025">
+          </div>
+          <div class="bn-field">
+            <label class="bn-label" for="bn-add-count">Top names</label>
+            <select class="bn-input" id="bn-add-count">
+              <option value="25">25</option>
+              <option value="50" selected>50</option>
+              <option value="100">100</option>
+              <option value="200">200</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="bn-btn bn-primary" id="bn-add-years">Add ranked names</button>
+      </div>
+
+      <div class="bn-add-section">
+        <h3 class="bn-section-title">Your own names</h3>
+        <p class="bn-help">One per line or comma-separated.</p>
+        <textarea class="bn-input bn-textarea" id="bn-add-custom" rows="3" placeholder="Rowan, Sage, Wren"></textarea>
+        <button type="button" class="bn-btn" id="bn-add-typed">Add typed names</button>
+      </div>
+    </div>
   </div>
   <script src="app.js" defer></script>
 </body>

@@ -33,6 +33,7 @@ function check(condition, label) {
   }
 }
 
+let activeDocument = null;
 class FakeNode {
   constructor(tag = 'div', id = '') {
     this.tagName = tag.toUpperCase();
@@ -66,7 +67,7 @@ class FakeNode {
   click() {
     for (const fn of this.listeners.get('click') || []) fn({ target: this, preventDefault() {} });
   }
-  focus() {}
+  focus() { if (activeDocument) activeDocument.activeElement = this; }
   closest() { return null; }
 }
 
@@ -91,6 +92,7 @@ function boot({ fetchImpl, store, href = 'http://localhost/apps/agent/baby-names
 
   const document = {
     getElementById: $,
+    activeElement: null,
     querySelector(sel) {
       if (sel === 'input[name="gender"]:checked') return radios.find((r) => r.checked) || null;
       const match = sel.match(/^input\[name="gender"\]\[value="([^"]+)"\]$/);
@@ -112,12 +114,13 @@ function boot({ fetchImpl, store, href = 'http://localhost/apps/agent/baby-names
     setItem: (k, v) => store.set(k, String(v)),
     removeItem: (k) => store.delete(k),
   };
+  activeDocument = document;
   vm.runInNewContext(appSource, {
     document, window, localStorage, fetch: fetchImpl,
     URL, TextEncoder, TextDecoder, btoa, atob, Number, String, Array, Object, Map, Set,
     Math, Date, Promise, Boolean, Error, setTimeout, clearTimeout, JSON, RegExp,
   });
-  return { $, tabs, radios };
+  return { $, tabs, radios, document };
 }
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -170,18 +173,34 @@ function mockFetch(url) {
   $('bn-right-x').click();
   check($('bn-left-name').textContent !== firstRight && $('bn-right-name').textContent !== firstRight,
     'x removes a name from the active pool');
+  check(app.document.activeElement === $('bn-compare'),
+    'focus moves to comparison view after x so arrow keys keep working');
   $('bn-undo').click();
   check(!$('bn-left-name').textContent.includes(firstRight) && !$('bn-right-name').textContent.includes(firstRight),
     'undo after an exclusion does not resurrect the excluded name');
-  const secondLeft = $('bn-left-name').textContent;
+  $('bn-add-btn').click();
+  check(!$('bn-add-modal').hidden, 'Add names dialog opens during an active session');
+  $('bn-add-custom').value = 'Rowan, Sage\nWren';
+  $('bn-add-typed').click();
+  check($('bn-notice').textContent.includes('Added 3 custom names'), 'typed names are added to the pool');
+  $('bn-add-start').value = '2022';
+  $('bn-add-end').value = '2022';
+  $('bn-add-years').click();
+  await flush();
+  check($('bn-notice').textContent.includes('2022'), 'ranked names from chosen years are added to the pool');
+  $('bn-add-close').click();
+  check($('bn-add-modal').hidden && app.document.activeElement === $('bn-compare'),
+    'closing Add names returns keyboard focus to comparisons');
+  const finalLeft = $('bn-left-name').textContent;
   $('bn-left').click();
   $('bn-finish').click();
   check(!$('bn-analytics').hidden && !$('bn-panel-rankings').hidden, 'finish opens power rankings');
   check(!$('bn-analytics-back').hidden && $('bn-setup-btn').hidden === false,
     'analytics shows fixed back-to-comparison arrow and Setup gear');
   const topRow = $('bn-rank-list').children[0];
-  check(Boolean(topRow) && topRow.textContent.includes(secondLeft), 'winner of the latest choice leads power rankings');
+  check(Boolean(topRow) && topRow.textContent.includes(finalLeft), 'winner of the latest choice leads power rankings');
   check(!$('bn-rank-list').textContent.includes(firstRight), 'excluded name does not appear in rankings');
+  check($('bn-rank-list').textContent.includes('Rowan'), 'added custom names appear in rankings');
   check($('bn-rank-meta').textContent.includes('1 comparison'), 'rankings show comparison count');
 
   app.tabs.find((t) => t.dataset.tab === 'stats').click();
@@ -200,7 +219,7 @@ function mockFetch(url) {
   const b64 = code.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - code.length % 4) % 4);
   const decoded = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))));
   check(decoded.v === 1 && decoded.g === 'boy' && decoded.l === 'Smith'
-    && decoded.c === 1 && decoded.r[0] === secondLeft.replace(' Smith', ''),
+    && decoded.c === 1 && decoded.r[0] === finalLeft.replace(' Smith', ''),
     'share code payload contains session setup and current top-ranked name');
 
   $('bn-setup-btn').click();
@@ -220,7 +239,7 @@ function mockFetch(url) {
   check(!shared.$('bn-other-results').hidden && shared.$('bn-other-results').textContent.includes('Their results'),
     'share code in URL renders friend comparison even with a saved local session');
   check(shared.$('bn-other-results').textContent.includes('Top-10 agreement')
-    && shared.$('bn-other-results').textContent.includes(secondLeft.replace(' Smith', '')),
+    && shared.$('bn-other-results').textContent.includes(finalLeft.replace(' Smith', '')),
     'friend comparison shows agreement stats and restored local results');
 
   const offline = boot({

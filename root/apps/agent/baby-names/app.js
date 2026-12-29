@@ -27,6 +27,9 @@
     leftName: $('bn-left-name'), rightName: $('bn-right-name'),
     leftMeta: $('bn-left-meta'), rightMeta: $('bn-right-meta'),
     undo: $('bn-undo'), finish: $('bn-finish'),
+    addBtn: $('bn-add-btn'), addModal: $('bn-add-modal'), addClose: $('bn-add-close'),
+    addStart: $('bn-add-start'), addEnd: $('bn-add-end'), addCount: $('bn-add-count'),
+    addYears: $('bn-add-years'), addCustom: $('bn-add-custom'), addTyped: $('bn-add-typed'),
     tabs: Array.from(document.querySelectorAll('.bn-tab')),
     panels: { rankings: $('bn-panel-rankings'), stats: $('bn-panel-stats'), share: $('bn-panel-share') },
     rankMeta: $('bn-rank-meta'), rankList: $('bn-rank-list'),
@@ -229,6 +232,7 @@
     state.currentPair = (inPool(last.left) && inPool(last.right)) ? [last.left, last.right] : null;
     showPair();
     saveSession();
+    focusCompare();
   }
 
   function excludeName(side) {
@@ -241,6 +245,7 @@
     state.currentPair = null;
     showPair();
     saveSession();
+    focusCompare();
   }
 
   function restoreName(name) {
@@ -251,6 +256,72 @@
     saveSession();
     renderStats();
     notice('');
+  }
+
+  function focusCompare() {
+    if (state.view === 'compare') ui.compare.focus();
+  }
+
+  function appendNames(entries, skipExcluded = true) {
+    const seen = new Set(state.pool.map((p) => p.name.toLowerCase()));
+    if (skipExcluded) for (const p of state.excluded) seen.add(p.name.toLowerCase());
+    let added = 0;
+    for (const entry of entries) {
+      const key = entry.name.toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      state.pool.push({ ...entry, seed: state.pool.length + added });
+      added++;
+    }
+    if (added) {
+      state.currentPair = null;
+      saveSession();
+      showPair();
+    }
+    return added;
+  }
+
+  function addRankedNames() {
+    const start = Math.max(1880, Math.min(2025, Number(ui.addStart.value) || state.startYear));
+    const end = Math.max(start, Math.min(2025, Number(ui.addEnd.value) || state.endYear));
+    const count = Number(ui.addCount.value) || 50;
+    ui.addYears.disabled = true;
+    ui.addYears.textContent = 'Loading…';
+    loadData(start, end)
+      .then((data) => {
+        const added = appendNames(buildPool(data, state.gender, count));
+        notice(added ? `Added ${added} ranked name${added === 1 ? '' : 's'} from ${start}–${end}.` : 'Those ranked names are already in your pool.');
+      })
+      .catch(() => notice(`Could not fetch ${start}–${end}. Try a smaller range or add typed names.`))
+      .finally(() => {
+        ui.addYears.disabled = false;
+        ui.addYears.textContent = 'Add ranked names';
+      });
+  }
+
+  function addTypedNames() {
+    const raw = ui.addCustom.value;
+    const parts = raw.split(/[\n,]+/).map((s) => s.trim().replace(/\s+/g, ' ').slice(0, 40));
+    const valid = parts.filter((name) => /^[\p{L}][\p{L}\s'’-]*$/u.test(name));
+    const added = appendNames(valid.map((name) => ({ name, bestRank: null, lean: state.gender === 'all' ? 'both' : state.gender })), false);
+    if (added) {
+      ui.addCustom.value = '';
+      notice(`Added ${added} custom name${added === 1 ? '' : 's'}.`);
+    } else {
+      notice('No new names found — use letters separated by commas or new lines.');
+    }
+  }
+
+  function openAddModal() {
+    ui.addStart.value = String(state.startYear);
+    ui.addEnd.value = String(state.endYear);
+    ui.addModal.hidden = false;
+    ui.addStart.focus();
+  }
+
+  function closeAddModal() {
+    ui.addModal.hidden = true;
+    focusCompare();
   }
 
   function rankings() {
@@ -268,6 +339,7 @@
     ui.analytics.hidden = view !== 'analytics';
     ui.setupBtn.hidden = view === 'setup';
     ui.analyticsBack.hidden = view !== 'analytics' || state.pool.length < 2;
+    ui.addModal.hidden = true;
     ui.subtitle.textContent = view === 'compare'
       ? `${genderLabel(state.gender)} · ${state.startYear}–${state.endYear} · ${state.pool.length} names`
       : view === 'analytics'
@@ -334,6 +406,7 @@
     state.currentPair = null;
     showPair();
     saveSession();
+    focusCompare();
   }
 
   function renderRankings() {
@@ -689,8 +762,16 @@
       copyText(url.toString(), ui.copyLink);
     });
     ui.compareCode.addEventListener('click', () => loadSharedCode(ui.otherCode.value));
+    ui.addBtn.addEventListener('click', openAddModal);
+    ui.addClose.addEventListener('click', closeAddModal);
+    ui.addYears.addEventListener('click', addRankedNames);
+    ui.addTyped.addEventListener('click', addTypedNames);
 
     window.addEventListener('keydown', (event) => {
+      if (!ui.addModal.hidden) {
+        if (event.key === 'Escape') { event.preventDefault(); closeAddModal(); }
+        return;
+      }
       if (state.view !== 'compare' || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target;
       if (target && target.closest && target.closest('input, textarea, select, button, summary, a, [contenteditable="true"]')) return;
