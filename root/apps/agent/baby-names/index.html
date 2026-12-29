@@ -173,7 +173,10 @@
   <div class="bn-modal" id="bn-add-modal" role="dialog" aria-modal="true" aria-labelledby="bn-add-title" hidden>
     <div class="bn-modal-box">
       <div class="bn-modal-head">
-        <h2 id="bn-add-title">Add names</h2>
+        <div>
+          <h2 id="bn-add-title">Add names</h2>
+          <p class="bn-modal-sub">Add to your current pool without restarting.</p>
+        </div>
         <button type="button" class="bn-icon-btn" id="bn-add-close" title="Close" aria-label="Close add names">
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
         </button>
@@ -183,15 +186,15 @@
         <h3 class="bn-section-title">From SSA years</h3>
         <div class="bn-row">
           <div class="bn-field">
-            <label class="bn-label" for="bn-add-start">From year</label>
+            <label class="bn-label" for="bn-add-start">From</label>
             <input class="bn-input" id="bn-add-start" type="number" min="1880" max="2025" value="1990">
           </div>
           <div class="bn-field">
-            <label class="bn-label" for="bn-add-end">To year</label>
+            <label class="bn-label" for="bn-add-end">To</label>
             <input class="bn-input" id="bn-add-end" type="number" min="1880" max="2025" value="2025">
           </div>
           <div class="bn-field">
-            <label class="bn-label" for="bn-add-count">Top names</label>
+            <label class="bn-label" for="bn-add-count">Top</label>
             <select class="bn-input" id="bn-add-count">
               <option value="25">25</option>
               <option value="50" selected>50</option>
@@ -200,14 +203,18 @@
             </select>
           </div>
         </div>
-        <button type="button" class="bn-btn bn-primary" id="bn-add-years">Add ranked names</button>
+        <div class="bn-add-actions">
+          <button type="button" class="bn-btn bn-primary" id="bn-add-years">Add ranked names</button>
+        </div>
       </div>
 
       <div class="bn-add-section">
         <h3 class="bn-section-title">Your own names</h3>
         <p class="bn-help">One per line or comma-separated.</p>
         <textarea class="bn-input bn-textarea" id="bn-add-custom" rows="3" placeholder="Rowan, Sage, Wren"></textarea>
-        <button type="button" class="bn-btn" id="bn-add-typed">Add typed names</button>
+        <div class="bn-add-actions">
+          <button type="button" class="bn-btn" id="bn-add-typed">Add typed names</button>
+        </div>
       </div>
     </div>
   </div>
