@@ -8,7 +8,7 @@
   <script src="/assets/prefs.js?v=2"></script>
   <script src="assets/site-text.php?v=1"></script>
   <link rel="stylesheet" href="assets/themes.php?v=3">
-  <link rel="stylesheet" href="assets/styles.css?v=49">
+  <link rel="stylesheet" href="assets/styles.css?v=50">
   <script src="/assets/settings.js?v=1" defer></script>
   <script src="assets/app.js?v=2" defer></script>
 </head>
@@ -49,10 +49,12 @@
         <div class="settings-divider"></div>
         <div class="settings-sort">
           <label class="sort-label" for="sort-select">Sort</label>
-          <select id="sort-select" class="sort-select">
-            <option value="newest">Newest</option>
-            <option value="oldest">Oldest</option>
-          </select>
+          <span class="sort-wrap">
+            <select id="sort-select" class="sort-select">
+              <option value="newest">Newest</option>
+              <option value="oldest">Oldest</option>
+            </select>
+          </span>
         </div>
         <button type="button" class="toggle" id="tags-toggle" aria-pressed="true">
           <span class="toggle-dot" aria-hidden="true"></span>
