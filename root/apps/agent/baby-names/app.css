@@ -5,6 +5,7 @@ body {
   margin: 0;
   background: var(--bg, #f7f4ee);
   color: var(--ink, #221f1b);
+  font: 14px/1.5 var(--font-sans, ui-sans-serif, system-ui, sans-serif);
 }
 .bn-app {
   --bn-space: calc(0.85rem * var(--density, 1));
