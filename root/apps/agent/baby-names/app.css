@@ -234,12 +234,11 @@ body { margin: 0; }
 .bn-subhead { margin-top: var(--bn-space); }
 .bn-rank-list {
   list-style: none;
-  padding: 0 0.4rem 0 0;
-  margin: 0 0 var(--bn-space);
+  padding: 0 0.4rem var(--bn-space) 0;
+  margin: 0;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  max-height: min(46vh, 22rem);
 }
 .bn-rank-list li {
   display: grid;
