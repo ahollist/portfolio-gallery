@@ -26,7 +26,7 @@
 
   function safeThemesHref(value) {
     if (typeof value !== 'string' || value === '') return '';
-    if (value.startsWith('/') && !value.startsWith('//')) return value;
+    if (value.startsWith('/') && !value.startsWith('//') && !value.includes('\\')) return value;
     try {
       const url = new URL(value, window.location.href);
       return url.origin === window.location.origin ? url.pathname + url.search + url.hash : '';
@@ -83,12 +83,14 @@
     if (document.querySelector('style[data-portfolio-scrollbars]')) return;
     const style = document.createElement('style');
     style.setAttribute('data-portfolio-scrollbars', '');
-    style.textContent = 'html, body { height: 100%; overflow: hidden; }'
-      + '* { scrollbar-width: thin; scrollbar-color: var(--muted, #7a7368) transparent; }'
+    style.textContent = ':root { --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;'
+      + '--font-sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif; }'
+      + 'html, body { height: 100%; overflow: hidden; }'
+      + '* { scrollbar-width: thin; scrollbar-color: var(--muted) transparent; }'
       + '::-webkit-scrollbar { width: 8px; height: 8px; }'
       + '::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }'
-      + '::-webkit-scrollbar-thumb { background: var(--muted, #7a7368); border: 2px solid transparent; border-radius: 999px; background-clip: content-box; }'
-      + '::-webkit-scrollbar-thumb:hover { background: var(--ink, #221f1b); background-clip: content-box; }';
+      + '::-webkit-scrollbar-thumb { background: var(--muted); border: 2px solid transparent; border-radius: 999px; background-clip: content-box; }'
+      + '::-webkit-scrollbar-thumb:hover { background: var(--ink); background-clip: content-box; }';
     document.head.appendChild(style);
   }
 
@@ -145,8 +147,10 @@
 
   window.addEventListener('storage', (event) => {
     if (!event) return;
-    if (event.key === THEME_KEY || event.key === null) applyTheme(event.newValue || 'cream');
-    if (event.key === DENSITY_KEY || event.key === null) applyDensity(event.newValue || '');
+    const defaultTheme = document.body.getAttribute('data-default-theme') || 'cream';
+    const defaultDensity = document.body.getAttribute('data-default-density') || 'compact';
+    if (event.key === THEME_KEY || event.key === null) applyTheme(event.newValue || defaultTheme);
+    if (event.key === DENSITY_KEY || event.key === null) applyDensity(event.newValue || defaultDensity);
   });
 
   window.addEventListener('message', (event) => {

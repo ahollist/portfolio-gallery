@@ -50,7 +50,8 @@ function rootCardHref(array $manifest, string $defaultHref): string
         return $defaultHref;
     }
     // Allow root-relative paths, http(s), and mailto only.
-    if (preg_match('#^(?:/|https?://|mailto:)#i', $href) === 1) {
+    if (preg_match('#^(?:/|https?://|mailto:)#i', $href) === 1
+        && !str_starts_with($href, '//') && !str_starts_with($href, '/\\')) {
         return $href;
     }
     return $defaultHref;

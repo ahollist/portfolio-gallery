@@ -42,19 +42,20 @@ function check(condition, label) {
 }
 
 console.log('Asset versions & shared references');
-for (const [name, pattern, portfolioFile, rootFile] of [
-  ['styles.css', /assets\/styles\.css\?v=(\d+)/, portfolioHtml, rootPhp],
-  ['themes.php', /assets\/themes\.php\?v=(\d+)/, portfolioHtml, rootPhp],
-  ['settings.js', /\/assets\/settings\.js\?v=(\d+)/, portfolioHtml, rootPhp],
+for (const [name, pattern] of [
+  ['styles.css', /assets\/styles\.css\?v=(\d+)/],
+  ['themes.php', /assets\/themes\.php\?v=(\d+)/],
+  ['settings.js', /\/assets\/settings\.js\?v=(\d+)/],
+  ['prefs.js', /\/assets\/prefs\.js\?v=(\d+)/],
 ]) {
-  const a = portfolioFile.match(pattern);
-  const b = (rootFile === rootPhp ? layoutPhp : rootFile).match(pattern);
+  const a = portfolioHtml.match(pattern);
+  const b = layoutPhp.match(pattern);
   check(Boolean(a && b && a[1] === b[1]), `${name} cache-busting version matches across both pages`);
 }
 const siteCssVersion = layoutPhp.match(/\/assets\/site\.css\?v=(\d+)/);
 check(Boolean(siteCssVersion && rootSmoke.includes('sourceAssetVersion') && rootSmoke.includes("$versions['siteCss']")), 'site.css version is derived from source in landing smoke test');
 check(/assets\/app\.js\?v=\d+/.test(portfolioHtml), 'app.js cache-busting version is present');
-check(portfolioHtml.includes('<script src="assets/site-text.php?v=1"></script>')
+check(/assets\/site-text\.php\?v=\d+/.test(portfolioHtml)
   && portfolioHtml.indexOf('assets/site-text.php') < portfolioHtml.indexOf('assets/app.js'), 'synchronous site config precedes app.js');
 
 // Apache/LiteSpeed <FilesMatch> in .htaccess matches basenames recursively.
@@ -127,7 +128,7 @@ check(agentApps.every((src) => src.includes('/assets/app-theme.js')
   && !/href="\/apps\/"/.test(src))
   && [snakeHtml, lifeHtml].every((src) => (src.match(/<style>/g) || []).length === 1
     && /var\(--density,\s*1\)/.test(src) && !/border-radius:\s*(?:4px|999px)/.test(src)
-    && /100vh\s*-\s*[\d.]+rem\s*\*\s*var\(--density/.test(src)),
+    && /100vh\s*-\s*\([\d.]+rem\s*\*\s*var\(--density/.test(src)),
   'agent apps share the theme helper, no recursive apps link, density spacing, and 2px radii');
 check(/var\(--(?:bg|surface|ink|muted|hairline|active),/.test(babyCss)
   && !/:root\s*\{[^}]*--(?:bg|surface|ink|muted|hairline|active)\s*:/.test(babyCss)
@@ -249,8 +250,24 @@ check(/scrollbar-color:\s*var\(--muted\)\s*transparent/.test(stylesCss)
   && /data-portfolio-scrollbars/.test(appThemeJs),
   'themed scrollbars use a transparent track and small rounded thumb across site and apps');
 check(!/^  push:/m.test(deployYml) && deployYml.includes('needs: test') && testYml.includes('workflow_call'), 'deploy remains manual-only and gated on tests');
+const requiredExcludes = ['site.config.php', 'photos/**', '**/photos/**', 'cache/**', '**/cache/**',
+  'about/*.jpg', 'about/*.jpeg', 'about/*.png', 'about/*.webp', 'about/*.avif', 'about/*.gif',
+  'blog/posts/**', 'cgi-bin/**', '${{ env.PORTFOLIO_PATH }}/**'];
+check(requiredExcludes.every((pattern) => deployYml.includes(pattern))
+  && !deployYml.includes('apps/**')
+  && read('.gitignore').includes('site.config.php') && read('.gitignore').includes('blog/posts/'),
+  'deploy exclusions and .gitignore protect host-local config and uploads');
+const densityNames = ['tight', 'compact', 'balanced', 'spacious'];
+check(densityNames.every((name) => [
+  read('root/assets/prefs.js'), read('root/assets/settings.js'), appThemeJs, read('root/apps/index.php'),
+].every((src) => src.includes(name))),
+  'density detents agree across prefs, settings, app theme helper, and launcher');
+check(/JSON_HEX_TAG/.test(read('portfolio/assets/site-text.php'))
+  && /html\[data-tags="0"\] body\[data-page="portfolio"\]/.test(stylesCss)
+  && /data-page="portfolio"/.test(portfolioHtml),
+  'inline config escapes script tags and tag preferences are scoped to the portfolio');
 
-const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
+const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', cwd: root })
   .split('\0')
   .filter((f) => f && f !== 'LICENSE' && !/\.(?:jpe?g|png|gif|webp|avif|ico|zip)$/i.test(f));
 const personalPattern = new RegExp('holl' + 'ister|aholl' + 'ist', 'i');

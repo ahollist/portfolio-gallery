@@ -7,15 +7,12 @@ function blogParseFrontmatter(string $raw): array
     $raw = str_replace("\r\n", "\n", $raw);
     $meta = [];
     $body = $raw;
-    if (str_starts_with($raw, "---\n")) {
-        $end = strpos($raw, "\n---", 4);
-        if ($end !== false) {
-            $header = substr($raw, 4, $end - 4);
-            $body = ltrim(substr($raw, $end + 4), "\n");
-            foreach (explode("\n", $header) as $line) {
-                if (preg_match('/^([a-z][a-z0-9_]*):\s*(.*)$/', trim($line), $m) === 1) {
-                    $meta[$m[1]] = trim($m[2]);
-                }
+    if (preg_match('/^---\n(.*?)\n---(?:\n|$)/s', $raw, $m) === 1) {
+        $header = $m[1];
+        $body = ltrim(substr($raw, strlen($m[0])), "\n");
+        foreach (explode("\n", $header) as $line) {
+            if (preg_match('/^([a-z][a-z0-9_]*):\s*(.*)$/', trim($line), $kv) === 1) {
+                $meta[$kv[1]] = trim($kv[2]);
             }
         }
     }
@@ -25,7 +22,7 @@ function blogParseFrontmatter(string $raw): array
 function blogSafeUrl(string $url, string $baseHref): ?string
 {
     $url = trim($url);
-    if ($url === '' || preg_match('/[\x00-\x20]/', $url) === 1) {
+    if ($url === '' || str_starts_with($url, '//') || str_contains($url, '\\') || preg_match('/[\x00-\x20]/', $url) === 1) {
         return null;
     }
     if (preg_match('#^(?:https?://|mailto:|/)#i', $url) === 1) {
@@ -63,7 +60,7 @@ function blogInlineEmphasis(string $text): string
     return preg_replace('/\*(.+?)\*/', '<em>$1</em>', $text) ?? $text;
 }
 
-function blogInline(string $text, string $baseHref): string
+function blogInline(string $text, string $baseHref, bool $block = false): string
 {
     // Tokenize before escaping so URLs/captions are escaped exactly once and
     // emphasis markers inside destinations can never become markup.
@@ -87,11 +84,13 @@ function blogInline(string $text, string $baseHref): string
             $src = blogSafeUrl($m['src'][0], $baseHref);
             if ($src !== null) {
                 $caption = trim($m['caption'][0]);
-                $html .= '<figure class="blog-figure"><img src="' . siteEscape($src) . '" alt="' . siteEscape($caption) . '" loading="lazy">';
+                $tag = $block ? 'figure' : 'span';
+                $capTag = $block ? 'figcaption' : 'span';
+                $html .= '<' . $tag . ' class="blog-figure' . ($block ? '' : ' blog-inline-figure') . '"><img src="' . siteEscape($src) . '" alt="' . siteEscape($caption) . '" loading="lazy">';
                 if ($caption !== '') {
-                    $html .= '<figcaption class="blog-caption">' . siteEscape($caption) . '</figcaption>';
+                    $html .= '<' . $capTag . ' class="blog-caption">' . siteEscape($caption) . '</' . $capTag . '>';
                 }
-                $html .= '</figure>';
+                $html .= '</' . $tag . '>';
             }
         } elseif (str_starts_with($token, '[')) {
             $href = blogSafeUrl($m['href'][0], $baseHref);
@@ -160,7 +159,7 @@ function blogParseMarkdown(string $markdown, string $baseHref): string
         // Standalone image line becomes its own figure block.
         if (preg_match('/^!\[([^\]]*)\]\(([^)\s]+)\)$/', $trimmed) === 1) {
             $flushParagraph();
-            $html .= blogInline($trimmed, $baseHref) . "\n";
+            $html .= blogInline($trimmed, $baseHref, true) . "\n";
             continue;
         }
         $paragraph[] = $trimmed;

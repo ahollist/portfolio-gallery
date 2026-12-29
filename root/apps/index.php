@@ -309,7 +309,7 @@ $frameSrc = $selected !== null
       post();
       // Live theme/density changes are posted to the app so it can repaint without reloading.
       window.addEventListener('storage', (event) => {
-        if (!event || (event.key !== 'portfolio-theme' && event.key !== 'portfolio-density')) return;
+        if (!event || (event.key !== null && event.key !== 'portfolio-theme' && event.key !== 'portfolio-density')) return;
         post();
       });
       new MutationObserver(post).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-density'] });

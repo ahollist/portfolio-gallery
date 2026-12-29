@@ -42,8 +42,8 @@ jobs:
 
       - name: Validate portfolio path
         run: |
-          if [[ ! "$PORTFOLIO_PATH" =~ ^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$ ]]; then
-            echo "::error::PORTFOLIO_PATH must be a safe relative path such as 'portfolio' or 'media/portfolio'."
+          if [[ ! "$PORTFOLIO_PATH" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            echo "::error::PORTFOLIO_PATH must be a single safe path segment such as 'portfolio' or 'photos'."
             exit 1
           fi
 

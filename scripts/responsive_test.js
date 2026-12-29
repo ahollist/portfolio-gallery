@@ -107,11 +107,11 @@ check(/var\(--dur-glide\)/.test(menuRule) && /var\(--dur-glide\)/.test(viewportR
 check(/overflow:\s*hidden auto/.test(ruleBlock('.info-panel')), 'Info panel clips horizontal overflow');
 check(/var\(--s-4\)/.test(menuOpenRule) && /var\(--s-4\)/.test(ruleBlock('.info-panel')) && /var\(--s-4\)/.test(ruleBlock('.lightbox-toolbar')), 'panels and toolbar share the same horizontal inset token');
 check(/max-height var\(--dur-glide\)/.test(ruleBlock('.controls-viewport')) && /opacity var\(--dur-fade\)/.test(ruleBlock('.controls-viewport')), 'tag row viewport animates symmetrically with measured max-height');
-check(/max-height:\s*0/.test(ruleBlock('[data-tags="0"] .controls-viewport')) && /translateY\(-6px\)/.test(ruleBlock('[data-tags="0"] .controls-viewport')), 'hidden tag row glides up under the header separator');
+check(/max-height:\s*0/.test(ruleBlock('html[data-tags="0"] body[data-page="portfolio"] .controls-viewport')) && /translateY\(-6px\)/.test(ruleBlock('html[data-tags="0"] body[data-page="portfolio"] .controls-viewport')), 'hidden tag row glides up under the header separator');
 check(/padding:\s*var\(--s-3\) 0 var\(--s-3\)/.test(ruleBlock('.controls')), 'tag row uses the shared spacing scale and is not clipped');
 check(/--gap-section:\s*clamp\(calc\(1\.5rem \* var\(--density\)\), 3\.75vw, calc\(3rem \* var\(--density\)\)\)/.test(ruleBlock(':root'))
   && /margin-top:\s*var\(--gap-section\)/.test(ruleBlock('.site-footer'))
-  && /padding-top:\s*var\(--gap-section\)/.test(ruleBlock('[data-tags="0"] #main')),
+  && /padding-top:\s*var\(--gap-section\)/.test(ruleBlock('html[data-tags="0"] body[data-page="portfolio"] #main')),
   'header-to-gallery and gallery-to-footer gaps share --gap-section when tags are hidden');
 check(/transition:\s*padding-top var\(--dur-glide\)/.test(ruleBlock('#main')), 'main padding glides in sync with tag row toggle');
 

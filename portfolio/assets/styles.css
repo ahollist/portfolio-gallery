@@ -20,7 +20,7 @@
   --panel-shadow: 0 10px 30px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.08);
   --panel-radius: 2px;
   --focus-color: var(--ink);
-  /* Shared glide timing (matches GLIDE_MS in assets/app.js) */
+  /* Shared glide timing (matches GLIDE_MS in root/assets/settings.js) */
   --dur-glide: 220ms;
   --dur-fade: 180ms;
   --dur-hover: 140ms;
@@ -365,7 +365,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
   transition: padding-top var(--dur-glide) var(--ease-glide);
 }
 
-[data-tags="0"] #main { padding-top: var(--gap-section); }
+html[data-tags="0"] body[data-page="portfolio"] #main { padding-top: var(--gap-section); }
 
 /* Tag row glides out from under the header separator when toggled off/on.
    max-height is set to the measured content height by app.js for symmetric motion. */
@@ -378,7 +378,7 @@ body.is-locked { position: fixed; width: 100%; overflow: hidden; overscroll-beha
               opacity var(--dur-fade) ease, transform var(--dur-glide) var(--ease-glide);
 }
 
-[data-tags="0"] .controls-viewport {
+html[data-tags="0"] body[data-page="portfolio"] .controls-viewport {
   max-height: 0;
   opacity: 0;
   transform: translateY(-6px);

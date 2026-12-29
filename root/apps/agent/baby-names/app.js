@@ -32,7 +32,7 @@
     rankMeta: $('bn-rank-meta'), rankList: $('bn-rank-list'),
     stats: $('bn-stats'), closeList: $('bn-close-list'),
     excludedWrap: $('bn-excluded-wrap'), excludedCount: $('bn-excluded-count'), excludedList: $('bn-excluded-list'),
-    shareCode: $('bn-share-code'), copy: $('bn-copy'), copyLink: $('bn-copy-link'),
+    shareCode: $('bn-share-code'), manualLink: $('bn-manual-link'), copy: $('bn-copy'), copyLink: $('bn-copy-link'),
     otherCode: $('bn-other-code'), compareCode: $('bn-compare-code'), otherResults: $('bn-other-results'),
     analyticsBack: $('bn-analytics-back'),
   };
@@ -116,7 +116,7 @@
   async function loadData(start, end) {
     const key = `babynames-data-v1-${start}-${end}`;
     const cached = readJson(key);
-    if (cached && cached.boys && cached.girls && Date.now() - cached.at < CACHE_TTL) {
+    if (cached && Array.isArray(cached.boys) && Array.isArray(cached.girls) && Date.now() - cached.at < CACHE_TTL) {
       return cached;
     }
     const years = [];
@@ -223,9 +223,10 @@
   function undo() {
     const last = state.history.pop();
     if (!last) return;
-    Object.assign(state.results[last.left], last.beforeLeft);
-    Object.assign(state.results[last.right], last.beforeRight);
-    state.currentPair = [last.left, last.right];
+    const inPool = (name) => state.pool.some((p) => p.name === name);
+    if (inPool(last.left) && state.results[last.left]) Object.assign(state.results[last.left], last.beforeLeft);
+    if (inPool(last.right) && state.results[last.right]) Object.assign(state.results[last.right], last.beforeRight);
+    state.currentPair = (inPool(last.left) && inPool(last.right)) ? [last.left, last.right] : null;
     showPair();
     saveSession();
   }
@@ -266,7 +267,7 @@
     ui.compare.hidden = view !== 'compare';
     ui.analytics.hidden = view !== 'analytics';
     ui.setupBtn.hidden = view === 'setup';
-    ui.analyticsBack.hidden = view !== 'analytics';
+    ui.analyticsBack.hidden = view !== 'analytics' || state.pool.length < 2;
     ui.subtitle.textContent = view === 'compare'
       ? `${genderLabel(state.gender)} · ${state.startYear}–${state.endYear} · ${state.pool.length} names`
       : view === 'analytics'
@@ -373,7 +374,7 @@
     const ranked = rankings();
     const seen = ranked.filter((r) => r.seen > 0);
     const top = ranked.slice(0, 10);
-    const bestStreak = Math.max(0, ...Object.values(state.results).map((r) => r.bestStreak || 0));
+    const bestStreak = Math.max(0, ...seen.map((r) => r.bestStreak || 0));
     const initials = {};
     let lengthSum = 0;
     let boyLean = 0;
@@ -554,6 +555,10 @@
     }
     const original = button.textContent;
     button.textContent = ok ? 'Copied' : 'Select & copy manually';
+    if (!ok && ui.manualLink) {
+      ui.manualLink.textContent = text;
+      ui.manualLink.hidden = false;
+    }
     setTimeout(() => { button.textContent = original; }, 1600);
   }
 
@@ -686,9 +691,9 @@
     ui.compareCode.addEventListener('click', () => loadSharedCode(ui.otherCode.value));
 
     window.addEventListener('keydown', (event) => {
-      if (state.view !== 'compare' || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (state.view !== 'compare' || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target;
-      if (target && target.closest && target.closest('input, textarea, select, a, [contenteditable="true"]')) return;
+      if (target && target.closest && target.closest('input, textarea, select, button, summary, a, [contenteditable="true"]')) return;
       const key = event.key.toLowerCase();
       if (key === 'arrowleft' || key === '1') { event.preventDefault(); choose('left'); }
       else if (key === 'arrowright' || key === '2') { event.preventDefault(); choose('right'); }
@@ -703,9 +708,8 @@
   try {
     sharedCode = new URL(window.location.href).searchParams.get('code') || '';
   } catch (_) { /* ignore malformed URL */ }
+  restoreSession();
   if (sharedCode) {
     loadSharedCode(sharedCode, 'Loaded a friend’s results. Start your own comparison anytime.');
-  } else {
-    restoreSession();
   }
 })();

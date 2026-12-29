@@ -52,6 +52,7 @@ function sourceAssetVersion(string $path, string $asset): string
 $versions = [
     'siteCss' => sourceAssetVersion($repoRoot . '/root/assets/layout.php', '/assets/site.css'),
     'settingsJs' => sourceAssetVersion($repoRoot . '/root/assets/layout.php', '/assets/settings.js'),
+    'prefsJs' => sourceAssetVersion($repoRoot . '/root/assets/layout.php', '/assets/prefs.js'),
     'themesPhp' => sourceAssetVersion($repoRoot . '/root/assets/layout.php', 'assets/themes.php'),
     'stylesCss' => sourceAssetVersion($repoRoot . '/root/assets/layout.php', 'assets/styles.css'),
     'aboutCss' => sourceAssetVersion($repoRoot . '/root/about/index.php', '/assets/about.css'),
@@ -98,7 +99,7 @@ try {
     check(str_contains($html, '<p class="site-tagline">'), 'landing always renders the shared tagline element for stable header height');
     check(str_contains($html, 'id="settings-menu"') && str_contains($html, 'id="theme-switcher"')
       && str_contains($html, 'id="density-slider"'), 'shared settings menu markup present on landing page');
-    check(str_contains($html, '/assets/prefs.js') && str_contains($html, '/assets/settings.js?v=' . $versions['settingsJs']), 'shared prefs and settings scripts loaded');
+    check(str_contains($html, '/assets/prefs.js?v=' . $versions['prefsJs']) && str_contains($html, '/assets/settings.js?v=' . $versions['settingsJs']), 'shared prefs and settings scripts loaded');
     check(str_contains($html, 'href="/portfolio/assets/themes.php?v=' . $versions['themesPhp'] . '"')
       && str_contains($html, 'href="/portfolio/assets/styles.css?v=' . $versions['stylesCss'] . '"'), 'landing page loads portfolio theme and structural CSS');
     check(str_contains($html, 'data-themes-url="/portfolio/assets/themes.php?manifest=1"'), 'settings menu points to portfolio theme manifest');
@@ -216,7 +217,7 @@ try {
     check(str_contains($blogIndex, '/assets/blog.css?v=' . $versions['blogCss']) && str_contains($blogIndex, '<footer class="site-footer">')
       && str_contains($blogIndex, 'class="home-link"'), 'blog shares themed layout, footer separator, and home link');
 
-    file_put_contents($tmp . '/blog/posts/first-light.md', "---\ntitle: First Light & Co.\ndate: 2026-12-27\nsummary: A quiet morning.\n---\n\nHello **world** & <script>alert(1)</script>.\n\n![Morning light](branch.jpg)\n\n## Notes\n\n- Cold air\n\n[Portfolio](/portfolio/)\n\n[Query](https://example.com/?a=1&b=2)\n\n![A & B](images/photo.jpg)\n\n![Bad](javascript:alert(1))\n");
+    file_put_contents($tmp . '/blog/posts/first-light.md', "---\ntitle: First Light & Co.\ndate: 2026-12-27\nsummary: A quiet morning.\n---\n\nHello **world** & <script>alert(1)</script>.\n\n![Morning light](branch.jpg)\n\n## Notes\n\n- Cold air\n\n[Portfolio](/portfolio/)\n\n[Query](https://example.com/?a=1&b=2)\n\n![A & B](images/photo.jpg)\n\nInline ![Caption](branch.jpg) text and [Bad](//evil.example/x)\n\n![Bad](javascript:alert(1))\n");
     $blogIndex = (string) shell_exec('php ' . escapeshellarg($tmp . '/blog/index.php'));
     check(str_contains($blogIndex, 'First Light &amp; Co.') && str_contains($blogIndex, 'A quiet morning.')
       && str_contains($blogIndex, '/blog/?post=first-light'), 'blog index lists post title, summary, and link');
@@ -230,6 +231,8 @@ try {
     check(str_contains($postHtml, '<a href="https://example.com/?a=1&amp;b=2" target="_blank" rel="noopener">Query</a>')
       && str_contains($postHtml, '<figcaption class="blog-caption">A &amp; B</figcaption>')
       && str_contains($postHtml, 'src="/blog/posts/images/photo.jpg"'), 'Markdown URLs and captions are escaped once and relative paths keep segments');
+    check(str_contains($postHtml, 'class="blog-figure blog-inline-figure"')
+      && !str_contains($postHtml, 'href="//evil.example'), 'inline images stay valid HTML and protocol-relative URLs are rejected');
     check(str_contains($postHtml, '<h2>Notes</h2>') && str_contains($postHtml, '<li>Cold air</li>')
       && str_contains($postHtml, '<a href="/portfolio/">Portfolio</a>'), 'blog post supports headings, lists, and links');
     check(trim(runBlogPost($tmp, 'missing')) === 'Not found', 'missing post returns 404');

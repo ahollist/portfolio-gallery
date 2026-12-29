@@ -134,7 +134,7 @@ try {
                 'tagsVisible' => (bool) ($cfg['site']['tagsVisible'] ?? true),
                 'gpsEnabled' => (bool) ($cfg['site']['gpsEnabled'] ?? false),
                 'linkOriginals' => (bool) ($cfg['site']['linkOriginals'] ?? false),
-                'lightboxOriginals' => (bool) ($cfg['site']['lightboxOriginals'] ?? false),
+                'lightboxOriginals' => (bool) ($cfg['site']['lightboxOriginals'] ?? true),
             ],
             'tags' => galleryTagCounts($photos, 'tags'),
             'autoTags' => galleryTagCounts($photos, 'autoTags'),
@@ -326,8 +326,10 @@ function galleryIndexPhoto(
     $id = substr(hash('sha256', $rel . ':' . $file['mtime'] . ':' . $file['size']), 0, 12);
     $ext = strtolower(pathinfo($rel, PATHINFO_EXTENSION));
     $isJpeg = in_array($ext, ['jpg', 'jpeg'], true);
-    $thumbRel = 'cache/thumbs/' . $id . '_thumb.webp';
-    $displayRel = 'cache/thumbs/' . $id . '_display.webp';
+    $cacheDir = dirname($thumbsDir);
+    $cacheRel = trim(substr($cacheDir, strlen(dirname($photosDir))), '/') ?: 'cache';
+    $thumbRel = $cacheRel . '/thumbs/' . $id . '_thumb.webp';
+    $displayRel = $cacheRel . '/thumbs/' . $id . '_display.webp';
     $thumbAbs = $thumbsDir . '/' . $id . '_thumb.webp';
     $displayAbs = $thumbsDir . '/' . $id . '_display.webp';
 
@@ -695,52 +697,38 @@ function galleryLoadGd(string $abs): ?GdImage
     return $img instanceof GdImage ? $img : null;
 }
 
+function galleryGdBackground(GdImage $gd): int
+{
+    $transparent = imagecolorallocatealpha($gd, 0, 0, 0, 127);
+    return $transparent === false ? 0 : $transparent;
+}
+
 function galleryOrientGd(GdImage $gd, int $orientation): GdImage
 {
     if ($orientation === 1) {
         return $gd;
     }
+    $bg = galleryGdBackground($gd);
     $rotated = match ($orientation) {
         2 => imageflip($gd, IMG_FLIP_HORIZONTAL),
-        3 => imagerotate($gd, 180, 0),
+        3 => imagerotate($gd, 180, $bg),
         4 => imageflip($gd, IMG_FLIP_VERTICAL),
-        5 => galleryGdTranspose($gd),
-        6 => imagerotate($gd, -90, 0),
-        7 => galleryGdTransverse($gd),
-        8 => imagerotate($gd, 90, 0),
+        5 => galleryGdRotateFlip($gd, 90, IMG_FLIP_VERTICAL),   // transpose
+        6 => imagerotate($gd, -90, $bg),
+        7 => galleryGdRotateFlip($gd, 90, IMG_FLIP_HORIZONTAL), // transverse
+        8 => imagerotate($gd, 90, $bg),
         default => $gd,
     };
     imagedestroy($gd);
     return $rotated;
 }
 
-function galleryGdTranspose(GdImage $gd): GdImage
+function galleryGdRotateFlip(GdImage $gd, int $degrees, int $flip): GdImage
 {
-    $w = imagesx($gd);
-    $h = imagesy($gd);
-    $out = imagecreatetruecolor($h, $w);
+    $out = imagerotate($gd, $degrees, galleryGdBackground($gd));
     imagealphablending($out, false);
     imagesavealpha($out, true);
-    for ($y = 0; $y < $h; $y++) {
-        for ($x = 0; $x < $w; $x++) {
-            imagecopy($out, $gd, $h - 1 - $y, $x, $x, $y, 1, 1);
-        }
-    }
-    return $out;
-}
-
-function galleryGdTransverse(GdImage $gd): GdImage
-{
-    $w = imagesx($gd);
-    $h = imagesy($gd);
-    $out = imagecreatetruecolor($h, $w);
-    imagealphablending($out, false);
-    imagesavealpha($out, true);
-    for ($y = 0; $y < $h; $y++) {
-        for ($x = 0; $x < $w; $x++) {
-            imagecopy($out, $gd, $y, $w - 1 - $x, $x, $y, 1, 1);
-        }
-    }
+    imageflip($out, $flip);
     return $out;
 }
 
@@ -805,11 +793,12 @@ function galleryPruneThumbs(string $thumbsDir, array $liveIds): void
         return;
     }
     while (($entry = readdir($handle)) !== false) {
+        $isTmp = str_ends_with($entry, '.tmp');
         $isSpec = str_ends_with($entry, '.webp.spec');
-        if (!str_ends_with($entry, '.webp') && !$isSpec) {
+        if (!str_ends_with($entry, '.webp') && !$isSpec && !$isTmp) {
             continue;
         }
-        $id = preg_replace('/_(thumb|display)\.webp(?:\.spec)?$/', '', $entry);
+        $id = preg_replace('/_(thumb|display)\.webp(?:\.spec|\.tmp)?$/', '', $entry);
         if ($id !== null && $id !== $entry && !isset($liveIds[$id])) {
             @unlink($thumbsDir . '/' . $entry);
         }

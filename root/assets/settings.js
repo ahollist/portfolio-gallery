@@ -183,7 +183,7 @@
       el.slider.addEventListener('input', () => applyDensity(el.slider.value));
     }
     applyTheme(getPref('portfolio-theme') || document.documentElement.getAttribute('data-theme') || defaultTheme, false);
-    applyDensity(getPref('portfolio-density') || 'compact', false);
+    applyDensity(getPref('portfolio-density') || document.body?.dataset?.defaultDensity || defaultDensity, false);
 
     if (options.themesUrl) {
       fetch(options.themesUrl, { cache: 'no-cache' })

@@ -170,6 +170,9 @@ function mockFetch(url) {
   $('bn-right-x').click();
   check($('bn-left-name').textContent !== firstRight && $('bn-right-name').textContent !== firstRight,
     'x removes a name from the active pool');
+  $('bn-undo').click();
+  check(!$('bn-left-name').textContent.includes(firstRight) && !$('bn-right-name').textContent.includes(firstRight),
+    'undo after an exclusion does not resurrect the excluded name');
   const secondLeft = $('bn-left-name').textContent;
   $('bn-left').click();
   $('bn-finish').click();
@@ -216,7 +219,9 @@ function mockFetch(url) {
   });
   check(!shared.$('bn-other-results').hidden && shared.$('bn-other-results').textContent.includes('Their results'),
     'share code in URL renders friend comparison even with a saved local session');
-  check(shared.$('bn-other-results').textContent.includes('Top-10 agreement'), 'friend comparison shows agreement stats');
+  check(shared.$('bn-other-results').textContent.includes('Top-10 agreement')
+    && shared.$('bn-other-results').textContent.includes(secondLeft.replace(' Smith', '')),
+    'friend comparison shows agreement stats and restored local results');
 
   const offline = boot({
     fetchImpl: () => Promise.reject(new Error('offline')), store: new Map(),

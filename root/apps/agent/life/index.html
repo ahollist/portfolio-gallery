@@ -2,23 +2,23 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Life</title>
   <style>
     /* Uses shared theme tokens from /assets/app-theme.js (with standalone fallbacks). */
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: calc(1rem * var(--density, 1)); background: var(--bg, #f4f1ea); color: var(--ink, #2b2b28); font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, sans-serif; }
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: calc(1rem * var(--density, 1)); background: var(--bg, #f7f4ee); color: var(--ink, #221f1b); font: 14px/1.5 var(--font-sans, ui-sans-serif, system-ui, sans-serif); }
     .wrap { width: min(100%, calc(520px * var(--density, 1))); max-height: 100%; display: flex; flex-direction: column; }
     .hud { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: calc(0.65rem * var(--density, 1)); gap: 12px; flex-shrink: 0; }
-    .title { font: 400 22px/1.15 Georgia, "Times New Roman", serif; margin: 0; }
-    .meta { color: var(--muted, #6f6a63); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
-    .stage { width: min(100%, calc(100vh - 9.5rem * var(--density, 1))); align-self: center; flex-shrink: 0; }
-    canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; background: var(--surface, #fffdf9); border: 1px solid var(--hairline, #d8d2c8); border-radius: 2px; cursor: crosshair; touch-action: none; }
+    .title { font: 400 22px/1.15 var(--font-serif, Georgia, "Times New Roman", serif); margin: 0; }
+    .meta { color: var(--muted, #7a7368); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+    .stage { width: min(100%, calc(100vh - (8.5rem * var(--density, 1) + 3rem))); align-self: center; flex-shrink: 0; }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; background: var(--surface, #ece7de); border: 1px solid var(--hairline, #dfd8cc); border-radius: 2px; cursor: crosshair; touch-action: none; }
     .controls { display: flex; gap: 8px; margin-top: calc(0.65rem * var(--density, 1)); align-items: center; flex-wrap: wrap; flex-shrink: 0; }
-    button { font: inherit; color: var(--ink, #2b2b28); background: transparent; border: 1px solid var(--hairline, #d8d2c8); border-radius: 2px; padding: 6px 12px; cursor: pointer; }
-    button:hover { border-color: var(--ink, #2b2b28); }
+    button { font: inherit; color: var(--ink, #221f1b); background: transparent; border: 1px solid var(--hairline, #dfd8cc); border-radius: 2px; padding: 6px 12px; cursor: pointer; }
+    button:hover { border-color: var(--ink, #221f1b); }
     button:focus-visible { outline: 2px solid var(--active, #221f1b); outline-offset: 3px; }
-    .hint { color: var(--muted, #6f6a63); font-size: 0.82rem; line-height: 1.6; text-align: center; margin: calc(0.65rem * var(--density, 1)) 0 0; flex-shrink: 0; }
+    .hint { color: var(--muted, #7a7368); font-size: 0.82rem; line-height: 1.6; text-align: center; margin: calc(0.65rem * var(--density, 1)) 0 0; flex-shrink: 0; }
   </style>
   <script src="/assets/app-theme.js"></script>
 </head>
@@ -102,9 +102,9 @@
       const css = getComputedStyle(document.documentElement);
       const v = (name, fallback) => (css.getPropertyValue(name).trim() || fallback);
       cachedPalette = {
-        surface: v('--surface', '#fffdf9'),
-        grid: v('--hairline', '#ece7de'),
-        active: v('--active', '#6b7c5a'),
+        surface: v('--surface', '#ece7de'),
+        grid: v('--hairline', '#dfd8cc'),
+        active: v('--active', '#221f1b'),
       };
       return cachedPalette;
     }
@@ -152,6 +152,7 @@
     }
 
     canvas.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || (e.pointerType === 'touch' && !e.isPrimary)) return;
       const p = cellFromEvent(e);
       drawing = true;
       drawValue = !grid[p.y][p.x];
@@ -165,6 +166,7 @@
       grid[p.y][p.x] = drawValue;
       draw();
     });
+    canvas.addEventListener('pointercancel', () => { drawing = false; });
     canvas.addEventListener('pointerup', () => { drawing = false; });
     canvas.addEventListener('pointerleave', () => { drawing = false; });
 

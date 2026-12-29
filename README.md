@@ -18,12 +18,12 @@ Requires PHP 8.4 with `exif`, `gd` (WebP), and `imagick`. The backend smoke suit
 
 ```bash
 php scripts/doctor.php                 # check PHP version, extensions, limits
-php scripts/smoke_test.php             # 56 backend checks (ExifTool required; isolated temp fixtures)
-php scripts/root_smoke_test.php        # 75 landing/about/blog/apps checks (isolated temp web root)
+php scripts/smoke_test.php             # 57 backend checks (ExifTool required; isolated temp fixtures)
+php scripts/root_smoke_test.php        # 76 landing/about/blog/apps checks (isolated temp web root)
 node scripts/frontend_test.js                               # 96 frontend checks
-node scripts/baby_names_test.js                               # 30 baby-names app checks
+node scripts/baby_names_test.js                               # 31 baby-names app checks
 node scripts/responsive_test.js                              # 63 responsive/theming checks
-node scripts/consistency_test.js                             # 63 consistency/duplication checks
+node scripts/consistency_test.js                             # 67 consistency/duplication checks
 
 mkdir -p portfolio/photos portfolio/cache
 cp test_photos/*.jpg portfolio/photos/       # gitignored copies; never commit photos
@@ -36,7 +36,7 @@ php -S 127.0.0.1:8002 -t root scripts/serve.php
 
 **Repository layout** mirrors the deployed web root: `root/` syncs to `./` (landing, about, shared assets/config), `portfolio/` syncs to `./<PORTFOLIO_PATH>/` (gallery app). The subpath has one source per environment: `portfolio.path` in `site.config.php` locally/on the host, and the `PORTFOLIO_PATH` repository variable in GitHub Actions (defaults to `portfolio`). If you change the subpath, set both to the same value.
 
-`scripts/frontend_test.js` uses the committed synthetic manifest `scripts/fixtures/gallery.json` by default (no photos required), or accepts an optional path to a live `gallery.php` JSON manifest. These same checks (plus PHP/JS lint and exiftool-assisted backend checks) run in GitHub Actions via `.github/workflows/test.yml`.
+`scripts/frontend_test.js` uses the committed synthetic manifest `scripts/fixtures/gallery.json` by default (no photos required), or accepts an optional path to a live `gallery.php` JSON manifest. All of these checks (plus PHP/JS lint and ExifTool-assisted backend checks) run in GitHub Actions via `.github/workflows/test.yml`.
 
 ## One-time host setup (Namecheap example)
 

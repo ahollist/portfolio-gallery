@@ -20,4 +20,4 @@ echo 'window.PORTFOLIO_SITE = ' . json_encode([
     'defaultTheme' => (string) ($site['defaultTheme'] ?? 'cream'),
     'defaultDensity' => (string) ($site['defaultDensity'] ?? 'compact'),
     'tagsVisible' => (bool) ($site['tagsVisible'] ?? true),
-], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . ";\n";
+], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR) . ";\n";

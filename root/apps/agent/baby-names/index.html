@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Baby Names</title>
   <link rel="stylesheet" href="app.css">
   <script src="/assets/app-theme.js"></script>
@@ -119,12 +119,12 @@
     <!-- Analytics -->
     <section class="bn-view" id="bn-analytics" hidden>
       <nav class="bn-tabs" role="tablist" aria-label="Analytics sections">
-        <button type="button" class="bn-tab" data-tab="rankings" aria-selected="true">Power rankings</button>
-        <button type="button" class="bn-tab" data-tab="stats" aria-selected="false">Stats</button>
-        <button type="button" class="bn-tab" data-tab="share" aria-selected="false">Share &amp; compare</button>
+        <button type="button" class="bn-tab" role="tab" id="bn-tab-rankings" data-tab="rankings" aria-controls="bn-panel-rankings" aria-selected="true">Power rankings</button>
+        <button type="button" class="bn-tab" role="tab" id="bn-tab-stats" data-tab="stats" aria-controls="bn-panel-stats" aria-selected="false">Stats</button>
+        <button type="button" class="bn-tab" role="tab" id="bn-tab-share" data-tab="share" aria-controls="bn-panel-share" aria-selected="false">Share &amp; compare</button>
       </nav>
 
-      <div class="bn-tab-panel" id="bn-panel-rankings">
+      <div class="bn-tab-panel" role="tabpanel" id="bn-panel-rankings" aria-labelledby="bn-tab-rankings">
         <div class="bn-analytics-head">
           <h2 class="bn-section-title">Power rankings</h2>
           <span class="bn-meta" id="bn-rank-meta"></span>
@@ -132,7 +132,7 @@
         <ol class="bn-rank-list" id="bn-rank-list"></ol>
       </div>
 
-      <div class="bn-tab-panel" id="bn-panel-stats" hidden>
+      <div class="bn-tab-panel" role="tabpanel" id="bn-panel-stats" aria-labelledby="bn-tab-stats" hidden>
         <h2 class="bn-section-title">Your comparison stats</h2>
         <div class="bn-stats" id="bn-stats"></div>
         <h3 class="bn-section-title bn-subhead">Closest matchups</h3>
@@ -143,7 +143,7 @@
         </div>
       </div>
 
-      <div class="bn-tab-panel" id="bn-panel-share" hidden>
+      <div class="bn-tab-panel" role="tabpanel" id="bn-panel-share" aria-labelledby="bn-tab-share" hidden>
         <h2 class="bn-section-title">Share your results</h2>
         <p class="bn-help">Send this code (or link) to someone else. Paste theirs below to compare your top picks.</p>
         <div class="bn-share-row">
@@ -153,6 +153,7 @@
           <button type="button" class="bn-btn bn-primary" id="bn-copy">Copy code</button>
           <button type="button" class="bn-btn" id="bn-copy-link">Copy link</button>
         </div>
+        <p class="bn-help" id="bn-manual-link" hidden></p>
 
         <h3 class="bn-section-title bn-subhead">Compare with someone else</h3>
         <textarea class="bn-input bn-textarea" id="bn-other-code" rows="3" placeholder="Paste their share code"></textarea>

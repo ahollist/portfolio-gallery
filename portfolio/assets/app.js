@@ -693,11 +693,7 @@
   el.infoToggle.addEventListener('click', () => setInfoOpen(!state.infoOpen));
   el.infoClose.addEventListener('click', () => setInfoOpen(false));
 
-  window.addEventListener('resize', () => {
-    if (state.tagsVisible && state.data) {
-      el.controlsViewport.style.maxHeight = `${el.controlsViewport.scrollHeight + 4}px`;
-    }
-  });
+  window.addEventListener('resize', scheduleTagsViewportSync);
 
   let tagsResizeFrame = 0;
   function scheduleTagsViewportSync() {

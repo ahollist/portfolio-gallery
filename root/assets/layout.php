@@ -16,9 +16,9 @@ function rootLayoutHead(array $cfg, string $pageTitle, string $description, stri
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title><?= siteEscape($pageTitle) ?></title>
   <meta name="description" content="<?= siteEscape($description) ?>">
-  <script src="/assets/prefs.js"></script>
+  <script src="/assets/prefs.js?v=2"></script>
   <link rel="stylesheet" href="<?= siteEscape($appBase) ?>assets/themes.php?v=3">
-  <link rel="stylesheet" href="<?= siteEscape($appBase) ?>assets/styles.css?v=48">
+  <link rel="stylesheet" href="<?= siteEscape($appBase) ?>assets/styles.css?v=49">
   <link rel="stylesheet" href="/assets/site.css?v=10">
   <?php if ($extraCss !== ''): ?>
     <?php

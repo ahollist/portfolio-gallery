@@ -225,6 +225,24 @@ try {
         }
     }
 
+    $orientProbe = <<<'PHP'
+ob_start(); require $argv[1]; ob_end_clean();
+$sentinel = function () {
+    $im = imagecreatetruecolor(3, 2);
+    for ($y = 0; $y < 2; $y++) for ($x = 0; $x < 3; $x++) imagesetpixel($im, $x, $y, $y * 3 + $x + 1);
+    return $im;
+};
+$dump = function ($gd) {
+    $out = [];
+    for ($y = 0; $y < imagesy($gd); $y++) for ($x = 0; $x < imagesx($gd); $x++) $out[] = imagecolorat($gd, $x, $y);
+    return implode(',', $out);
+};
+echo $dump(galleryOrientGd($sentinel(), 5)) === '1,4,2,5,3,6'
+    && $dump(galleryOrientGd($sentinel(), 7)) === '6,3,5,2,4,1' ? 'ok' : 'bad';
+PHP;
+    $orientResult = trim((string) shell_exec('php -r ' . escapeshellarg($orientProbe) . ' ' . escapeshellarg($tmp . '/api/gallery.php')));
+    check($orientResult === 'ok', 'GD EXIF orientations 5 and 7 match Imagick autoOrient');
+
     echo "Caching, invalidation & failure isolation\n";
     $galleryJson = $tmp . '/cache/gallery.json';
     $firstMtime = filemtime($galleryJson);
