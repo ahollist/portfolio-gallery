@@ -61,7 +61,7 @@ body {
 #bn-setup, #bn-panel-stats, #bn-panel-share { flex: 1; flex-shrink: 1; min-height: 0; overflow-y: auto; }
 #bn-panel-rankings { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .bn-field { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: var(--bn-space); min-width: 0; }
-.bn-label { font-size: 0.7rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted, #7a7368); }
+.bn-label { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted, #7a7368); }
 .bn-optional { text-transform: none; letter-spacing: 0; }
 .bn-row { display: flex; gap: var(--bn-space); flex-wrap: wrap; }
 .bn-row .bn-field { flex: 1 1 8rem; }
@@ -95,6 +95,20 @@ body {
   font: inherit;
 }
 .bn-input:focus-visible { outline: 2px solid var(--active, #221f1b); outline-offset: 2px; }
+.bn-select-wrap { position: relative; }
+.bn-select { appearance: none; padding-right: 1.8rem; }
+.bn-select-wrap::after {
+  content: "";
+  position: absolute;
+  right: 0.65rem;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  transform: translateY(-70%) rotate(45deg);
+  border-right: 1.5px solid var(--muted, #7a7368);
+  border-bottom: 1.5px solid var(--muted, #7a7368);
+  pointer-events: none;
+}
 .bn-textarea { resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; }
 .bn-preview { margin: 0; font-size: 0.8rem; color: var(--muted, #7a7368); }
 .bn-help { margin: var(--bn-space) 0; font-size: 0.82rem; line-height: 1.6; }
@@ -106,7 +120,8 @@ body {
 
 .bn-btn {
   font: inherit;
-  padding: 0.55rem 1rem;
+  font-size: 0.82rem;
+  padding: 0.45rem 0.85rem;
   border: 1px solid var(--hairline, #dfd8cc);
   border-radius: var(--bn-radius);
   background: transparent;
@@ -156,7 +171,7 @@ body {
   align-items: center;
   gap: var(--bn-space);
   font-size: 0.75rem;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 .bn-toolbar-actions { display: flex; gap: 0.25rem; }
@@ -219,13 +234,14 @@ body {
 .bn-restore:hover { border-color: var(--active, #221f1b); }
 .bn-restore:focus-visible { outline: 2px solid var(--active, #221f1b); outline-offset: 2px; }
 .bn-card-name { font: 400 1.5rem/1.2 var(--bn-serif); text-align: center; overflow-wrap: anywhere; }
-.bn-card-meta { font-size: 0.72rem; text-align: center; text-transform: uppercase; letter-spacing: 0.08em; }
+.bn-card-meta { font-size: 0.72rem; text-align: center; text-transform: uppercase; letter-spacing: 0.12em; }
 .bn-vs { align-self: center; color: var(--muted, #7a7368); font: italic 0.9rem var(--bn-serif); }
 
 .bn-tabs { display: flex; gap: 0.4rem; margin-top: 0.35rem; border-bottom: 1px solid var(--hairline, #dfd8cc); margin-bottom: var(--bn-space); flex-wrap: wrap; }
 .bn-tab {
   font: inherit;
-  padding: 0.5rem 0.8rem;
+  font-size: 0.85rem;
+  padding: 0.45rem 0.75rem;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
@@ -259,7 +275,7 @@ body {
 .bn-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 0.6rem; }
 .bn-stat { padding: 0.7rem; border: 1px solid var(--hairline, #dfd8cc); border-radius: var(--bn-radius); }
 .bn-stat-value { display: block; font: 400 1.25rem/1.2 var(--bn-serif); }
-.bn-stat-label { display: block; font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted, #7a7368); }
+.bn-stat-label { display: block; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted, #7a7368); }
 .bn-close-list { list-style: none; padding: 0; margin: 0; font-size: 0.82rem; }
 .bn-close-list li { padding: 0.35rem 0; border-bottom: 1px solid var(--hairline, #dfd8cc); }
 .bn-share-row { margin-bottom: 0.6rem; }
@@ -311,6 +327,7 @@ body {
 .bn-modal-box .bn-section-title { margin-bottom: calc(0.75rem * var(--density, 1)); }
 .bn-modal-box .bn-help { margin: -0.35rem 0 0.75rem; }
 .bn-add-actions { display: flex; justify-content: flex-end; }
+.bn-modal-box .bn-btn { font-size: 0.78rem; padding: 0.4rem 0.8rem; }
 .bn-add-section {
   padding-top: calc(1.25rem * var(--density, 1));
   margin-top: calc(1.25rem * var(--density, 1));
