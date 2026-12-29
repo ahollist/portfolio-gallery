@@ -21,7 +21,7 @@ php scripts/doctor.php                 # check PHP version, extensions, limits
 php scripts/smoke_test.php             # 57 backend checks (ExifTool required; isolated temp fixtures)
 php scripts/root_smoke_test.php        # 76 landing/about/blog/apps checks (isolated temp web root)
 node scripts/frontend_test.js                               # 96 frontend checks
-node scripts/baby_names_test.js                               # 37 baby-names app checks
+node scripts/baby_names_test.js                               # 39 baby-names app checks
 node scripts/responsive_test.js                              # 63 responsive/theming checks
 node scripts/consistency_test.js                             # 68 consistency/duplication checks
 

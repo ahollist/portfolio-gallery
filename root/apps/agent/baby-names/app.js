@@ -41,6 +41,7 @@
     analyticsBack: $('bn-analytics-back'),
   };
 
+  let noticeTimer = 0;
   const state = {
     view: 'setup', analyticsTab: 'rankings',
     gender: 'boy', lastName: '', startYear: 1990, endYear: 2025, poolSize: 50,
@@ -259,8 +260,19 @@
   }
 
   function modalNotice(text) {
+    clearTimeout(noticeTimer);
     ui.addNotice.textContent = text || '';
     ui.addNotice.hidden = !text;
+    ui.addNotice.classList.remove('is-fading');
+    if (text) {
+      noticeTimer = setTimeout(() => {
+        ui.addNotice.classList.add('is-fading');
+        noticeTimer = setTimeout(() => {
+          ui.addNotice.hidden = true;
+          ui.addNotice.classList.remove('is-fading');
+        }, 400);
+      }, 2600);
+    }
   }
 
   function appendNames(entries, skipExcluded = true) {
@@ -315,20 +327,24 @@
     }
   }
 
+  function setAppInert(value) {
+    const app = document.querySelector('.bn-app');
+    if (app) app.inert = value;
+  }
+
   function openAddModal() {
     modalNotice('');
     ui.addStart.value = String(state.startYear);
     ui.addEnd.value = String(state.endYear);
     ui.addModal.hidden = false;
-    const app = document.querySelector('.bn-app');
-    if (app) app.inert = true;
+    setAppInert(true);
     ui.addStart.focus();
   }
 
   function closeAddModal() {
+    clearTimeout(noticeTimer);
     ui.addModal.hidden = true;
-    const app = document.querySelector('.bn-app');
-    if (app) app.inert = false;
+    setAppInert(false);
     ui.addBtn.focus();
   }
 
@@ -348,6 +364,7 @@
     ui.setupBtn.hidden = view === 'setup';
     ui.analyticsBack.hidden = view !== 'analytics' || state.pool.length < 2;
     ui.addModal.hidden = true;
+    setAppInert(false);
     ui.subtitle.textContent = view === 'compare'
       ? `${genderLabel(state.gender)} · ${state.startYear}–${state.endYear} · ${state.pool.length} names`
       : view === 'analytics'
@@ -784,6 +801,7 @@
     ui.compareCode.addEventListener('click', () => loadSharedCode(ui.otherCode.value));
     ui.addBtn.addEventListener('click', openAddModal);
     ui.addClose.addEventListener('click', closeAddModal);
+    ui.addModal.addEventListener('click', (event) => { if (event.target === ui.addModal) closeAddModal(); });
     ui.addYears.addEventListener('click', addRankedNames);
     ui.addTyped.addEventListener('click', addTypedNames);
 

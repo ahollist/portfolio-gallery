@@ -289,6 +289,10 @@ check(/--muted:\s*#6b645a/.test(read('portfolio/assets/themes/cream.css'))
   && !/immutable/.test(read('portfolio/.htaccess'))
   && /100dvh/.test(babyCss) && /100dvh/.test(snakeHtml) && /100dvh/.test(lifeHtml)
   && /aria-valuetext/.test(snakeHtml)
+  && /\.bn-notice\.is-fading\s*\{\s*opacity:\s*0/.test(babyCss)
+  && /noticeTimer/.test(babyJs)
+  && /function setAppInert/.test(babyJs)
+  && /ui\.addModal\.addEventListener\('click'/.test(babyJs)
   && /id="bn-add-notice"/.test(babyHtml),
   'theme contrast, dark color-scheme, non-blocking index lock, and dynamic viewport sizing stay aligned');
 

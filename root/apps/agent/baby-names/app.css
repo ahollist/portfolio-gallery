@@ -166,7 +166,10 @@ body {
   flex-shrink: 0;
   max-height: 20vh;
   overflow-y: auto;
+  opacity: 1;
+  transition: opacity 400ms ease;
 }
+.bn-notice.is-fading { opacity: 0; }
 .bn-code-box { margin-top: var(--bn-space); font-size: 0.85rem; }
 .bn-code-box summary { cursor: pointer; color: var(--muted, #6b645a); }
 .bn-code-box .bn-btn { margin-top: 0.5rem; }
@@ -353,5 +356,5 @@ body {
 .bn-add-section:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .bn-btn, .bn-choice span, .bn-icon-btn { transition: none; }
+  .bn-btn, .bn-choice span, .bn-icon-btn, .bn-notice { transition: none; }
 }

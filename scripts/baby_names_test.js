@@ -47,6 +47,12 @@ class FakeNode {
     this.disabled = false;
     this.open = false;
     this.checked = false;
+    this.classList = {
+      _set: new Set(),
+      add(c) { this._set.add(c); },
+      remove(c) { this._set.delete(c); },
+      contains(c) { return this._set.has(c); },
+    };
     this.style = { props: {}, setProperty(k, v) { this.props[k] = v; } };
   }
   get textContent() {
@@ -89,10 +95,12 @@ function boot({ fetchImpl, store, href = 'http://localhost/apps/agent/baby-names
   nodes.get('bn-year-end').value = '2021';
   nodes.get('bn-pool').value = '50';
 
+  const appNode = new FakeNode('div');
   const document = {
     getElementById: $,
     activeElement: null,
     querySelector(sel) {
+      if (sel === '.bn-app') return appNode;
       if (sel === 'input[name="gender"]:checked') return radios.find((r) => r.checked) || null;
       const match = sel.match(/^input\[name="gender"\]\[value="([^"]+)"\]$/);
       if (match) return radios.find((r) => r.value === match[1]) || null;
@@ -120,7 +128,7 @@ function boot({ fetchImpl, store, href = 'http://localhost/apps/agent/baby-names
     URL, TextEncoder, TextDecoder, btoa, atob, Number, String, Array, Object, Map, Set,
     Math, Date, Promise, Boolean, Error, setTimeout, clearTimeout, JSON, RegExp,
   });
-  return { $, tabs, radios, document };
+  return { $, tabs, radios, document, appNode };
 }
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -277,6 +285,16 @@ function mockFetch(url) {
   check(exhaust.$('bn-leader').textContent === 'Restore excluded names or start over'
     && exhaust.$('bn-notice').textContent.includes('Restore'),
     'excluding down to fewer than two names shows a clear recovery message');
+
+  const guard = boot({ fetchImpl: mockFetch, store: new Map() });
+  guard.$('bn-start').click();
+  await flush();
+  guard.$('bn-add-btn').click();
+  check(guard.appNode.inert === true && !guard.$('bn-add-modal').hidden,
+    'Add names dialog makes the background app inert');
+  guard.$('bn-setup-btn').click();
+  check(guard.appNode.inert === false && guard.$('bn-add-modal').hidden && !guard.$('bn-setup').hidden,
+    'switching views while the dialog is open clears inert so the app stays interactive');
 
   console.log(`\nResults: ${passed} passed, ${failed} failed`);
   process.exit(failed === 0 ? 0 : 1);
