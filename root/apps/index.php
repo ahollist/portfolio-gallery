@@ -192,9 +192,11 @@ if ($selectedSlug !== '') {
         echo "Not found\n";
         exit;
     }
-    $pageTitle = $selected['title'] . $titleSuffix;
+    $explicit = trim((string) ($cfg['meta']['apps']['title'] ?? ''));
+    $pageTitle = $explicit !== '' ? $explicit : $selected['title'] . $titleSuffix;
 } else {
-    $pageTitle = $appsTitle . $titleSuffix;
+    $explicit = trim((string) ($cfg['meta']['apps']['title'] ?? ''));
+    $pageTitle = $explicit !== '' ? $explicit : $appsTitle . $titleSuffix;
 }
 
 $appBase = rootLayoutAssets($cfg);

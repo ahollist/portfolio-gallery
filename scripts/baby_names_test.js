@@ -33,7 +33,6 @@ function check(condition, label) {
   }
 }
 
-let activeDocument = null;
 class FakeNode {
   constructor(tag = 'div', id = '') {
     this.tagName = tag.toUpperCase();
@@ -67,7 +66,7 @@ class FakeNode {
   click() {
     for (const fn of this.listeners.get('click') || []) fn({ target: this, preventDefault() {} });
   }
-  focus() { if (activeDocument) activeDocument.activeElement = this; }
+  focus() { if (this._doc) this._doc.activeElement = this; }
   closest() { return null; }
 }
 
@@ -100,7 +99,7 @@ function boot({ fetchImpl, store, href = 'http://localhost/apps/agent/baby-names
       return null;
     },
     querySelectorAll(sel) { return sel === '.bn-tab' ? tabs : []; },
-    createElement(tag) { return new FakeNode(tag); },
+    createElement(tag) { const n = new FakeNode(tag); n._doc = document; return n; },
     body: new FakeNode('body'),
     execCommand() { return true; },
     addEventListener() {},
@@ -114,7 +113,8 @@ function boot({ fetchImpl, store, href = 'http://localhost/apps/agent/baby-names
     setItem: (k, v) => store.set(k, String(v)),
     removeItem: (k) => store.delete(k),
   };
-  activeDocument = document;
+  for (const node of nodes.values()) node._doc = document;
+  for (const node of [...radios, ...tabs]) node._doc = document;
   vm.runInNewContext(appSource, {
     document, window, localStorage, fetch: fetchImpl,
     URL, TextEncoder, TextDecoder, btoa, atob, Number, String, Array, Object, Map, Set,
@@ -182,15 +182,15 @@ function mockFetch(url) {
   check(!$('bn-add-modal').hidden, 'Add names dialog opens during an active session');
   $('bn-add-custom').value = 'Rowan, Sage\nWren';
   $('bn-add-typed').click();
-  check($('bn-notice').textContent.includes('Added 3 custom names'), 'typed names are added to the pool');
+  check($('bn-add-notice').textContent.includes('Added 3 custom names'), 'typed names are added to the pool');
   $('bn-add-start').value = '2022';
   $('bn-add-end').value = '2022';
   $('bn-add-years').click();
   await flush();
-  check($('bn-notice').textContent.includes('2022'), 'ranked names from chosen years are added to the pool');
+  check($('bn-add-notice').textContent.includes('2022'), 'ranked names from chosen years are added to the pool');
   $('bn-add-close').click();
-  check($('bn-add-modal').hidden && app.document.activeElement === $('bn-compare'),
-    'closing Add names returns keyboard focus to comparisons');
+  check($('bn-add-modal').hidden && app.document.activeElement === $('bn-add-btn'),
+    'closing Add names returns keyboard focus to the Add button');
   const finalLeft = $('bn-left-name').textContent;
   $('bn-left').click();
   $('bn-finish').click();

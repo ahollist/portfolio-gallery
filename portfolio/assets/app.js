@@ -566,7 +566,7 @@
   }
 
   document.addEventListener('keydown', (event) => {
-    if (el.lightbox.hidden) return;
+    if (el.lightbox.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
     switch (event.key) {
       case 'Escape':
         event.preventDefault();

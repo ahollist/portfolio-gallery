@@ -28,7 +28,7 @@ function rootLayoutHead(array $cfg, string $pageTitle, string $description, stri
     ?>
     <link rel="stylesheet" href="<?= siteEscape($extraCss) ?>">
   <?php endif; ?>
-  <script src="/assets/settings.js?v=1" defer></script>
+  <script src="/assets/settings.js?v=2" defer></script>
     <?php
 }
 

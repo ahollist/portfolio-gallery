@@ -1,6 +1,7 @@
 /* Theme: Charcoal */
 /* Cool neutral charcoal — palette variables and swatch preview. */
 html[data-theme="charcoal"] {
+  color-scheme: dark;
   --bg: #1c1d1f;
   --surface: #282a2d;
   --ink: #f0f1f2;

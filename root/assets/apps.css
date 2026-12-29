@@ -44,7 +44,7 @@
 .app-back, .app-open {
   color: var(--muted);
   font-size: 0.7rem;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   text-decoration: none;
   transition: color var(--dur-hover) ease;

@@ -1,6 +1,7 @@
 /* Theme: Plum */
 /* Deep aubergine — palette variables and swatch preview. */
 html[data-theme="plum"] {
+  color-scheme: dark;
   --bg: #241824;
   --surface: #332333;
   --ink: #f3e9f3;

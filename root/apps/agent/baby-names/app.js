@@ -9,7 +9,7 @@
   const SHARE_TOP = 20;
   const FALLBACK = {
     boys: ['Liam','Noah','Oliver','Theodore','James','Henry','Mateo','Elijah','Lucas','William','Benjamin','Levi','Ezra','Sebastian','Jack','Daniel','Samuel','Michael','Ethan','Asher','John','Hudson','Luca','Leo','Elias','Owen','Alexander','Dylan','Julian','David','Joseph','Matthew','Luke','Jackson','Miles','Wyatt','Thomas','Isaac','Jacob','Mason','Gabriel','Anthony','Carter','Logan','Aiden','Caleb','Oscar','Nolan','Lincoln'],
-    girls: ['Olivia','Emma','Amelia','Charlotte','Mia','Sophia','Isabella','Evelyn','Ava','Sofia','Camila','Harper','Luna','Eleanor','Violet','Aurora','Elizabeth','Eliana','Hazel','Maeve','Chloe','Lily','Nora','Zoe','Mila','Aria','Layla','Riley','Natalie','Stella','Zara','Claire','Iris','Sadie','Ruby','Elena','Naomi','Quinn','Paisley','Ella','Scarlett','Grace','Chloe','Vera','Freya','Sienna','Juniper','Ivy','Ada']
+    girls: ['Olivia','Emma','Amelia','Charlotte','Mia','Sophia','Isabella','Evelyn','Ava','Sofia','Camila','Harper','Luna','Eleanor','Violet','Aurora','Elizabeth','Eliana','Hazel','Maeve','Lily','Nora','Zoe','Mila','Aria','Layla','Riley','Natalie','Stella','Zara','Claire','Iris','Sadie','Ruby','Elena','Naomi','Quinn','Paisley','Ella','Scarlett','Grace','Vera','Freya','Sienna','Juniper','Ivy','Ada']
   };
   const $ = (id) => document.getElementById(id);
   const ui = {
@@ -30,6 +30,7 @@
     addBtn: $('bn-add-btn'), addModal: $('bn-add-modal'), addClose: $('bn-add-close'),
     addStart: $('bn-add-start'), addEnd: $('bn-add-end'), addCount: $('bn-add-count'),
     addYears: $('bn-add-years'), addCustom: $('bn-add-custom'), addTyped: $('bn-add-typed'),
+    addNotice: $('bn-add-notice'),
     tabs: Array.from(document.querySelectorAll('.bn-tab')),
     panels: { rankings: $('bn-panel-rankings'), stats: $('bn-panel-stats'), share: $('bn-panel-share') },
     rankMeta: $('bn-rank-meta'), rankList: $('bn-rank-list'),
@@ -66,13 +67,6 @@
     ui.notice.textContent = text || '';
     ui.notice.hidden = !text;
   }
-  function shuffle(arr) {
-    for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    return arr;
-  }
   function fullName(name) {
     return state.lastName ? `${name} ${state.lastName}` : name;
   }
@@ -81,7 +75,7 @@
   }
   function resultFor(name) {
     if (!state.results[name]) {
-      state.results[name] = { elo: ELO_START, wins: 0, losses: 0, seen: 0, streak: 0, bestStreak: 0 };
+      state.results[name] = { elo: ELO_START, wins: 0, losses: 0, seen: 0, shown: 0, streak: 0, bestStreak: 0 };
     }
     return state.results[name];
   }
@@ -192,17 +186,17 @@
     // Active window grows from the top quarter of the pool to the whole pool.
     const window = Math.min(ranked.length, Math.max(6, Math.round(ranked.length * (0.25 + 0.75 * progress))));
     const active = ranked.slice(0, window);
-    const minSeen = Math.min(...active.map((r) => r.seen));
-    const fresh = active.filter((r) => r.seen <= minSeen + 2);
+    const minShown = Math.min(...active.map((r) => r.shown));
+    const fresh = active.filter((r) => r.shown <= minShown + 2);
     const first = pickWeighted(fresh, progress).name;
     const recent = new Set(state.history.slice(-6).map((h) => pairKey(h.left, h.right)));
     // Second pick stays close in current Elo so matchups track rank changes.
     const second = active
       .filter((r) => r.name !== first && !recent.has(pairKey(first, r.name)))
-      .sort((a, b) => (a.seen - b.seen) * 25 + Math.abs(a.elo - resultFor(first).elo) - Math.abs(b.elo - resultFor(first).elo))[0]
+      .sort((a, b) => (a.shown - b.shown) * 25 + Math.abs(a.elo - resultFor(first).elo) - Math.abs(b.elo - resultFor(first).elo))[0]
       || ranked.find((r) => r.name !== first);
-    resultFor(first).seen += 1;
-    resultFor(second.name).seen += 1;
+    resultFor(first).shown += 1;
+    resultFor(second.name).shown += 1;
     return [first, second.name];
   }
 
@@ -217,6 +211,8 @@
     b.elo -= delta;
     a.wins += 1;
     b.losses += 1;
+    a.seen += 1;
+    b.seen += 1;
     a.streak += 1;
     b.streak = 0;
     a.bestStreak = Math.max(a.bestStreak, a.streak);
@@ -262,15 +258,21 @@
     if (state.view === 'compare') ui.compare.focus();
   }
 
+  function modalNotice(text) {
+    ui.addNotice.textContent = text || '';
+    ui.addNotice.hidden = !text;
+  }
+
   function appendNames(entries, skipExcluded = true) {
     const seen = new Set(state.pool.map((p) => p.name.toLowerCase()));
     if (skipExcluded) for (const p of state.excluded) seen.add(p.name.toLowerCase());
+    const base = state.pool.length;
     let added = 0;
     for (const entry of entries) {
       const key = entry.name.toLowerCase();
       if (!key || seen.has(key)) continue;
       seen.add(key);
-      state.pool.push({ ...entry, seed: state.pool.length + added });
+      state.pool.push({ ...entry, seed: base + added });
       added++;
     }
     if (added) {
@@ -289,10 +291,11 @@
     ui.addYears.textContent = 'Loading…';
     loadData(start, end)
       .then((data) => {
+        if (ui.addModal.hidden) return;
         const added = appendNames(buildPool(data, state.gender, count));
-        notice(added ? `Added ${added} ranked name${added === 1 ? '' : 's'} from ${start}–${end}.` : 'Those ranked names are already in your pool.');
+        modalNotice(added ? `Added ${added} ranked name${added === 1 ? '' : 's'} from ${start}–${end}.` : 'No new ranked names to add.');
       })
-      .catch(() => notice(`Could not fetch ${start}–${end}. Try a smaller range or add typed names.`))
+      .catch(() => { if (!ui.addModal.hidden) modalNotice(`Could not fetch ${start}–${end}. Try a smaller range or add typed names.`); })
       .finally(() => {
         ui.addYears.disabled = false;
         ui.addYears.textContent = 'Add ranked names';
@@ -306,27 +309,32 @@
     const added = appendNames(valid.map((name) => ({ name, bestRank: null, lean: state.gender === 'all' ? 'both' : state.gender })), false);
     if (added) {
       ui.addCustom.value = '';
-      notice(`Added ${added} custom name${added === 1 ? '' : 's'}.`);
+      modalNotice(`Added ${added} custom name${added === 1 ? '' : 's'}.`);
     } else {
-      notice('No new names found — use letters separated by commas or new lines.');
+      modalNotice('No new names found — use letters separated by commas or new lines.');
     }
   }
 
   function openAddModal() {
+    modalNotice('');
     ui.addStart.value = String(state.startYear);
     ui.addEnd.value = String(state.endYear);
     ui.addModal.hidden = false;
+    const app = document.querySelector('.bn-app');
+    if (app) app.inert = true;
     ui.addStart.focus();
   }
 
   function closeAddModal() {
     ui.addModal.hidden = true;
-    focusCompare();
+    const app = document.querySelector('.bn-app');
+    if (app) app.inert = false;
+    ui.addBtn.focus();
   }
 
   function rankings() {
     return state.pool
-      .map((p) => ({ ...p, ...(state.results[p.name] || { elo: ELO_START, wins: 0, losses: 0, seen: 0, streak: 0, bestStreak: 0 }) }))
+      .map((p) => ({ ...p, ...(state.results[p.name] || { elo: ELO_START, wins: 0, losses: 0, seen: 0, shown: 0, streak: 0, bestStreak: 0 }) }))
       .sort((a, b) => b.elo - a.elo || b.wins - a.wins || (a.seed ?? 0) - (b.seed ?? 0) || a.name.localeCompare(b.name));
   }
 
@@ -348,13 +356,15 @@
     if (view === 'analytics') showTab(state.analyticsTab);
     if (view === 'compare') showPair();
     if (view === 'setup') updateResumeButton();
-    else if (state.pool.length) saveSession();
+    else if (view !== 'analytics' && state.pool.length) saveSession();
   }
 
   function showTab(tab) {
     state.analyticsTab = tab;
     for (const button of ui.tabs) {
-      button.setAttribute('aria-selected', String(button.dataset.tab === tab));
+      const selected = button.dataset.tab === tab;
+      button.setAttribute('aria-selected', String(selected));
+      button.tabIndex = selected ? 0 : -1;
     }
     for (const [name, panel] of Object.entries(ui.panels)) {
       panel.hidden = name !== tab;
@@ -626,13 +636,13 @@
         if (target && target.select) { target.focus(); target.select(); }
       }
     }
-    const original = button.textContent;
+    if (!button.dataset.originalLabel) button.dataset.originalLabel = button.textContent;
     button.textContent = ok ? 'Copied' : 'Select & copy manually';
     if (!ok && ui.manualLink) {
       ui.manualLink.textContent = text;
       ui.manualLink.hidden = false;
     }
-    setTimeout(() => { button.textContent = original; }, 1600);
+    setTimeout(() => { button.textContent = button.dataset.originalLabel; }, 1600);
   }
 
   /* ---- Session persistence ---- */
@@ -653,6 +663,7 @@
       startYear: state.startYear, endYear: state.endYear, poolSize: state.poolSize,
       pool: state.pool, results: state.results, history: state.history, excluded: state.excluded,
       currentPair: state.currentPair, offline: state.offline,
+      other: state.other ? { gender: state.other.gender, lastName: state.other.lastName, comparisons: state.other.comparisons, names: state.other.names } : null,
     });
   }
 
@@ -670,6 +681,7 @@
       excluded: Array.isArray(saved.excluded) ? saved.excluded : [],
       currentPair: saved.currentPair || null,
       offline: Boolean(saved.offline),
+      other: saved.other && Array.isArray(saved.other.names) ? saved.other : null,
     });
     const radio = document.querySelector(`input[name="gender"][value="${state.gender}"]`);
     if (radio) radio.checked = true;
@@ -754,6 +766,14 @@
     ui.analyticsBack.addEventListener('click', () => showView('compare'));
     for (const tab of ui.tabs) {
       tab.addEventListener('click', () => showTab(tab.dataset.tab));
+      tab.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        const i = ui.tabs.indexOf(tab);
+        const next = ui.tabs[(i + (event.key === 'ArrowRight' ? 1 : -1) + ui.tabs.length) % ui.tabs.length];
+        showTab(next.dataset.tab);
+        next.focus();
+      });
     }
     ui.copy.addEventListener('click', () => copyText(ui.shareCode.value, ui.copy));
     ui.copyLink.addEventListener('click', () => {
@@ -769,7 +789,17 @@
 
     window.addEventListener('keydown', (event) => {
       if (!ui.addModal.hidden) {
-        if (event.key === 'Escape') { event.preventDefault(); closeAddModal(); }
+        if (event.key === 'Escape') { event.preventDefault(); closeAddModal(); return; }
+        if (event.key === 'Tab') {
+          const focusable = Array.from(ui.addModal.querySelectorAll('button:not([disabled]), input, select, textarea'))
+            .filter((el) => !el.hidden);
+          if (focusable.length) {
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+          }
+        }
         return;
       }
       if (state.view !== 'compare' || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;

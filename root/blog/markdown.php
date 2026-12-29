@@ -7,8 +7,8 @@ function blogParseFrontmatter(string $raw): array
     $raw = str_replace("\r\n", "\n", $raw);
     $meta = [];
     $body = $raw;
-    if (preg_match('/^---\n(.*?)\n---(?:\n|$)/s', $raw, $m) === 1) {
-        $header = $m[1];
+    if (preg_match('/^---\n(.*?)\n---(?:\n|$)|^---\n---(?:\n|$)/s', $raw, $m) === 1) {
+        $header = trim($m[1] ?? '');
         $body = ltrim(substr($raw, strlen($m[0])), "\n");
         foreach (explode("\n", $header) as $line) {
             if (preg_match('/^([a-z][a-z0-9_]*):\s*(.*)$/', trim($line), $kv) === 1) {

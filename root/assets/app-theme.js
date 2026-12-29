@@ -80,7 +80,7 @@
   }
 
   function ensureScrollbarStyle() {
-    if (document.querySelector('style[data-portfolio-scrollbars]')) return;
+    if (!themesHref() || document.querySelector('style[data-portfolio-scrollbars]')) return;
     const style = document.createElement('style');
     style.setAttribute('data-portfolio-scrollbars', '');
     style.textContent = ':root { --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;'
@@ -141,14 +141,18 @@
     if (density) applyDensity(density);
   }
 
-  ensureScrollbarStyle();
   ensureThemeCss();
+  ensureScrollbarStyle();
   sync();
 
   window.addEventListener('storage', (event) => {
     if (!event) return;
-    const defaultTheme = document.body.getAttribute('data-default-theme') || 'cream';
-    const defaultDensity = document.body.getAttribute('data-default-density') || 'compact';
+    const parentBody = (() => {
+      try { return window.parent && window.parent !== window ? window.parent.document.body : null; }
+      catch (_) { return null; }
+    })();
+    const defaultTheme = (parentBody && parentBody.getAttribute('data-default-theme')) || document.body.getAttribute('data-default-theme') || 'cream';
+    const defaultDensity = (parentBody && parentBody.getAttribute('data-default-density')) || document.body.getAttribute('data-default-density') || 'compact';
     if (event.key === THEME_KEY || event.key === null) applyTheme(event.newValue || defaultTheme);
     if (event.key === DENSITY_KEY || event.key === null) applyDensity(event.newValue || defaultDensity);
   });

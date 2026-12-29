@@ -24,7 +24,8 @@ $homeMeta = $cfg['meta']['home'] ?? [];
 $title = (string) ($about['title'] ?? 'About');
 $description = (string) ($homeMeta['description'] ?? 'A minimalist photography portfolio.');
 $footer = (string) ($homeText['footer'] ?? '');
-$pageTitle = $title . (string) ($cfg['meta']['titleSuffix'] ?? ' — Photography');
+$explicitTitle = trim((string) ($cfg['meta']['about']['title'] ?? ''));
+$pageTitle = $explicitTitle !== '' ? $explicitTitle : $title . (string) ($cfg['meta']['titleSuffix'] ?? ' — Photography');
 
 $imageName = basename((string) ($about['image'] ?? 'portrait.jpg'));
 $imageAllowed = preg_match('/^[a-z0-9._-]+\.(?:jpe?g|png|webp|avif|gif)$/i', $imageName) === 1

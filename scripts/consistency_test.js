@@ -72,7 +72,9 @@ function phpFiles(dir, prefix = '') {
   return files;
 }
 for (const [scope, htaccess] of [['portfolio', read('portfolio/.htaccess')], ['root', read('root/.htaccess')]]) {
-  const denied = [...htaccess.matchAll(/([a-z0-9_.-]+\\\.php)/g)].map((m) => m[1].replace('\\.', '.'));
+  const denied = [...htaccess.matchAll(/([a-z0-9_.-]+(?:\\\.[a-z0-9_.-]+)*)/g)]
+    .map((m) => m[1].replace(/\\\./g, '.'))
+    .filter((s) => s.endsWith('.php'));
   const collisions = phpFiles(path.join(root, scope)).filter((f) => denied.includes(path.basename(f)) && f.includes('/'));
   check(collisions.length === 0, `${scope}/.htaccess does not shadow nested PHP endpoints${collisions.length ? ': ' + collisions.join(', ') : ''}`);
 }
@@ -264,9 +266,11 @@ check(/scrollbar-color:\s*var\(--muted\)\s*transparent/.test(stylesCss)
 check(!/^  push:/m.test(deployYml) && deployYml.includes('needs: test') && testYml.includes('workflow_call'), 'deploy remains manual-only and gated on tests');
 const requiredExcludes = ['site.config.php', 'photos/**', '**/photos/**', 'cache/**', '**/cache/**',
   'about/*.jpg', 'about/*.jpeg', 'about/*.png', 'about/*.webp', 'about/*.avif', 'about/*.gif',
-  'blog/posts/**', 'cgi-bin/**', '${{ env.PORTFOLIO_PATH }}/**'];
+  'blog/posts/**', 'cgi-bin/**'];
 check(requiredExcludes.every((pattern) => deployYml.includes(pattern))
   && !deployYml.includes('apps/**')
+  && !deployYml.includes('env.PORTFOLIO_PATH }}/**')
+  && /collides with a root\/ directory/.test(deployYml)
   && read('.gitignore').includes('site.config.php') && read('.gitignore').includes('blog/posts/'),
   'deploy exclusions and .gitignore protect host-local config and uploads');
 const densityNames = ['tight', 'compact', 'balanced', 'spacious'];
@@ -278,6 +282,15 @@ check(/JSON_HEX_TAG/.test(read('portfolio/assets/site-text.php'))
   && /html\[data-tags="0"\] body\[data-page="portfolio"\]/.test(stylesCss)
   && /data-page="portfolio"/.test(portfolioHtml),
   'inline config escapes script tags and tag preferences are scoped to the portfolio');
+
+check(/--muted:\s*#6b645a/.test(read('portfolio/assets/themes/cream.css'))
+  && ['dark', 'blue', 'charcoal', 'moss', 'plum'].every((n) => /color-scheme:\s*dark/.test(read(`portfolio/assets/themes/${n}.css`)))
+  && /LOCK_EX \| LOCK_NB/.test(read('portfolio/api/gallery.php'))
+  && !/immutable/.test(read('portfolio/.htaccess'))
+  && /100dvh/.test(babyCss) && /100dvh/.test(snakeHtml) && /100dvh/.test(lifeHtml)
+  && /aria-valuetext/.test(snakeHtml)
+  && /id="bn-add-notice"/.test(babyHtml),
+  'theme contrast, dark color-scheme, non-blocking index lock, and dynamic viewport sizing stay aligned');
 
 const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', cwd: root })
   .split('\0')

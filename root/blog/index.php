@@ -108,10 +108,12 @@ if ($postSlug !== '') {
         'date' => trim((string) ($meta['date'] ?? '')),
     ];
     $postHtml = blogParseMarkdown($body, $postBaseHref);
-    $pageTitle = $post['title'] . $titleSuffix;
+    $explicit = trim((string) ($cfg['meta']['blog']['title'] ?? ''));
+    $pageTitle = $explicit !== '' ? $explicit : $post['title'] . $titleSuffix;
 } else {
     $posts = blogListPosts($postsDir);
-    $pageTitle = $blogTitle . $titleSuffix;
+    $explicit = trim((string) ($cfg['meta']['blog']['title'] ?? ''));
+    $pageTitle = $explicit !== '' ? $explicit : $blogTitle . $titleSuffix;
 }
 ?>
 <!doctype html>

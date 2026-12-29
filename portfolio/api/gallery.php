@@ -57,14 +57,35 @@ try {
         }
     }
 
-    // Serialize rescans so concurrent requests cannot race on thumbnails/cache.
+    // Serialize rescans without making concurrent visitors wait on a slow rebuild.
     $lock = @fopen($lockPath, 'c');
     if ($lock === false) {
         throw new RuntimeException('Cannot open index lock');
     }
-    if (!flock($lock, LOCK_EX)) {
+    $locked = false;
+    for ($attempt = 0; $attempt < 4; $attempt++) {
+        if (flock($lock, LOCK_EX | LOCK_NB)) {
+            $locked = true;
+            break;
+        }
+        // Another request is rebuilding: serve the current manifest if it is valid.
+        if (!$refresh && is_file($signaturePath) && is_file($galleryPath)) {
+            if (@file_get_contents($signaturePath) === $signature) {
+                $cachedJson = @file_get_contents($galleryPath);
+                if ($cachedJson !== false && $cachedJson !== '') {
+                    fclose($lock);
+                    echo $cachedJson;
+                    return;
+                }
+            }
+        }
+        usleep(100000);
+    }
+    if (!$locked) {
         fclose($lock);
-        throw new RuntimeException('Cannot acquire index lock');
+        http_response_code(503);
+        echo json_encode(['error' => 'Indexing in progress; try again shortly.'], JSON_THROW_ON_ERROR);
+        return;
     }
 
     try {
@@ -703,6 +724,12 @@ function galleryGdBackground(GdImage $gd): int
     return $transparent === false ? 0 : $transparent;
 }
 
+function galleryGdFlip(GdImage $gd, int $flip): GdImage
+{
+    imageflip($gd, $flip);
+    return $gd;
+}
+
 function galleryOrientGd(GdImage $gd, int $orientation): GdImage
 {
     if ($orientation === 1) {
@@ -710,9 +737,9 @@ function galleryOrientGd(GdImage $gd, int $orientation): GdImage
     }
     $bg = galleryGdBackground($gd);
     $rotated = match ($orientation) {
-        2 => imageflip($gd, IMG_FLIP_HORIZONTAL),
+        2 => galleryGdFlip($gd, IMG_FLIP_HORIZONTAL),
         3 => imagerotate($gd, 180, $bg),
-        4 => imageflip($gd, IMG_FLIP_VERTICAL),
+        4 => galleryGdFlip($gd, IMG_FLIP_VERTICAL),
         5 => galleryGdRotateFlip($gd, 90, IMG_FLIP_VERTICAL),   // transpose
         6 => imagerotate($gd, -90, $bg),
         7 => galleryGdRotateFlip($gd, 90, IMG_FLIP_HORIZONTAL), // transverse
@@ -798,7 +825,7 @@ function galleryPruneThumbs(string $thumbsDir, array $liveIds): void
         if (!str_ends_with($entry, '.webp') && !$isSpec && !$isTmp) {
             continue;
         }
-        $id = preg_replace('/_(thumb|display)\.webp(?:\.spec|\.tmp)?$/', '', $entry);
+        $id = preg_replace('/_(thumb|display)\.webp(?:\.spec\.tmp|\.spec|\.tmp)?$/', '', $entry);
         if ($id !== null && $id !== $entry && !isset($liveIds[$id])) {
             @unlink($thumbsDir . '/' . $entry);
         }

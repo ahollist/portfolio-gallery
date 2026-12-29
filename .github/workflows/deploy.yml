@@ -46,6 +46,11 @@ jobs:
             echo "::error::PORTFOLIO_PATH must be a single safe path segment such as 'portfolio' or 'photos'."
             exit 1
           fi
+          case "$PORTFOLIO_PATH" in
+            apps|about|blog|assets|pages|cgi-bin)
+              echo "::error::PORTFOLIO_PATH collides with a root/ directory."
+              exit 1 ;;
+          esac
 
       - name: Sync root landing site to web root via FTPS
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
@@ -66,7 +71,6 @@ jobs:
             **/.git*/**
             **/node_modules/**
             site.config.php
-            ${{ env.PORTFOLIO_PATH }}/**
             cgi-bin/**
             photos/**
             cache/**

@@ -237,11 +237,13 @@ $dump = function ($gd) {
     for ($y = 0; $y < imagesy($gd); $y++) for ($x = 0; $x < imagesx($gd); $x++) $out[] = imagecolorat($gd, $x, $y);
     return implode(',', $out);
 };
-echo $dump(galleryOrientGd($sentinel(), 5)) === '1,4,2,5,3,6'
+echo $dump(galleryOrientGd($sentinel(), 2)) === '3,2,1,6,5,4'
+    && $dump(galleryOrientGd($sentinel(), 4)) === '4,5,6,1,2,3'
+    && $dump(galleryOrientGd($sentinel(), 5)) === '1,4,2,5,3,6'
     && $dump(galleryOrientGd($sentinel(), 7)) === '6,3,5,2,4,1' ? 'ok' : 'bad';
 PHP;
     $orientResult = trim((string) shell_exec('php -r ' . escapeshellarg($orientProbe) . ' ' . escapeshellarg($tmp . '/api/gallery.php')));
-    check($orientResult === 'ok', 'GD EXIF orientations 5 and 7 match Imagick autoOrient');
+    check($orientResult === 'ok', 'GD EXIF orientations 2, 4, 5 and 7 match Imagick autoOrient');
 
     echo "Caching, invalidation & failure isolation\n";
     $galleryJson = $tmp . '/cache/gallery.json';
