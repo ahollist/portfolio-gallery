@@ -1,3 +1,5 @@
+[hidden] { display: none !important; }
+
 /* Structural tokens only. Palette variables live in assets/themes/*.css (drop-in). */
 :root {
   /* Density detents: 0 Tight, 1 Compact (default), 2 Balanced, 3 Spacious */

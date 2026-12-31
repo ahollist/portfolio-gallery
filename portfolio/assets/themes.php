@@ -46,7 +46,7 @@ foreach ($files as $path) {
         }
         $themes[] = ['name' => $name, 'label' => $label, 'preview' => $preview];
     } else {
-        echo '@import url("themes/' . rawurlencode($basename) . '");' . "\n";
+        echo '@import url("themes/' . rawurlencode($basename) . '?v=' . (string) filemtime($path) . '");' . "\n";
     }
 }
 

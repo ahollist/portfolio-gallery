@@ -59,7 +59,7 @@ function blogListPosts(string $postsDir): array
         $summary = trim((string) ($meta['summary'] ?? ''));
         if ($summary === '') {
             $first = trim(preg_replace('/^[#>*\-\s]+/m', '', $body) ?? '');
-            $summary = blogTruncate(preg_replace('/!?\[([^\]]*)\]\([^)]*\)/', '$1', $first) ?? '', 160);
+            $summary = blogTruncate(preg_replace(['/!?\[([^\]]*)\]\([^)]*\)/', '/\*\*([^*]+)\*\*/', '/\*([^*]+)\*/'], '$1', $first) ?? '', 160);
         }
         $mtime = (int) (filemtime($real) ?: 0);
         $posts[] = [
@@ -122,7 +122,7 @@ if ($postSlug !== '') {
 <?php rootLayoutHead($cfg, $pageTitle, $description, '/assets/blog.css?v=1'); ?>
 </head>
 <body <?php rootLayoutBodyAttrs($cfg); ?>>
-  <a class="home-link" href="/">← Home</a>
+  <a class="home-link" href="<?= siteEscape((string) ($cfg['meta']['homeHref'] ?? '/')) ?>"><?= siteEscape((string) ($cfg['text']['portfolio']['homeLabel'] ?? '← Home')) ?></a>
 <?php rootLayoutSettingsMenu(); ?>
 
   <div class="page">

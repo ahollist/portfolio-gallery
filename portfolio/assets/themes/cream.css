@@ -1,6 +1,7 @@
 /* Theme: Cream */
 /* Cream (default) — palette variables and swatch preview. */
 :root {
+  color-scheme: light;
   --bg: #f7f4ee;
   --surface: #ece7de;
   --ink: #221f1b;

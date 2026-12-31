@@ -2,11 +2,20 @@
 (() => {
   'use strict';
 
-  const DATA_BASE = 'https://raw.githubusercontent.com/aruljohn/popular-baby-names/master';
-  const ELO_START = 1500;
-  const ELO_K = 28;
-  const CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
-  const SHARE_TOP = 20;
+  const CONFIG = {
+    DATA_BASE: 'https://raw.githubusercontent.com/aruljohn/popular-baby-names/master',
+    SSA_MIN_YEAR: 1880, SSA_MAX_YEAR: 2025,
+    DEFAULT_START_YEAR: 1990, DEFAULT_END_YEAR: 2025, DEFAULT_POOL_SIZE: 50,
+    POOL_SIZES: [25, 50, 100, 200],
+    ELO_START: 1500, ELO_K: 28, ELO_DIVISOR: 400,
+    SHARE_TOP: 20, NAME_MAX_LEN: 40,
+    CACHE_TTL: 7 * 24 * 60 * 60 * 1000,
+    FETCH_CHUNK: 4, WINDOW_START: 0.25, WINDOW_END: 1, BIAS_START: 2,
+    RECENT_HISTORY: 6, FRESH_WINDOW: 2, ELO_DISTANCE_WEIGHT: 25,
+    RANKINGS_TOP: 30, STATS_TOP: 10, SHARE_CODE_MIN: 20, SHARE_CODE_MAX: 8000,
+    COPY_RESET_MS: 1600, NOTICE_HIDE_MS: 2600, NOTICE_FADE_MS: 400,
+    SESSION_KEY: 'babynames-session-v1', DATA_KEY_PREFIX: 'babynames-data-v1-',
+  };
   const FALLBACK = {
     boys: ['Liam','Noah','Oliver','Theodore','James','Henry','Mateo','Elijah','Lucas','William','Benjamin','Levi','Ezra','Sebastian','Jack','Daniel','Samuel','Michael','Ethan','Asher','John','Hudson','Luca','Leo','Elias','Owen','Alexander','Dylan','Julian','David','Joseph','Matthew','Luke','Jackson','Miles','Wyatt','Thomas','Isaac','Jacob','Mason','Gabriel','Anthony','Carter','Logan','Aiden','Caleb','Oscar','Nolan','Lincoln'],
     girls: ['Olivia','Emma','Amelia','Charlotte','Mia','Sophia','Isabella','Evelyn','Ava','Sofia','Camila','Harper','Luna','Eleanor','Violet','Aurora','Elizabeth','Eliana','Hazel','Maeve','Lily','Nora','Zoe','Mila','Aria','Layla','Riley','Natalie','Stella','Zara','Claire','Iris','Sadie','Ruby','Elena','Naomi','Quinn','Paisley','Ella','Scarlett','Grace','Vera','Freya','Sienna','Juniper','Ivy','Ada']
@@ -44,10 +53,9 @@
     analyticsBack: $('bn-analytics-back'),
   };
 
-  let noticeTimer = 0;
   const state = {
     view: 'setup', analyticsTab: 'rankings',
-    gender: 'boy', lastName: '', startYear: 1990, endYear: 2025, poolSize: 50,
+    gender: 'boy', lastName: '', startYear: CONFIG.DEFAULT_START_YEAR, endYear: CONFIG.DEFAULT_END_YEAR, poolSize: CONFIG.DEFAULT_POOL_SIZE,
     pool: [], results: {}, history: [], excluded: [],
     currentPair: null,
     offline: false, other: null,
@@ -68,22 +76,23 @@
   function writeJson(key, value) {
     safeSet(key, JSON.stringify(value));
   }
-  let mainNoticeTimer = 0;
-  function notice(text, autoFade = false) {
-    clearTimeout(mainNoticeTimer);
-    ui.notice.textContent = text || '';
-    ui.notice.hidden = !text;
-    ui.notice.classList.remove('is-fading');
+  const noticeTimers = { main: 0, modal: 0 };
+  function showNotice(el, slot, text, autoFade = false) {
+    clearTimeout(noticeTimers[slot]);
+    el.textContent = text || '';
+    el.hidden = !text;
+    el.classList.remove('is-fading');
     if (text && autoFade) {
-      mainNoticeTimer = setTimeout(() => {
-        ui.notice.classList.add('is-fading');
-        mainNoticeTimer = setTimeout(() => {
-          ui.notice.hidden = true;
-          ui.notice.classList.remove('is-fading');
-        }, 400);
-      }, 2600);
+      noticeTimers[slot] = setTimeout(() => {
+        el.classList.add('is-fading');
+        noticeTimers[slot] = setTimeout(() => {
+          el.hidden = true;
+          el.classList.remove('is-fading');
+        }, CONFIG.NOTICE_FADE_MS);
+      }, CONFIG.NOTICE_HIDE_MS);
     }
   }
+  const notice = (text, autoFade = false) => showNotice(ui.notice, 'main', text, autoFade);
   function fullName(name) {
     return state.lastName ? `${name} ${state.lastName}` : name;
   }
@@ -92,7 +101,7 @@
   }
   function resultFor(name) {
     if (!state.results[name]) {
-      state.results[name] = { elo: ELO_START, wins: 0, losses: 0, seen: 0, shown: 0, streak: 0, bestStreak: 0 };
+      state.results[name] = { elo: CONFIG.ELO_START, wins: 0, losses: 0, seen: 0, shown: 0, streak: 0, bestStreak: 0 };
     }
     return state.results[name];
   }
@@ -100,7 +109,7 @@
   /* ---- Data fetching & aggregation ---- */
 
   async function fetchYear(year) {
-    const url = `${DATA_BASE}/${year}/girl_boy_names_${year}.json`;
+    const url = `${CONFIG.DATA_BASE}/${year}/girl_boy_names_${year}.json`;
     const res = await fetch(url, { cache: 'force-cache' });
     if (!res.ok) throw new Error(`HTTP ${res.status} for ${year}`);
     const data = await res.json();
@@ -128,17 +137,17 @@
   }
 
   async function loadData(start, end) {
-    const key = `babynames-data-v1-${start}-${end}`;
+    const key = `${CONFIG.DATA_KEY_PREFIX}${start}-${end}`;
     const cached = readJson(key);
-    if (cached && Array.isArray(cached.boys) && Array.isArray(cached.girls) && Date.now() - cached.at < CACHE_TTL) {
+    if (cached && Array.isArray(cached.boys) && Array.isArray(cached.girls) && Date.now() - cached.at < CONFIG.CACHE_TTL) {
       return cached;
     }
     const years = [];
     for (let y = start; y <= end; y++) years.push(y);
     const boys = new Map();
     const girls = new Map();
-    for (let i = 0; i < years.length; i += 4) {
-      const chunk = await Promise.all(years.slice(i, i + 4).map(fetchYear));
+    for (let i = 0; i < years.length; i += CONFIG.FETCH_CHUNK) {
+      const chunk = await Promise.all(years.slice(i, i + CONFIG.FETCH_CHUNK).map(fetchYear));
       for (const data of chunk) {
         addYear(boys, data.boys);
         addYear(girls, data.girls);
@@ -185,7 +194,7 @@
 
   function pickWeighted(list, progress) {
     // Early on, strongly favor top-ranked names; flatten the bias over time.
-    const bias = 2 - progress;
+    const bias = CONFIG.BIAS_START - progress;
     const weights = list.map((_, i) => 1 / Math.pow(i + 1, bias));
     const total = weights.reduce((sum, w) => sum + w, 0);
     let target = Math.random() * total;
@@ -201,16 +210,16 @@
     if (ranked.length < 2) return null;
     const progress = Math.min(1, state.history.length / Math.max(1, state.pool.length * 3));
     // Active window grows from the top quarter of the pool to the whole pool.
-    const window = Math.min(ranked.length, Math.max(6, Math.round(ranked.length * (0.25 + 0.75 * progress))));
+    const window = Math.min(ranked.length, Math.max(6, Math.round(ranked.length * (CONFIG.WINDOW_START + (CONFIG.WINDOW_END - CONFIG.WINDOW_START) * progress))));
     const active = ranked.slice(0, window);
     const minShown = Math.min(...active.map((r) => r.shown));
     const fresh = active.filter((r) => r.shown <= minShown + 2);
     const first = pickWeighted(fresh, progress).name;
-    const recent = new Set(state.history.slice(-6).map((h) => pairKey(h.left, h.right)));
+    const recent = new Set(state.history.slice(-CONFIG.RECENT_HISTORY).map((h) => pairKey(h.left, h.right)));
     // Second pick stays close in current Elo so matchups track rank changes.
     const second = active
       .filter((r) => r.name !== first && !recent.has(pairKey(first, r.name)))
-      .sort((a, b) => (a.shown - b.shown) * 25 + Math.abs(a.elo - resultFor(first).elo) - Math.abs(b.elo - resultFor(first).elo))[0]
+      .sort((a, b) => (a.shown - b.shown) * CONFIG.ELO_DISTANCE_WEIGHT + Math.abs(a.elo - resultFor(first).elo) - Math.abs(b.elo - resultFor(first).elo))[0]
       || ranked.find((r) => r.name !== first);
     resultFor(first).shown += 1;
     resultFor(second.name).shown += 1;
@@ -222,8 +231,8 @@
     const b = resultFor(loser);
     const beforeLeft = { ...a };
     const beforeRight = { ...b };
-    const expected = 1 / (1 + Math.pow(10, (b.elo - a.elo) / 400));
-    const delta = Math.round(ELO_K * (1 - expected));
+    const expected = 1 / (1 + Math.pow(10, (b.elo - a.elo) / CONFIG.ELO_DIVISOR));
+    const delta = Math.round(CONFIG.ELO_K * (1 - expected));
     a.elo += delta;
     b.elo -= delta;
     a.wins += 1;
@@ -278,6 +287,7 @@
     if (!entry) return;
     state.excluded = state.excluded.filter((p) => p.name !== name);
     state.pool.push(entry);
+    ui.analyticsBack.hidden = state.view !== 'analytics' || state.pool.length < 2;
     saveSession();
     renderStats();
     notice('');
@@ -287,21 +297,7 @@
     if (state.view === 'compare') ui.compare.focus();
   }
 
-  function modalNotice(text) {
-    clearTimeout(noticeTimer);
-    ui.addNotice.textContent = text || '';
-    ui.addNotice.hidden = !text;
-    ui.addNotice.classList.remove('is-fading');
-    if (text) {
-      noticeTimer = setTimeout(() => {
-        ui.addNotice.classList.add('is-fading');
-        noticeTimer = setTimeout(() => {
-          ui.addNotice.hidden = true;
-          ui.addNotice.classList.remove('is-fading');
-        }, 400);
-      }, 2600);
-    }
-  }
+  const modalNotice = (text) => showNotice(ui.addNotice, 'modal', text, true);
 
   function currentEditablePool() {
     return state.view === 'confirm' ? state.confirmPool : state.pool;
@@ -335,15 +331,16 @@
   }
 
   function addRankedNames() {
-    const start = Math.max(1880, Math.min(2025, Number(ui.addStart.value) || state.startYear));
-    const end = Math.max(start, Math.min(2025, Number(ui.addEnd.value) || state.endYear));
-    const count = Number(ui.addCount.value) || 50;
+    const setup = state.view === 'confirm' && state.confirmSetup ? state.confirmSetup : state;
+    const start = Math.max(CONFIG.SSA_MIN_YEAR, Math.min(CONFIG.SSA_MAX_YEAR, Number(ui.addStart.value) || setup.startYear));
+    const end = Math.max(start, Math.min(CONFIG.SSA_MAX_YEAR, Number(ui.addEnd.value) || setup.endYear));
+    const count = Number(ui.addCount.value) || CONFIG.DEFAULT_POOL_SIZE;
     ui.addYears.disabled = true;
     ui.addYears.textContent = 'Loading…';
     loadData(start, end)
       .then((data) => {
         if (ui.addModal.hidden) return;
-        const added = appendNames(buildPool(data, state.gender, count));
+        const added = appendNames(buildPool(data, setup.gender, count));
         modalNotice(added ? `Added ${added} ranked name${added === 1 ? '' : 's'} from ${start}–${end}.` : 'No new ranked names to add.');
       })
       .catch(() => { if (!ui.addModal.hidden) modalNotice(`Could not fetch ${start}–${end}. Try a smaller range or add typed names.`); })
@@ -355,9 +352,10 @@
 
   function addTypedNames() {
     const raw = ui.addCustom.value;
-    const parts = raw.split(/[\n,]+/).map((s) => s.trim().replace(/\s+/g, ' ').slice(0, 40));
+    const parts = raw.split(/[\n,]+/).map((s) => s.trim().replace(/\s+/g, ' ').slice(0, CONFIG.NAME_MAX_LEN));
     const valid = parts.filter((name) => /^[\p{L}][\p{L}\s'’-]*$/u.test(name));
-    const added = appendNames(valid.map((name) => ({ name, bestRank: null, lean: state.gender === 'all' ? 'both' : state.gender })), false);
+    const gender = state.view === 'confirm' && state.confirmSetup ? state.confirmSetup.gender : state.gender;
+    const added = appendNames(valid.map((name) => ({ name, bestRank: null, lean: gender === 'all' ? 'both' : gender })), false);
     if (added) {
       ui.addCustom.value = '';
       modalNotice(`Added ${added} custom name${added === 1 ? '' : 's'}.`);
@@ -371,25 +369,29 @@
     if (app) app.inert = value;
   }
 
-  function openAddModal() {
+  let addModalOpener = null;
+  function openAddModal(opener) {
+    addModalOpener = opener || ui.addBtn;
     modalNotice('');
-    ui.addStart.value = String(state.startYear);
-    ui.addEnd.value = String(state.endYear);
+    const setup = state.view === 'confirm' && state.confirmSetup ? state.confirmSetup : state;
+    ui.addStart.value = String(setup.startYear);
+    ui.addEnd.value = String(setup.endYear);
     ui.addModal.hidden = false;
     setAppInert(true);
     ui.addStart.focus();
   }
 
   function closeAddModal() {
-    clearTimeout(noticeTimer);
+    clearTimeout(noticeTimers.modal);
     ui.addModal.hidden = true;
     setAppInert(false);
-    ui.addBtn.focus();
+    if (addModalOpener && !addModalOpener.hidden) addModalOpener.focus();
+    else focusCompare();
   }
 
   function rankings() {
     return state.pool
-      .map((p) => ({ ...p, ...(state.results[p.name] || { elo: ELO_START, wins: 0, losses: 0, seen: 0, shown: 0, streak: 0, bestStreak: 0 }) }))
+      .map((p) => ({ ...p, ...(state.results[p.name] || { elo: CONFIG.ELO_START, wins: 0, losses: 0, seen: 0, shown: 0, streak: 0, bestStreak: 0 }) }))
       .sort((a, b) => b.elo - a.elo || b.wins - a.wins || (a.seed ?? 0) - (b.seed ?? 0) || a.name.localeCompare(b.name));
   }
 
@@ -423,6 +425,7 @@
     state.pool = state.pool.filter((p) => p.name !== name);
     state.excluded.push(entry);
     state.currentPair = null;
+    ui.analyticsBack.hidden = state.view !== 'analytics' || state.pool.length < 2;
     saveSession();
     showPair();
     renderPoolTab();
@@ -534,7 +537,7 @@
     const compared = ranked.filter((r) => r.seen > 0);
     ui.rankMeta.textContent = `${state.history.length} comparisons · ${compared.length} names seen`;
     ui.rankList.replaceChildren();
-    ranked.slice(0, 30).forEach((r, i) => {
+    ranked.slice(0, CONFIG.RANKINGS_TOP).forEach((r, i) => {
       const li = document.createElement('li');
       const num = document.createElement('span');
       num.className = 'bn-rank-num';
@@ -566,7 +569,7 @@
   function renderStats() {
     const ranked = rankings();
     const seen = ranked.filter((r) => r.seen > 0);
-    const top = ranked.slice(0, 10);
+    const top = ranked.slice(0, CONFIG.STATS_TOP);
     const bestStreak = Math.max(0, ...seen.map((r) => r.bestStreak || 0));
     const initials = {};
     let lengthSum = 0;
@@ -628,7 +631,7 @@
   /* ---- Share codes ---- */
 
   function topCompared() {
-    return rankings().filter((r) => r.seen > 0).slice(0, SHARE_TOP);
+    return rankings().filter((r) => r.seen > 0).slice(0, CONFIG.SHARE_TOP);
   }
 
   function encodeCode() {
@@ -644,7 +647,7 @@
 
   function decodeCode(code) {
     const clean = String(code || '').replace(/\s+/g, '');
-    if (!/^[A-Za-z0-9_-]+$/.test(clean) || clean.length < 20 || clean.length > 8000) {
+    if (!/^[A-Za-z0-9_-]+$/.test(clean) || clean.length < CONFIG.SHARE_CODE_MIN || clean.length > CONFIG.SHARE_CODE_MAX) {
       throw new Error('Invalid share code');
     }
     const base64 = clean.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - clean.length % 4) % 4);
@@ -656,9 +659,9 @@
     }
     return {
       gender: data.g,
-      lastName: String(data.l || '').slice(0, 40),
-      comparisons: Number(data.c) || 0,
-      names: data.r.slice(0, SHARE_TOP).filter((n) => typeof n === 'string').map((n) => n.slice(0, 40)),
+      lastName: String(data.l || '').slice(0, CONFIG.NAME_MAX_LEN),
+      comparisons: Math.max(0, Math.floor(Number(data.c) || 0)),
+      names: data.r.slice(0, CONFIG.SHARE_TOP).filter((n) => typeof n === 'string').map((n) => n.slice(0, CONFIG.NAME_MAX_LEN)),
     };
   }
 
@@ -726,6 +729,7 @@
     if (state.other) compareWith(state.other);
   }
 
+  let copyResetTimer = 0;
   async function copyText(text, button) {
     let ok = false;
     try {
@@ -752,13 +756,14 @@
       ui.manualLink.textContent = text;
       ui.manualLink.hidden = false;
     }
-    setTimeout(() => { button.textContent = button.dataset.originalLabel; }, 1600);
+    clearTimeout(copyResetTimer);
+    copyResetTimer = setTimeout(() => { button.textContent = button.dataset.originalLabel; }, CONFIG.COPY_RESET_MS);
   }
 
   /* ---- Session persistence ---- */
 
   function savedSession() {
-    const saved = readJson('babynames-session-v1');
+    const saved = readJson(CONFIG.SESSION_KEY);
     return saved && Array.isArray(saved.pool) && saved.pool.length && Array.isArray(saved.history) ? saved : null;
   }
 
@@ -778,15 +783,15 @@
   }
 
   function restoreSession() {
-    const saved = readJson('babynames-session-v1');
+    const saved = readJson(CONFIG.SESSION_KEY);
     if (!saved || !Array.isArray(saved.pool) || !saved.pool.length || !Array.isArray(saved.history)) return false;
     saved.pool.forEach((p, i) => { if (typeof p.seed !== 'number') p.seed = i; });
     Object.assign(state, {
       gender: ['boy', 'girl', 'all'].includes(saved.gender) ? saved.gender : 'boy',
-      lastName: String(saved.lastName || '').slice(0, 40),
-      startYear: Number(saved.startYear) || 1990,
-      endYear: Number(saved.endYear) || 2025,
-      poolSize: Number(saved.poolSize) || 50,
+      lastName: String(saved.lastName || '').slice(0, CONFIG.NAME_MAX_LEN),
+      startYear: Number(saved.startYear) || CONFIG.DEFAULT_START_YEAR,
+      endYear: Number(saved.endYear) || CONFIG.DEFAULT_END_YEAR,
+      poolSize: Number(saved.poolSize) || CONFIG.DEFAULT_POOL_SIZE,
       pool: saved.pool, results: saved.results || {}, history: saved.history,
       excluded: Array.isArray(saved.excluded) ? saved.excluded : [],
       currentPair: saved.currentPair || null,
@@ -809,14 +814,14 @@
 
   function readSetup() {
     const radio = ui.gender();
-    const start = Math.max(1880, Math.min(2025, Number(ui.startYear.value) || 1990));
-    const end = Math.max(start, Math.min(2025, Number(ui.endYear.value) || 2025));
+    const start = Math.max(CONFIG.SSA_MIN_YEAR, Math.min(CONFIG.SSA_MAX_YEAR, Number(ui.startYear.value) || CONFIG.DEFAULT_START_YEAR));
+    const end = Math.max(start, Math.min(CONFIG.SSA_MAX_YEAR, Number(ui.endYear.value) || CONFIG.DEFAULT_END_YEAR));
     return {
       gender: radio ? radio.value : 'boy',
-      lastName: ui.last.value.trim().slice(0, 40),
+      lastName: ui.last.value.trim().slice(0, CONFIG.NAME_MAX_LEN),
       startYear: start,
       endYear: end,
-      poolSize: Number(ui.pool.value) || 50,
+      poolSize: Number(ui.pool.value) || CONFIG.DEFAULT_POOL_SIZE,
     };
   }
 
@@ -859,9 +864,9 @@
       state.other = decodeCode(code);
       if (state.view !== 'analytics') showView('analytics');
       showTab('share');
-      notice(successMessage || '');
+      notice(successMessage || '', Boolean(successMessage));
     } catch (err) {
-      notice(err.message || 'That share code could not be read.');
+      notice(err.message || 'That share code could not be read.', true);
     }
   }
 
@@ -873,8 +878,8 @@
     ui.start.addEventListener('click', startComparison);
     ui.confirmStart.addEventListener('click', confirmStartSession);
     ui.confirmBack.addEventListener('click', () => showView('setup'));
-    ui.confirmAdd.addEventListener('click', openAddModal);
-    ui.poolAdd.addEventListener('click', openAddModal);
+    ui.confirmAdd.addEventListener('click', () => openAddModal(ui.confirmAdd));
+    ui.poolAdd.addEventListener('click', () => openAddModal(ui.poolAdd));
     ui.resumeSession.addEventListener('click', () => restoreSession());
     ui.loadCode.addEventListener('click', () => {
       ui.codeBox.open = true;
@@ -908,7 +913,7 @@
       copyText(url.toString(), ui.copyLink);
     });
     ui.compareCode.addEventListener('click', () => loadSharedCode(ui.otherCode.value));
-    ui.addBtn.addEventListener('click', openAddModal);
+    ui.addBtn.addEventListener('click', () => openAddModal(ui.addBtn));
     ui.addClose.addEventListener('click', closeAddModal);
     ui.addModal.addEventListener('click', (event) => { if (event.target === ui.addModal) closeAddModal(); });
     ui.addYears.addEventListener('click', addRankedNames);
@@ -941,6 +946,29 @@
     });
   }
 
+  function syncConfigToMarkup() {
+    for (const input of [ui.startYear, ui.endYear, ui.addStart, ui.addEnd]) {
+      if (input) {
+        input.min = String(CONFIG.SSA_MIN_YEAR);
+        input.max = String(CONFIG.SSA_MAX_YEAR);
+      }
+    }
+    if (ui.last) ui.last.maxLength = CONFIG.NAME_MAX_LEN;
+    if (ui.addCustom) ui.addCustom.maxLength = CONFIG.NAME_MAX_LEN * 5;
+    for (const select of [ui.pool, ui.addCount]) {
+      if (!select) continue;
+      select.replaceChildren();
+      for (const size of CONFIG.POOL_SIZES) {
+        const option = document.createElement('option');
+        option.value = String(size);
+        option.textContent = String(size);
+        option.selected = size === CONFIG.DEFAULT_POOL_SIZE;
+        select.append(option);
+      }
+    }
+  }
+
+  syncConfigToMarkup();
   bindEvents();
   updateResumeButton();
   let sharedCode = '';

@@ -43,20 +43,8 @@ jobs:
       - name: JavaScript syntax
         run: find portfolio root scripts -name '*.js' -print0 | xargs -0 -n1 node --check
 
-      - name: Backend smoke tests
+      - name: Smoke tests (PHP)
         run: php scripts/smoke_test.php
 
-      - name: Landing page smoke tests
-        run: php scripts/root_smoke_test.php
-
-      - name: Frontend behavior tests
-        run: node scripts/frontend_test.js
-
-      - name: Baby Names app tests
-        run: node scripts/baby_names_test.js
-
-      - name: Responsive & theming tests
-        run: node scripts/responsive_test.js
-
-      - name: Consistency & duplication checks
-        run: node scripts/consistency_test.js
+      - name: Site tests (JS)
+        run: node scripts/site_test.js

@@ -6,28 +6,18 @@
 (() => {
   'use strict';
 
-  // Keep GLIDE_MS in sync with --dur-glide in assets/styles.css.
-  const GLIDE_MS = 220;
-  const densityDetents = ['tight', 'compact', 'balanced', 'spacious'];
-  const glideTimers = new WeakMap();
+  const prefs = window.PortfolioPrefs;
+  const KEYS = prefs ? prefs.KEYS : { THEME: 'portfolio-theme', DENSITY: 'portfolio-density' };
+  const DENSITIES = prefs ? prefs.DENSITIES : ['tight', 'compact', 'balanced', 'spacious'];
+  const getPref = prefs ? prefs.getPref : (k, f = null) => { try { return localStorage.getItem(k) ?? f; } catch (_) { return f; } };
+  const setPref = prefs ? prefs.setPref : (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+  const removePref = prefs ? prefs.removePref : (k) => { try { localStorage.removeItem(k); } catch (_) {} };
 
-  function getPref(key, fallback = null) {
-    try {
-      return localStorage.getItem(key) ?? fallback;
-    } catch (_) {
-      return fallback;
-    }
-  }
-  function setPref(key, value) {
-    try {
-      localStorage.setItem(key, value);
-    } catch (_) { /* storage unavailable */ }
-  }
-  function removePref(key) {
-    try {
-      localStorage.removeItem(key);
-    } catch (_) { /* storage unavailable */ }
-  }
+  // Read the glide duration from CSS so --dur-glide remains the single source.
+  const cssGlide = typeof getComputedStyle === 'function'
+    ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dur-glide')) : NaN;
+  const GLIDE_MS = Number.isFinite(cssGlide) && cssGlide > 0 ? cssGlide : 220;
+  const glideTimers = new WeakMap();
 
   function setGlideOpen(classEl, hideEl, toggleEl, open) {
     toggleEl.setAttribute('aria-expanded', String(open));
@@ -88,21 +78,21 @@
       for (const swatch of swatches) {
         swatch.setAttribute('aria-pressed', String(swatch.getAttribute('data-theme') === name));
       }
-      if (persist) setPref('portfolio-theme', name);
+      if (persist) setPref(KEYS.THEME, name);
     }
 
     function applyDensity(index, persist = true) {
-      let i = densityDetents.indexOf(String(index));
+      let i = DENSITIES.indexOf(String(index));
       if (i < 0) {
         const numeric = Math.trunc(Number(index));
-        i = Number.isFinite(numeric) ? Math.min(densityDetents.length - 1, Math.max(0, numeric)) : 1;
+        i = Number.isFinite(numeric) ? Math.min(DENSITIES.length - 1, Math.max(0, numeric)) : 1;
       }
-      const name = densityDetents[i];
+      const name = DENSITIES[i];
       document.documentElement.setAttribute('data-density', name);
       el.slider.value = String(i);
       el.slider.setAttribute('aria-valuetext', name);
       el.label.textContent = name[0].toUpperCase() + name.slice(1);
-      if (persist) setPref('portfolio-density', String(i));
+      if (persist) setPref(KEYS.DENSITY, String(i));
     }
 
     function makeSwatch(theme) {
@@ -134,13 +124,15 @@
       if (!unique.length) return;
       swatches.length = 0;
       el.switcher.replaceChildren();
-      const selected = getPref('portfolio-theme') || document.documentElement.getAttribute('data-theme') || defaultTheme;
+      const selected = getPref(KEYS.THEME) || document.documentElement.getAttribute('data-theme') || defaultTheme;
       for (const theme of unique) {
         const button = makeSwatch(theme);
         swatches.push(button);
         el.switcher.append(button);
       }
       applyTheme(selected, false);
+      const stored = getPref(KEYS.THEME);
+      if (stored && !unique.some((t) => t.name === stored)) removePref(KEYS.THEME);
     }
 
     function setOpen(open) {
@@ -149,17 +141,17 @@
 
     function applyDefaults(defaults = {}) {
       if (defaults.theme) defaultTheme = defaults.theme;
-      if (densityDetents.includes(defaults.density)) defaultDensity = defaults.density;
-      applyTheme(getPref('portfolio-theme') || document.documentElement.getAttribute('data-theme') || defaultTheme, false);
-      applyDensity(getPref('portfolio-density') || defaultDensity, false);
+      if (DENSITIES.includes(defaults.density)) defaultDensity = defaults.density;
+      applyTheme(getPref(KEYS.THEME) || document.documentElement.getAttribute('data-theme') || defaultTheme, false);
+      applyDensity(getPref(KEYS.DENSITY) || defaultDensity, false);
     }
 
     window.addEventListener('storage', (event) => {
       if (!event) return;
-      if (event.key === 'portfolio-theme' || event.key === null) {
+      if (event.key === KEYS.THEME || event.key === null) {
         applyTheme(event.newValue || defaultTheme, false);
       }
-      if (event.key === 'portfolio-density' || event.key === null) {
+      if (event.key === KEYS.DENSITY || event.key === null) {
         applyDensity(event.newValue ?? defaultDensity, false);
       }
     });
@@ -182,8 +174,8 @@
     if (el.slider) {
       el.slider.addEventListener('input', () => applyDensity(el.slider.value));
     }
-    applyTheme(getPref('portfolio-theme') || document.documentElement.getAttribute('data-theme') || defaultTheme, false);
-    applyDensity(getPref('portfolio-density') || document.body?.dataset?.defaultDensity || defaultDensity, false);
+    applyTheme(getPref(KEYS.THEME) || document.documentElement.getAttribute('data-theme') || defaultTheme, false);
+    applyDensity(getPref(KEYS.DENSITY) || document.body?.dataset?.defaultDensity || defaultDensity, false);
 
     if (options.themesUrl) {
       fetch(options.themesUrl, { cache: 'no-cache' })

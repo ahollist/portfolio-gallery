@@ -594,7 +594,8 @@ function galleryParseGps(array $exif): ?array
     if (isset($exif['GPSAltitude'])) {
         $rawAlt = galleryExifFloat(is_array($exif['GPSAltitude']) ? reset($exif['GPSAltitude']) : $exif['GPSAltitude']);
         if ($rawAlt !== null) {
-            $below = isset($exif['GPSAltitudeRef']) && (int) $exif['GPSAltitudeRef'] === 1;
+            $refValue = is_array($exif['GPSAltitudeRef']) ? reset($exif['GPSAltitudeRef']) : ($exif['GPSAltitudeRef'] ?? null);
+            $below = $refValue !== false && (int) $refValue === 1;
             $alt = $below ? -$rawAlt : $rawAlt;
         }
     }
@@ -611,7 +612,7 @@ function galleryGpsCoordinate(mixed $dms, mixed $ref): ?float
         return null;
     }
     $decimal = $parts[0] + $parts[1] / 60 + $parts[2] / 3600;
-    $hemi = strtoupper((string) $ref);
+    $hemi = is_string($ref) ? strtoupper($ref) : '';
     if (in_array($hemi, ['S', 'W'], true)) {
         $decimal = -$decimal;
     }
@@ -682,7 +683,9 @@ function gallerySaveImagickVariant(Imagick $source, array $spec, string $outAbs)
             $clone->transformImageColorspace(Imagick::COLORSPACE_SRGB);
         }
         $clone->stripImage();
-        $clone->thumbnailImage($spec['maxWidth'], $spec['maxHeight'], true);
+        if ($clone->getImageWidth() > $spec['maxWidth'] || $clone->getImageHeight() > $spec['maxHeight']) {
+            $clone->thumbnailImage($spec['maxWidth'], $spec['maxHeight'], true);
+        }
         $clone->setImageFormat('webp');
         $clone->setImageCompressionQuality($spec['quality']);
         $tmp = $outAbs . '.tmp';

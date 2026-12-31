@@ -43,10 +43,10 @@ jobs:
       - name: Validate portfolio path
         run: |
           if [[ ! "$PORTFOLIO_PATH" =~ ^[A-Za-z0-9_-]+$ ]]; then
-            echo "::error::PORTFOLIO_PATH must be a single safe path segment such as 'portfolio' or 'photos'."
+            echo "::error::PORTFOLIO_PATH must be a single safe path segment such as 'portfolio' or 'gallery'."
             exit 1
           fi
-          case "$PORTFOLIO_PATH" in
+          case "${PORTFOLIO_PATH,,}" in
             apps|about|blog|assets|pages|cgi-bin)
               echo "::error::PORTFOLIO_PATH collides with a root/ directory."
               exit 1 ;;
