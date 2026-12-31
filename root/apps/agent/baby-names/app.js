@@ -46,7 +46,7 @@
     tabs: Array.from(document.querySelectorAll('.bn-tab')),
     panels: { rankings: $('bn-panel-rankings'), stats: $('bn-panel-stats'), pool: $('bn-panel-pool'), share: $('bn-panel-share') },
     rankMeta: $('bn-rank-meta'), rankList: $('bn-rank-list'),
-    stats: $('bn-stats'), closeList: $('bn-close-list'),
+    stats: $('bn-stats'), closeList: $('bn-close-list'), matchupHeading: $('bn-matchup-heading'),
     excludedWrap: $('bn-excluded-wrap'), excludedCount: $('bn-excluded-count'), excludedList: $('bn-excluded-list'),
     shareCode: $('bn-share-code'), manualLink: $('bn-manual-link'), copy: $('bn-copy'), copyLink: $('bn-copy-link'),
     otherCode: $('bn-other-code'), compareCode: $('bn-compare-code'), otherResults: $('bn-other-results'),
@@ -576,23 +576,23 @@
     const n = top.length;
     const bestStreak = Math.max(0, ...seen.map((r) => r.bestStreak || 0));
     const initials = {};
-    let lengthSum = 0;
     let boyLean = 0;
     let girlLean = 0;
     for (const r of top) {
       const letter = (r.name[0] || '?').toUpperCase();
       initials[letter] = (initials[letter] || 0) + 1;
-      lengthSum += r.name.length;
       if (r.lean === 'boy') boyLean += 1;
       if (r.lean === 'girl') girlLean += 1;
     }
     const initialTop = Object.entries(initials).sort((a, b) => b[1] - a[1])[0];
     const appearances = {};
+    const winners = new Set();
     let rankedPairs = 0;
     let upsets = 0;
     for (const h of state.history) {
       appearances[h.left] = (appearances[h.left] || 0) + 1;
       appearances[h.right] = (appearances[h.right] || 0) + 1;
+      winners.add(h.winner);
       const loser = h.winner === h.left ? h.right : h.left;
       const wRank = poolEntry(h.winner)?.bestRank;
       const lRank = poolEntry(loser)?.bestRank;
@@ -605,8 +605,8 @@
     ui.stats.replaceChildren(
       statCard(state.history.length, 'Comparisons'),
       statCard(seen.length, 'Names seen'),
+      statCard(winners.size, 'Unique winners'),
       statCard(bestStreak, 'Best streak'),
-      statCard(n ? (lengthSum / n).toFixed(1) : '—', `Avg top-${n || CONFIG.STATS_TOP} length`),
       statCard(initialTop ? `${initialTop[0]} (${initialTop[1]})` : '—', 'Top initial'),
       statCard(n ? `${boyLean}B / ${girlLean}G` : '—', `Top-${n || CONFIG.STATS_TOP} lean`),
       statCard(rankedPairs ? `${Math.round((upsets / rankedPairs) * 100)}%` : '—', 'SSA upset rate'),
@@ -614,21 +614,34 @@
     );
 
     ui.closeList.replaceChildren();
-    const close = state.history
-      .map((h) => ({
-        left: h.left, right: h.right, winner: h.winner,
-        diff: Math.abs((h.beforeLeft.elo) - (h.beforeRight.elo)),
-      }))
-      .sort((a, b) => a.diff - b.diff)
-      .slice(0, 5);
-    for (const c of close) {
+    const matches = state.history.map((h) => {
+      const loser = h.winner === h.left ? h.right : h.left;
+      const wRank = poolEntry(h.winner)?.bestRank;
+      const lRank = poolEntry(loser)?.bestRank;
+      return {
+        winner: h.winner, loser, wRank, lRank,
+        upsetGap: typeof wRank === 'number' && typeof lRank === 'number' ? wRank - lRank : 0,
+        eloGap: Math.abs(h.beforeLeft.elo - h.beforeRight.elo),
+      };
+    });
+    const upsetMatches = matches.filter((m) => m.upsetGap > 0).sort((a, b) => b.upsetGap - a.upsetGap).slice(0, 5);
+    const mode = upsetMatches.length ? 'upsets'
+      : matches.some((m) => m.eloGap > 0) ? 'elo' : 'recent';
+    ui.matchupHeading.textContent = mode === 'upsets' ? 'Biggest upsets'
+      : mode === 'elo' ? 'Biggest Elo swings' : 'Recent matchups';
+    const rows = mode === 'upsets' ? upsetMatches
+      : mode === 'elo' ? matches.slice().sort((a, b) => b.eloGap - a.eloGap).slice(0, 5)
+      : matches.slice(-5).reverse();
+    for (const m of rows) {
       const li = document.createElement('li');
-      li.textContent = `${c.left} vs ${c.right} → ${c.winner} (pre-match Elo gap ${c.diff})`;
+      const detail = mode === 'elo' ? ` (Elo gap ${m.eloGap})`
+        : typeof m.wRank === 'number' && typeof m.lRank === 'number' ? ` (SSA #${m.wRank} vs #${m.lRank})` : '';
+      li.textContent = `${m.winner} beat ${m.loser}${detail}`;
       ui.closeList.append(li);
     }
-    if (close.length === 0) {
+    if (rows.length === 0) {
       const li = document.createElement('li');
-      li.textContent = 'Compare a few names to see your closest matchups.';
+      li.textContent = 'Compare a few names to see notable matchups.';
       ui.closeList.append(li);
     }
     ui.excludedWrap.hidden = state.excluded.length === 0;
@@ -703,18 +716,18 @@
     const topTheirs = theirs.slice(0, limit);
     const overlap = topMine.filter((n) => topTheirs.includes(n)).length;
     const union = new Set([...topMine, ...topTheirs]).size;
-    const avgLen = (list) => list.length
-      ? (list.reduce((sum, n) => sum + n.length, 0) / list.length).toFixed(1) : '—';
+    const top3Limit = Math.min(3, limit);
+    const top3Overlap = topMine.slice(0, top3Limit).filter((n) => topTheirs.slice(0, top3Limit).includes(n)).length;
 
     const stats = document.createElement('div');
     stats.className = 'bn-stats';
     stats.append(
       statCard(limit ? `${overlap}/${limit}` : '—', `Top-${limit || CONFIG.STATS_TOP} agreement`),
+      statCard(top3Limit ? `${top3Overlap}/${top3Limit}` : '—', 'Top-3 agreement'),
       statCard(union ? `${Math.round((overlap / union) * 100)}%` : '—', 'Taste overlap'),
       statCard(shared.length, 'Shared favorites'),
       statCard(topMine[0] || '—', 'Your #1'),
-      statCard(topTheirs[0] || '—', 'Their #1'),
-      statCard(`${avgLen(topMine)} / ${avgLen(topTheirs)}`, 'Avg length (you/them)')
+      statCard(topTheirs[0] || '—', 'Their #1')
     );
     box.append(stats);
 

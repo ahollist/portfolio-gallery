@@ -958,9 +958,33 @@ async function main() {
 
     app.tabs.find((t) => t.dataset.tab === 'stats').click();
     check(!$('bn-panel-stats').hidden && $('bn-stats').children.length === 8
-      && $('bn-stats').textContent.includes('SSA upset rate') && $('bn-stats').textContent.includes('Most compared'),
-      'stats tab renders comparison, streak, upset, and pool stat cards');
-    check($('bn-close-list').children.length > 0, 'closest matchups listed');
+      && $('bn-stats').textContent.includes('SSA upset rate') && $('bn-stats').textContent.includes('Unique winners')
+      && !$('bn-stats').textContent.includes('Avg top-'),
+      'stats tab renders comparison, winner, upset, and pool stat cards');
+    check($('bn-close-list').children.length > 0
+      && /(Biggest upsets|Biggest Elo swings|Recent matchups)/.test($('bn-matchup-heading').textContent)
+      && !$('bn-close-list').textContent.includes('Elo gap 0'),
+      'notable matchups listed instead of 0-gap closest matchups');
+    const upsetStore = new Map([['babynames-session-v1', JSON.stringify({
+      view: 'analytics', analyticsTab: 'stats', gender: 'boy', lastName: '',
+      startYear: 2020, endYear: 2021, poolSize: 50,
+      pool: [
+        { name: 'Liam', bestRank: 1, lean: 'boy', seed: 0 },
+        { name: 'Noah', bestRank: 2, lean: 'boy', seed: 1 },
+      ],
+      results: {},
+      history: [{
+        left: 'Noah', right: 'Liam', winner: 'Noah',
+        beforeLeft: { elo: 1500, wins: 0, losses: 0, seen: 0, streak: 0, bestStreak: 0 },
+        beforeRight: { elo: 1500, wins: 0, losses: 0, seen: 0, streak: 0, bestStreak: 0 },
+      }],
+      excluded: [],
+    })]]);
+    const upsetApp = boot({ fetchImpl: mockFetch, store: upsetStore });
+    check(upsetApp.$('bn-matchup-heading').textContent === 'Biggest upsets'
+      && upsetApp.$('bn-close-list').textContent.includes('Noah beat Liam (SSA #2 vs #1)')
+      && upsetApp.$('bn-stats').textContent.includes('100%'),
+      'upset matchups rank by SSA rank gap and drive the upset rate');
     check(!$('bn-excluded-wrap').hidden && $('bn-excluded-list').textContent.includes(firstRight),
       'excluded names are listed for review');
     $('bn-excluded-list').children[0].children[1].click();
@@ -1007,7 +1031,9 @@ async function main() {
     check(!shared.$('bn-other-results').hidden && shared.$('bn-other-results').textContent.includes('Their results'),
       'share code in URL renders friend comparison even with a saved local session');
     check(/Top-\d+ agreement/.test(shared.$('bn-other-results').textContent)
+      && shared.$('bn-other-results').textContent.includes('Top-3 agreement')
       && shared.$('bn-other-results').textContent.includes('Taste overlap')
+      && !shared.$('bn-other-results').textContent.includes('Avg length')
       && shared.$('bn-other-results').textContent.includes(decoded.r[0]),
       'friend comparison shows dynamic agreement stats and restored local results');
 
@@ -1513,7 +1539,8 @@ check(/var\(--(?:bg|surface|ink|muted|hairline|active),/.test(babyCss)
   && /\.bn-setup-btn\s*\{/.test(babyCss)
   && !/× removes/.test(babyHtml)
   && /<option value="25">25<\/option>/.test(babyHtml)
-  && !/SSA #/.test(babyJs)
+  && !/SSA #\d/.test(babyJs)
+  && /Biggest upsets/.test(babyJs)
   && /body\s*\{[^}]*font:\s*14px\/1\.5 var\(--font-sans/.test(babyCss)
   && !/bn-card-key/.test(babyHtml + babyCss)
   && !/\.bn-pair\s*\{\s*grid-template-columns:\s*1fr/.test(babyCss)
