@@ -85,7 +85,7 @@ function boot({ fetchImpl, store, href = 'http://localhost/apps/agent/baby-names
     n.attrs.set('name', 'gender');
     return n;
   });
-  const tabs = ['rankings', 'stats', 'share'].map((name) => {
+  const tabs = ['rankings', 'stats', 'pool', 'share'].map((name) => {
     const n = new FakeNode('button');
     n.dataset = { tab: name };
     return n;
@@ -158,7 +158,19 @@ function mockFetch(url) {
   $('bn-start').click();
   await flush();
   check(fetchCalls === 2, 'fetches one SSA JSON file per selected year');
-  check(!$('bn-compare').hidden && $('bn-setup').hidden, 'comparison screen shown after loading');
+  check(!$('bn-confirm').hidden && $('bn-confirm-list').children.length >= 4,
+    'setup flow shows a confirmation page with the candidate pool');
+  const confirmCount = $('bn-confirm-list').children.length;
+  $('bn-confirm-list').children[0].children[1].click();
+  check($('bn-confirm-list').children.length === confirmCount - 1, 'confirmation pool allows deleting names');
+  $('bn-confirm-add').click();
+  $('bn-add-custom').value = 'Zephyr';
+  $('bn-add-typed').click();
+  check($('bn-add-notice').textContent.includes('Added 1 custom name'),
+    'confirmation pool allows adding manual names');
+  $('bn-add-close').click();
+  $('bn-confirm-start').click();
+  check(!$('bn-compare').hidden && $('bn-setup').hidden, 'comparison screen shown after confirming pool');
   check($('bn-analytics-back').hidden, 'analytics back arrow is hidden during comparison');
   check($('bn-left-name').textContent.endsWith(' Smith') && $('bn-right-name').textContent.endsWith(' Smith'),
     'last name appended to both choices');
@@ -183,6 +195,14 @@ function mockFetch(url) {
     'x removes a name from the active pool');
   check(app.document.activeElement === $('bn-compare'),
     'focus moves to comparison view after x so arrow keys keep working');
+  check($('bn-notice').textContent.includes('removed from the pool'),
+    'excluding a name shows a short confirmation notice');
+  const leaderBeforeSkip = $('bn-leader').textContent;
+  const undoBeforeSkip = $('bn-undo').disabled;
+  $('bn-skip').click();
+  check($('bn-undo').disabled === undoBeforeSkip && $('bn-leader').textContent === leaderBeforeSkip
+    && $('bn-notice').textContent.includes('skipped'),
+    'skip changes the matchup without updating the comparison record');
   $('bn-undo').click();
   check(!$('bn-left-name').textContent.includes(firstRight) && !$('bn-right-name').textContent.includes(firstRight),
     'undo after an exclusion does not resurrect the excluded name');
@@ -221,14 +241,25 @@ function mockFetch(url) {
   check($('bn-rank-list').textContent.includes(firstRight), 'restoring an excluded name returns it to the pool');
   app.tabs.find((t) => t.dataset.tab === 'stats').click();
 
+  app.tabs.find((t) => t.dataset.tab === 'pool').click();
+  const poolBefore = $('bn-pool-list').children.length;
+  check(!$('bn-panel-pool').hidden && poolBefore > 0, 'analytics Pool tab shows the current pool');
+  const poolDeletedName = $('bn-pool-list').children[0].children[0].textContent.replace(' Smith', '');
+  $('bn-pool-list').children[0].children[1].click();
+  check($('bn-pool-list').children.length === poolBefore - 1 && $('bn-notice').textContent.includes('removed from the pool'),
+    'Pool tab can delete names from the active pool');
+  $('bn-pool-add').click();
+  check(!$('bn-add-modal').hidden, 'Pool tab can open Add names dialog');
+  $('bn-add-close').click();
+
   app.tabs.find((t) => t.dataset.tab === 'share').click();
   const code = $('bn-share-code').value;
   check(code.length > 20 && /^[A-Za-z0-9_-]+$/.test(code), 'share code generated in URL-safe form');
   const b64 = code.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - code.length % 4) % 4);
   const decoded = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))));
   check(decoded.v === 1 && decoded.g === 'boy' && decoded.l === 'Smith'
-    && decoded.c === 1 && decoded.r[0] === finalLeft.replace(' Smith', ''),
-    'share code payload contains session setup and current top-ranked name');
+    && decoded.c === 1 && decoded.r.length > 0 && !decoded.r.includes(poolDeletedName),
+    'share code payload contains session setup and current top-ranked names');
 
   $('bn-setup-btn').click();
   check(!$('bn-setup').hidden && !$('bn-resume-session').hidden,
@@ -247,7 +278,7 @@ function mockFetch(url) {
   check(!shared.$('bn-other-results').hidden && shared.$('bn-other-results').textContent.includes('Their results'),
     'share code in URL renders friend comparison even with a saved local session');
   check(shared.$('bn-other-results').textContent.includes('Top-10 agreement')
-    && shared.$('bn-other-results').textContent.includes(finalLeft.replace(' Smith', '')),
+    && shared.$('bn-other-results').textContent.includes(decoded.r[0]),
     'friend comparison shows agreement stats and restored local results');
 
   const offline = boot({
@@ -255,6 +286,7 @@ function mockFetch(url) {
   });
   offline.$('bn-start').click();
   await flush();
+  offline.$('bn-confirm-start').click();
   check(!offline.$('bn-compare').hidden && offline.$('bn-notice').textContent.includes('sample list'),
     'failed live fetch falls back to built-in sample list');
 
@@ -265,6 +297,7 @@ function mockFetch(url) {
   const big = boot({ fetchImpl: bigFetch, store: new Map() });
   big.$('bn-start').click();
   await flush();
+  big.$('bn-confirm-start').click();
   const rankOf = (text) => Number((text.match(/Rank(\d+)/) || [])[1] || 99);
   check(rankOf(big.$('bn-left-name').textContent) <= 8 && rankOf(big.$('bn-right-name').textContent) <= 8,
     'first matchups are drawn from the top quarter of ranked names');
@@ -281,6 +314,7 @@ function mockFetch(url) {
   const exhaust = boot({ fetchImpl: mockFetch, store: new Map() });
   exhaust.$('bn-start').click();
   await flush();
+  exhaust.$('bn-confirm-start').click();
   for (let i = 0; i < 5; i++) exhaust.$('bn-right-x').click();
   check(exhaust.$('bn-leader').textContent === 'Restore excluded names or start over'
     && exhaust.$('bn-notice').textContent.includes('Restore'),
@@ -289,6 +323,7 @@ function mockFetch(url) {
   const guard = boot({ fetchImpl: mockFetch, store: new Map() });
   guard.$('bn-start').click();
   await flush();
+  guard.$('bn-confirm-start').click();
   guard.$('bn-add-btn').click();
   check(guard.appNode.inert === true && !guard.$('bn-add-modal').hidden,
     'Add names dialog makes the background app inert');

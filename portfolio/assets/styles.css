@@ -811,7 +811,11 @@ html[data-tags="0"] body[data-page="portfolio"] .controls-viewport {
 }
 
 @media (max-width: 600px) {
-  .page { padding-top: 3.25rem; }
+  .home-link {
+    position: static;
+    margin: calc(0.85rem + env(safe-area-inset-top, 0px)) var(--space) 0;
+  }
+  .page { padding-top: var(--s-3); }
   .site-header { flex-wrap: wrap; }
   .site-social { margin-left: auto; }
   .site-title { font-size: clamp(1.85rem, 8vw, 2.35rem); }

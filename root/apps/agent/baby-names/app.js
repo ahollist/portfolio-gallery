@@ -15,7 +15,10 @@
   const ui = {
     subtitle: $('bn-subtitle'), notice: $('bn-notice'),
     setupBtn: $('bn-setup-btn'),
-    setup: $('bn-setup'), compare: $('bn-compare'), analytics: $('bn-analytics'),
+    setup: $('bn-setup'), confirm: $('bn-confirm'), compare: $('bn-compare'), analytics: $('bn-analytics'),
+    confirmSummary: $('bn-confirm-summary'), confirmList: $('bn-confirm-list'),
+    confirmAdd: $('bn-confirm-add'), confirmBack: $('bn-confirm-back'), confirmStart: $('bn-confirm-start'),
+    poolCount: $('bn-pool-count'), poolList: $('bn-pool-list'), poolAdd: $('bn-pool-add'),
     gender: () => document.querySelector('input[name="gender"]:checked'),
     last: $('bn-last'), preview: $('bn-preview'),
     startYear: $('bn-year-start'), endYear: $('bn-year-end'), pool: $('bn-pool'),
@@ -26,13 +29,13 @@
     leftX: $('bn-left-x'), rightX: $('bn-right-x'),
     leftName: $('bn-left-name'), rightName: $('bn-right-name'),
     leftMeta: $('bn-left-meta'), rightMeta: $('bn-right-meta'),
-    undo: $('bn-undo'), finish: $('bn-finish'),
+    undo: $('bn-undo'), finish: $('bn-finish'), skip: $('bn-skip'),
     addBtn: $('bn-add-btn'), addModal: $('bn-add-modal'), addClose: $('bn-add-close'),
     addStart: $('bn-add-start'), addEnd: $('bn-add-end'), addCount: $('bn-add-count'),
     addYears: $('bn-add-years'), addCustom: $('bn-add-custom'), addTyped: $('bn-add-typed'),
     addNotice: $('bn-add-notice'),
     tabs: Array.from(document.querySelectorAll('.bn-tab')),
-    panels: { rankings: $('bn-panel-rankings'), stats: $('bn-panel-stats'), share: $('bn-panel-share') },
+    panels: { rankings: $('bn-panel-rankings'), stats: $('bn-panel-stats'), pool: $('bn-panel-pool'), share: $('bn-panel-share') },
     rankMeta: $('bn-rank-meta'), rankList: $('bn-rank-list'),
     stats: $('bn-stats'), closeList: $('bn-close-list'),
     excludedWrap: $('bn-excluded-wrap'), excludedCount: $('bn-excluded-count'), excludedList: $('bn-excluded-list'),
@@ -48,6 +51,7 @@
     pool: [], results: {}, history: [], excluded: [],
     currentPair: null,
     offline: false, other: null,
+    confirmPool: [], confirmSetup: null,
   };
 
   function safeGet(key) {
@@ -64,9 +68,21 @@
   function writeJson(key, value) {
     safeSet(key, JSON.stringify(value));
   }
-  function notice(text) {
+  let mainNoticeTimer = 0;
+  function notice(text, autoFade = false) {
+    clearTimeout(mainNoticeTimer);
     ui.notice.textContent = text || '';
     ui.notice.hidden = !text;
+    ui.notice.classList.remove('is-fading');
+    if (text && autoFade) {
+      mainNoticeTimer = setTimeout(() => {
+        ui.notice.classList.add('is-fading');
+        mainNoticeTimer = setTimeout(() => {
+          ui.notice.hidden = true;
+          ui.notice.classList.remove('is-fading');
+        }, 400);
+      }, 2600);
+    }
   }
   function fullName(name) {
     return state.lastName ? `${name} ${state.lastName}` : name;
@@ -243,6 +259,18 @@
     showPair();
     saveSession();
     focusCompare();
+    if (state.pool.length >= 2) notice(`${entry.name} removed from the pool.`, true);
+  }
+
+  function skipPair() {
+    if (state.view !== 'compare' || !state.currentPair) return;
+    resultFor(state.currentPair[0]).shown = Math.max(0, resultFor(state.currentPair[0]).shown - 1);
+    resultFor(state.currentPair[1]).shown = Math.max(0, resultFor(state.currentPair[1]).shown - 1);
+    state.currentPair = null;
+    showPair();
+    saveSession();
+    focusCompare();
+    notice('Matchup skipped.', true);
   }
 
   function restoreName(name) {
@@ -275,22 +303,33 @@
     }
   }
 
+  function currentEditablePool() {
+    return state.view === 'confirm' ? state.confirmPool : state.pool;
+  }
+
   function appendNames(entries, skipExcluded = true) {
-    const seen = new Set(state.pool.map((p) => p.name.toLowerCase()));
-    if (skipExcluded) for (const p of state.excluded) seen.add(p.name.toLowerCase());
-    const base = state.pool.length;
+    const pool = currentEditablePool();
+    const seen = new Set(pool.map((p) => p.name.toLowerCase()));
+    if (skipExcluded && state.view !== 'confirm') {
+      for (const p of state.excluded) seen.add(p.name.toLowerCase());
+    }
+    const base = pool.length;
     let added = 0;
     for (const entry of entries) {
       const key = entry.name.toLowerCase();
       if (!key || seen.has(key)) continue;
       seen.add(key);
-      state.pool.push({ ...entry, seed: base + added });
+      pool.push({ ...entry, seed: base + added });
       added++;
     }
     if (added) {
-      state.currentPair = null;
-      saveSession();
-      showPair();
+      if (state.view === 'confirm') renderConfirm();
+      else {
+        state.currentPair = null;
+        saveSession();
+        showPair();
+        if (state.view === 'analytics' && state.analyticsTab === 'pool') renderPoolTab();
+      }
     }
     return added;
   }
@@ -354,11 +393,61 @@
       .sort((a, b) => b.elo - a.elo || b.wins - a.wins || (a.seed ?? 0) - (b.seed ?? 0) || a.name.localeCompare(b.name));
   }
 
+  function renderPoolRows(listEl, entries, lastName, onDelete) {
+    listEl.replaceChildren();
+    for (const entry of entries) {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.className = 'bn-pool-name';
+      name.textContent = lastName ? `${entry.name} ${lastName}` : entry.name;
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'bn-icon-btn';
+      remove.title = 'Remove from pool';
+      remove.setAttribute('aria-label', `Remove ${entry.name} from pool`);
+      remove.textContent = '×';
+      remove.addEventListener('click', () => onDelete(entry.name));
+      li.append(name, remove);
+      listEl.append(li);
+    }
+  }
+
+  function removePoolName(name) {
+    if (state.view === 'confirm') {
+      state.confirmPool = state.confirmPool.filter((p) => p.name !== name);
+      renderConfirm();
+      return;
+    }
+    const entry = state.pool.find((p) => p.name === name);
+    if (!entry) return;
+    state.pool = state.pool.filter((p) => p.name !== name);
+    state.excluded.push(entry);
+    state.currentPair = null;
+    saveSession();
+    showPair();
+    renderPoolTab();
+    if (state.pool.length >= 2) notice(`${name} removed from the pool.`, true);
+  }
+
+  function renderPoolTab() {
+    ui.poolCount.textContent = `(${state.pool.length})`;
+    renderPoolRows(ui.poolList, state.pool, state.lastName, removePoolName);
+  }
+
+  function renderConfirm() {
+    const s = state.confirmSetup;
+    ui.confirmSummary.textContent = s
+      ? `${genderLabel(s.gender)} · ${s.startYear}–${s.endYear} · ${state.confirmPool.length} names${s.lastName ? ` · ${s.lastName}` : ''}. Remove or add names before starting.`
+      : '';
+    renderPoolRows(ui.confirmList, state.confirmPool, s ? s.lastName : '', removePoolName);
+  }
+
   /* ---- Views & rendering ---- */
 
   function showView(view) {
     state.view = view;
     ui.setup.hidden = view !== 'setup';
+    ui.confirm.hidden = view !== 'confirm';
     ui.compare.hidden = view !== 'compare';
     ui.analytics.hidden = view !== 'analytics';
     ui.setupBtn.hidden = view === 'setup';
@@ -369,11 +458,14 @@
       ? `${genderLabel(state.gender)} · ${state.startYear}–${state.endYear} · ${state.pool.length} names`
       : view === 'analytics'
         ? 'Power rankings, stats, and share codes.'
-        : 'Two names at a time. Pick your favorite.';
+        : view === 'confirm'
+          ? 'Review your starting pool before comparing.'
+          : 'Two names at a time. Pick your favorite.';
     if (view === 'analytics') showTab(state.analyticsTab);
+    if (view === 'confirm') renderConfirm();
     if (view === 'compare') showPair();
     if (view === 'setup') updateResumeButton();
-    else if (view !== 'analytics' && state.pool.length) saveSession();
+    else if (view !== 'confirm' && view !== 'analytics' && state.pool.length) saveSession();
   }
 
   function showTab(tab) {
@@ -388,6 +480,7 @@
     }
     if (tab === 'rankings') renderRankings();
     if (tab === 'stats') renderStats();
+    if (tab === 'pool') renderPoolTab();
     if (tab === 'share') renderShare();
     if (state.pool.length) saveSession();
   }
@@ -707,7 +800,7 @@
     ui.endYear.value = String(state.endYear);
     ui.pool.value = String(state.poolSize);
     showView(saved.view === 'analytics' ? 'analytics' : 'compare');
-    showTab(['rankings', 'stats', 'share'].includes(saved.analyticsTab) ? saved.analyticsTab : 'rankings');
+    showTab(['rankings', 'stats', 'pool', 'share'].includes(saved.analyticsTab) ? saved.analyticsTab : 'rankings');
     if (state.offline) notice('Using the built-in sample list (live data was unavailable).');
     return true;
   }
@@ -729,25 +822,36 @@
 
   async function startComparison() {
     const setup = readSetup();
-    Object.assign(state, setup, { results: {}, history: [], excluded: [], currentPair: null, other: null });
-    ui.otherResults.hidden = true;
     notice('');
     ui.start.disabled = true;
     ui.start.textContent = 'Loading names…';
     try {
       const data = await loadData(setup.startYear, setup.endYear);
-      state.pool = buildPool(data, setup.gender, setup.poolSize);
+      state.confirmPool = buildPool(data, setup.gender, setup.poolSize);
       state.offline = false;
     } catch (err) {
       const data = fallbackData();
-      state.pool = buildPool(data, setup.gender, Math.min(setup.poolSize, data.boys.length + data.girls.length));
+      state.confirmPool = buildPool(data, setup.gender, Math.min(setup.poolSize, data.boys.length + data.girls.length));
       state.offline = true;
-      notice('Live rankings unavailable — using the built-in sample list.');
     }
     ui.start.disabled = false;
     ui.start.textContent = 'Start comparing';
+    state.confirmSetup = setup;
+    showView('confirm');
+    if (state.offline) notice('Live rankings unavailable — using the built-in sample list.');
+  }
+
+  function confirmStartSession() {
+    if (!state.confirmSetup || state.confirmPool.length < 2) return;
+    Object.assign(state, state.confirmSetup, {
+      pool: state.confirmPool, results: {}, history: [], excluded: [],
+      currentPair: null, other: null,
+    });
+    state.confirmPool = [];
+    state.confirmSetup = null;
+    ui.otherResults.hidden = true;
     showView('compare');
-    showPair();
+    saveSession();
   }
 
   function loadSharedCode(code, successMessage) {
@@ -767,6 +871,10 @@
       ui.preview.textContent = `Preview: ${name ? 'First ' + name : 'First Last'}`;
     });
     ui.start.addEventListener('click', startComparison);
+    ui.confirmStart.addEventListener('click', confirmStartSession);
+    ui.confirmBack.addEventListener('click', () => showView('setup'));
+    ui.confirmAdd.addEventListener('click', openAddModal);
+    ui.poolAdd.addEventListener('click', openAddModal);
     ui.resumeSession.addEventListener('click', () => restoreSession());
     ui.loadCode.addEventListener('click', () => {
       ui.codeBox.open = true;
@@ -777,6 +885,7 @@
     ui.right.addEventListener('click', () => choose('right'));
     ui.leftX.addEventListener('click', () => excludeName('left'));
     ui.rightX.addEventListener('click', () => excludeName('right'));
+    ui.skip.addEventListener('click', skipPair);
     ui.undo.addEventListener('click', undo);
     ui.finish.addEventListener('click', () => { showView('analytics'); showTab('rankings'); });
     ui.setupBtn.addEventListener('click', () => showView('setup'));
@@ -827,6 +936,7 @@
       if (key === 'arrowleft' || key === '1') { event.preventDefault(); choose('left'); }
       else if (key === 'arrowright' || key === '2') { event.preventDefault(); choose('right'); }
       else if (key === 'u') { event.preventDefault(); undo(); }
+      else if (key === 's') { event.preventDefault(); skipPair(); }
       else if (key === 'a') { event.preventDefault(); showView('analytics'); showTab('rankings'); }
     });
   }

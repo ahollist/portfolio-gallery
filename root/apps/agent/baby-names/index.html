@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Baby Names</title>
-  <link rel="stylesheet" href="app.css?v=2">
+  <link rel="stylesheet" href="app.css?v=3">
   <script src="/assets/app-theme.js?v=2"></script>
 </head>
 <body>
@@ -80,6 +80,20 @@
       </details>
     </section>
 
+    <!-- New-pool confirmation -->
+    <section class="bn-view" id="bn-confirm" hidden>
+      <h2 class="bn-section-title">Your starting pool</h2>
+      <p class="bn-help" id="bn-confirm-summary"></p>
+      <div class="bn-compare-actions">
+        <button type="button" class="bn-btn" id="bn-confirm-add">Add names</button>
+      </div>
+      <ul class="bn-pool-list" id="bn-confirm-list"></ul>
+      <div class="bn-compare-actions">
+        <button type="button" class="bn-btn" id="bn-confirm-back">Back to setup</button>
+        <button type="button" class="bn-btn bn-primary" id="bn-confirm-start">Start comparing</button>
+      </div>
+    </section>
+
     <!-- Compare -->
     <section class="bn-view" id="bn-compare" tabindex="-1" hidden>
       <div class="bn-toolbar">
@@ -115,6 +129,9 @@
             <button type="button" class="bn-x" id="bn-right-x" title="Remove from pool" aria-label="Remove name from pool">×</button>
           </div>
         </div>
+        <button type="button" class="bn-icon-btn bn-skip-btn" id="bn-skip" title="Skip matchup (S)" aria-label="Skip this matchup">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 4 4 4-4 4"/><path d="m9.5 4 4 4-4 4"/></svg>
+        </button>
       </div>
 
       <p class="bn-help bn-compare-hint">
@@ -128,6 +145,7 @@
       <nav class="bn-tabs" role="tablist" aria-label="Analytics sections">
         <button type="button" class="bn-tab" role="tab" id="bn-tab-rankings" data-tab="rankings" aria-controls="bn-panel-rankings" aria-selected="true">Power rankings</button>
         <button type="button" class="bn-tab" role="tab" id="bn-tab-stats" data-tab="stats" aria-controls="bn-panel-stats" aria-selected="false">Stats</button>
+        <button type="button" class="bn-tab" role="tab" id="bn-tab-pool" data-tab="pool" aria-controls="bn-panel-pool" aria-selected="false">Pool</button>
         <button type="button" class="bn-tab" role="tab" id="bn-tab-share" data-tab="share" aria-controls="bn-panel-share" aria-selected="false">Share &amp; compare</button>
       </nav>
 
@@ -148,6 +166,17 @@
           <h3 class="bn-section-title bn-subhead">Excluded names <span class="bn-meta" id="bn-excluded-count"></span></h3>
           <ul class="bn-close-list" id="bn-excluded-list"></ul>
         </div>
+      </div>
+
+      <div class="bn-tab-panel" role="tabpanel" id="bn-panel-pool" aria-labelledby="bn-tab-pool" hidden>
+        <div class="bn-analytics-head">
+          <h2 class="bn-section-title">Current pool</h2>
+          <span class="bn-meta" id="bn-pool-count"></span>
+        </div>
+        <div class="bn-compare-actions">
+          <button type="button" class="bn-btn" id="bn-pool-add">Add names</button>
+        </div>
+        <ul class="bn-pool-list" id="bn-pool-list"></ul>
       </div>
 
       <div class="bn-tab-panel" role="tabpanel" id="bn-panel-share" aria-labelledby="bn-tab-share" hidden>
@@ -225,6 +254,6 @@
       </div>
     </div>
   </div>
-  <script src="app.js?v=2" defer></script>
+  <script src="app.js?v=3" defer></script>
 </body>
 </html>

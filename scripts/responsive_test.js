@@ -123,7 +123,8 @@ const mobileBlock = css.match(/@media \(max-width: 600px\) \{([\s\S]*?)\n\}/);
 check(Boolean(mobileBlock), 'mobile breakpoint present');
 if (mobileBlock) {
   const m = mobileBlock[1];
-  check(/\.page \{ padding-top: 3\.25rem; \}/.test(m), 'mobile top padding clears the fixed settings button');
+  check(/\.home-link \{\s*position:\s*static/.test(m) && /\.page \{ padding-top: var\(--s-3\); \}/.test(m),
+    'mobile home link scrolls with content so it never overlaps app elements');
   check(/minmax\(120px, 1fr\)/.test(m), 'mobile grid uses smaller columns');
   check(/width:\s*min\(250px,\s*calc\(100vw - var\(--s-4\) - env\(safe-area-inset-right/.test(m), 'mobile Info panel fits narrow viewport');
 }
