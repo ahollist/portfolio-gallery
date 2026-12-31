@@ -99,6 +99,9 @@
   function genderLabel(g) {
     return g === 'boy' ? 'Boy' : g === 'girl' ? 'Girl' : 'Unsure';
   }
+  function poolEntry(name) {
+    return state.pool.find((p) => p.name === name);
+  }
   function resultFor(name) {
     if (!state.results[name]) {
       state.results[name] = { elo: CONFIG.ELO_START, wins: 0, losses: 0, seen: 0, shown: 0, streak: 0, bestStreak: 0 };
@@ -535,9 +538,9 @@
   function renderRankings() {
     const ranked = rankings();
     const compared = ranked.filter((r) => r.seen > 0);
-    ui.rankMeta.textContent = `${state.history.length} comparisons · ${compared.length} names seen`;
+    ui.rankMeta.textContent = `${state.history.length} comparisons · ${compared.length} names seen${compared.length > CONFIG.RANKINGS_TOP ? ` (top ${CONFIG.RANKINGS_TOP})` : ''}`;
     ui.rankList.replaceChildren();
-    ranked.slice(0, CONFIG.RANKINGS_TOP).forEach((r, i) => {
+    compared.slice(0, CONFIG.RANKINGS_TOP).forEach((r, i) => {
       const li = document.createElement('li');
       const num = document.createElement('span');
       num.className = 'bn-rank-num';
@@ -547,7 +550,7 @@
       name.textContent = fullName(r.name) + (state.gender === 'all' && r.lean !== 'both' ? ` (${r.lean})` : '');
       const score = document.createElement('span');
       score.className = 'bn-rank-score';
-      score.textContent = r.seen ? `${r.elo} · ${r.wins}-${r.losses}` : 'not seen';
+      score.textContent = `${r.elo} · ${r.wins}-${r.losses}`;
       li.append(num, name, score);
       ui.rankList.append(li);
     });
@@ -569,7 +572,8 @@
   function renderStats() {
     const ranked = rankings();
     const seen = ranked.filter((r) => r.seen > 0);
-    const top = ranked.slice(0, CONFIG.STATS_TOP);
+    const top = seen.slice(0, CONFIG.STATS_TOP);
+    const n = top.length;
     const bestStreak = Math.max(0, ...seen.map((r) => r.bestStreak || 0));
     const initials = {};
     let lengthSum = 0;
@@ -583,13 +587,30 @@
       if (r.lean === 'girl') girlLean += 1;
     }
     const initialTop = Object.entries(initials).sort((a, b) => b[1] - a[1])[0];
+    const appearances = {};
+    let rankedPairs = 0;
+    let upsets = 0;
+    for (const h of state.history) {
+      appearances[h.left] = (appearances[h.left] || 0) + 1;
+      appearances[h.right] = (appearances[h.right] || 0) + 1;
+      const loser = h.winner === h.left ? h.right : h.left;
+      const wRank = poolEntry(h.winner)?.bestRank;
+      const lRank = poolEntry(loser)?.bestRank;
+      if (typeof wRank === 'number' && typeof lRank === 'number') {
+        rankedPairs++;
+        if (wRank > lRank) upsets++;
+      }
+    }
+    const mostCompared = Object.entries(appearances).sort((a, b) => b[1] - a[1])[0];
     ui.stats.replaceChildren(
       statCard(state.history.length, 'Comparisons'),
       statCard(seen.length, 'Names seen'),
       statCard(bestStreak, 'Best streak'),
-      statCard(top.length ? (lengthSum / top.length).toFixed(1) : '—', 'Avg top-10 length'),
+      statCard(n ? (lengthSum / n).toFixed(1) : '—', `Avg top-${n || CONFIG.STATS_TOP} length`),
       statCard(initialTop ? `${initialTop[0]} (${initialTop[1]})` : '—', 'Top initial'),
-      statCard(top.length ? `${boyLean}B / ${girlLean}G` : '—', 'Top-10 lean')
+      statCard(n ? `${boyLean}B / ${girlLean}G` : '—', `Top-${n || CONFIG.STATS_TOP} lean`),
+      statCard(rankedPairs ? `${Math.round((upsets / rankedPairs) * 100)}%` : '—', 'SSA upset rate'),
+      statCard(mostCompared ? `${mostCompared[0]} (${mostCompared[1]})` : '—', 'Most compared')
     );
 
     ui.closeList.replaceChildren();
@@ -677,17 +698,23 @@
     const mine = topCompared().map((r) => r.name);
     const theirs = other.names;
     const shared = mine.filter((n) => theirs.includes(n));
-    const topMine = mine.slice(0, 10);
-    const topTheirs = theirs.slice(0, 10);
+    const limit = Math.min(CONFIG.STATS_TOP, mine.length, theirs.length);
+    const topMine = mine.slice(0, limit);
+    const topTheirs = theirs.slice(0, limit);
     const overlap = topMine.filter((n) => topTheirs.includes(n)).length;
+    const union = new Set([...topMine, ...topTheirs]).size;
+    const avgLen = (list) => list.length
+      ? (list.reduce((sum, n) => sum + n.length, 0) / list.length).toFixed(1) : '—';
 
     const stats = document.createElement('div');
     stats.className = 'bn-stats';
     stats.append(
-      statCard(`${overlap}/10`, 'Top-10 agreement'),
+      statCard(limit ? `${overlap}/${limit}` : '—', `Top-${limit || CONFIG.STATS_TOP} agreement`),
+      statCard(union ? `${Math.round((overlap / union) * 100)}%` : '—', 'Taste overlap'),
       statCard(shared.length, 'Shared favorites'),
       statCard(topMine[0] || '—', 'Your #1'),
-      statCard(topTheirs[0] || '—', 'Their #1')
+      statCard(topTheirs[0] || '—', 'Their #1'),
+      statCard(`${avgLen(topMine)} / ${avgLen(topTheirs)}`, 'Avg length (you/them)')
     );
     box.append(stats);
 
@@ -715,7 +742,7 @@
     sharedNote.className = 'bn-help';
     sharedNote.textContent = shared.length
       ? `You both love: ${shared.slice(0, 8).join(', ')}.`
-      : 'No shared favorites in the top 20 yet — very different taste!';
+      : `No shared favorites across the top ${Math.min(CONFIG.SHARE_TOP, mine.length, theirs.length)} — very different taste!`;
     box.append(sharedNote);
     ui.otherResults.append(box);
     ui.otherResults.hidden = false;

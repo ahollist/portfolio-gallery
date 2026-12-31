@@ -951,22 +951,28 @@ async function main() {
     const topRow = $('bn-rank-list').children[0];
     check(Boolean(topRow) && topRow.textContent.includes(finalLeft), 'winner of the latest choice leads power rankings');
     check(!$('bn-rank-list').textContent.includes(firstRight), 'excluded name does not appear in rankings');
-    check($('bn-rank-list').textContent.includes('Rowan'), 'added custom names appear in rankings');
+
     check($('bn-rank-meta').textContent.includes('1 comparison'), 'rankings show comparison count');
+    check($('bn-rank-list').children.length === 2 && !$('bn-rank-list').textContent.includes('not seen'),
+      'power rankings show only the compared names in rank order');
 
     app.tabs.find((t) => t.dataset.tab === 'stats').click();
-    check(!$('bn-panel-stats').hidden && $('bn-stats').children.length === 6, 'stats tab renders stat cards');
+    check(!$('bn-panel-stats').hidden && $('bn-stats').children.length === 8
+      && $('bn-stats').textContent.includes('SSA upset rate') && $('bn-stats').textContent.includes('Most compared'),
+      'stats tab renders comparison, streak, upset, and pool stat cards');
     check($('bn-close-list').children.length > 0, 'closest matchups listed');
     check(!$('bn-excluded-wrap').hidden && $('bn-excluded-list').textContent.includes(firstRight),
       'excluded names are listed for review');
     $('bn-excluded-list').children[0].children[1].click();
     app.tabs.find((t) => t.dataset.tab === 'rankings').click();
-    check($('bn-rank-list').textContent.includes(firstRight), 'restoring an excluded name returns it to the pool');
+    app.tabs.find((t) => t.dataset.tab === 'pool').click();
+    check($('bn-pool-list').textContent.includes(firstRight), 'restoring an excluded name returns it to the pool');
     app.tabs.find((t) => t.dataset.tab === 'stats').click();
 
     app.tabs.find((t) => t.dataset.tab === 'pool').click();
     const poolBefore = $('bn-pool-list').children.length;
-    check(!$('bn-panel-pool').hidden && poolBefore > 0, 'analytics Pool tab shows the current pool');
+    check(!$('bn-panel-pool').hidden && poolBefore > 0 && $('bn-pool-list').textContent.includes('Rowan'),
+      'analytics Pool tab shows the current pool including added custom names');
     const poolDeletedName = $('bn-pool-list').children[0].children[0].textContent.replace(' Smith', '');
     $('bn-pool-list').children[0].children[1].click();
     check($('bn-pool-list').children.length === poolBefore - 1 && $('bn-notice').textContent.includes('removed from the pool'),
@@ -1000,9 +1006,10 @@ async function main() {
     });
     check(!shared.$('bn-other-results').hidden && shared.$('bn-other-results').textContent.includes('Their results'),
       'share code in URL renders friend comparison even with a saved local session');
-    check(shared.$('bn-other-results').textContent.includes('Top-10 agreement')
+    check(/Top-\d+ agreement/.test(shared.$('bn-other-results').textContent)
+      && shared.$('bn-other-results').textContent.includes('Taste overlap')
       && shared.$('bn-other-results').textContent.includes(decoded.r[0]),
-      'friend comparison shows agreement stats and restored local results');
+      'friend comparison shows dynamic agreement stats and restored local results');
 
     const offline = boot({
       fetchImpl: () => Promise.reject(new Error('offline')), store: new Map(),
