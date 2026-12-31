@@ -42,7 +42,10 @@ $paragraphs = $body !== '' ? preg_split('/\n\s*\n/', $body) ?: [] : [];
 <?php rootLayoutHead($cfg, $pageTitle, $description, '/assets/about.css?v=6'); ?>
 </head>
 <body <?php rootLayoutBodyAttrs($cfg); ?>>
-  <a class="home-link" href="<?= siteEscape((string) ($cfg['meta']['homeHref'] ?? '/')) ?>"><?= siteEscape((string) ($cfg['text']['portfolio']['homeLabel'] ?? '← Home')) ?></a>
+<?php $homeHref = (string) ($cfg['meta']['homeHref'] ?? '/'); ?>
+<?php if ($homeHref !== ''): ?>
+  <a class="home-link" href="<?= siteEscape($homeHref) ?>"><?= siteEscape((string) ($cfg['text']['portfolio']['homeLabel'] ?? '← Home')) ?></a>
+<?php endif; ?>
 <?php rootLayoutSettingsMenu(); ?>
 
   <div class="page">

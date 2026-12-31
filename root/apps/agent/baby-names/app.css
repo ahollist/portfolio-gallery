@@ -24,7 +24,7 @@ body {
   color: var(--ink, #221f1b);
   font: 14px/1.5 var(--bn-sans);
 }
-.bn-app [hidden], .bn-icon-btn[hidden] { display: none !important; }
+[hidden] { display: none !important; }
 .bn-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
 /* Fixed top corners mirror the site's home-link and borderless settings toggle. */
@@ -158,6 +158,22 @@ body {
 .bn-icon-btn:focus-visible { outline: 2px solid var(--active, #221f1b); outline-offset: -2px; }
 .bn-icon-btn:disabled { opacity: 0.35; cursor: default; }
 .bn-notice {
+  margin: var(--bn-space) 0 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--hairline, #dfd8cc);
+  border-radius: var(--bn-radius);
+  background: var(--surface, #ece7de);
+  color: var(--ink, #221f1b);
+  font-size: 0.8rem;
+  flex-shrink: 0;
+  max-height: 20vh;
+  overflow-y: auto;
+  opacity: 1;
+  transition: opacity 400ms ease;
+}
+.bn-notice.is-fading { opacity: 0; }
+/* Main status toast overlays without shifting layout; modal notices stay in flow. */
+#bn-notice {
   position: fixed;
   z-index: 1050;
   bottom: calc(7.25rem + env(safe-area-inset-bottom, 0px));
@@ -166,20 +182,10 @@ body {
   max-width: min(90vw, 24rem);
   margin: 0;
   padding: 0.5rem 0.8rem;
-  border: 1px solid var(--hairline, #dfd8cc);
-  border-radius: var(--bn-radius);
-  background: var(--surface, #ece7de);
-  color: var(--ink, #221f1b);
   font-size: 0.78rem;
   text-align: center;
   pointer-events: none;
-  flex-shrink: 0;
-  max-height: 20vh;
-  overflow-y: auto;
-  opacity: 1;
-  transition: opacity 400ms ease;
 }
-.bn-notice.is-fading { opacity: 0; }
 .bn-code-box { margin-top: var(--bn-space); font-size: 0.85rem; }
 .bn-code-box summary { cursor: pointer; color: var(--muted, #6b645a); }
 .bn-code-box .bn-btn { margin-top: 0.5rem; }

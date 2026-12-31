@@ -1532,7 +1532,7 @@ check(/var\(--(?:bg|surface|ink|muted|hairline|active),/.test(babyCss)
   && JSON.parse(read('root/apps/agent/baby-names/app.json')).entry === 'index.html'
   && /function pickWeighted/.test(babyJs)
   && /function topCompared/.test(babyJs)
-  && /\.bn-icon-btn\[hidden\]/.test(babyCss)
+  && /\[hidden\] \{ display: none !important; \}/.test(babyCss)
   && !babyHtml.includes('id="bn-progress"')
   && !babyCss.includes('.bn-bar')
   && !/state\.target|state\.queue/.test(babyJs),
@@ -1611,8 +1611,9 @@ for (const helper of ['function setGlideOpen', 'function applyTheme', 'function 
 }
 
 console.log('Config & docs');
+const configDocs = readme + read('docs/configuration.md');
 for (const key of ['text', 'meta', 'social', 'about', 'blog', 'apps', 'portfolio', 'defaults', 'options', 'home', 'heading', 'cardTitle', 'cardDescription', 'titleSuffix', 'homeHref', 'homeLabel']) {
-  check(defaultsPhp.includes(`'${key}'`) && examplePhp.includes(`'${key}'`) && readme.includes(`'${key}'`), `config key '${key}' present in defaults, example, and README`);
+  check(defaultsPhp.includes(`'${key}'`) && examplePhp.includes(`'${key}'`) && configDocs.includes(`'${key}'`), `config key '${key}' present in defaults, example, and docs`);
 }
 check(/scrollbar-color:\s*var\(--muted\)\s*transparent/.test(stylesCss)
   && /::-webkit-scrollbar-thumb\s*\{[^}]*border-radius:\s*999px/.test(stylesCss)
@@ -1645,7 +1646,8 @@ check(/--muted:\s*#6b645a/.test(read('portfolio/assets/themes/cream.css'))
   && !/immutable/.test(read('portfolio/.htaccess'))
   && /100dvh/.test(babyCss) && /100dvh/.test(snakeHtml) && /100dvh/.test(lifeHtml)
   && /aria-valuetext/.test(snakeHtml)
-  && /\.bn-notice\s*\{[^}]*position:\s*fixed/.test(babyCss)
+  && /#bn-notice\s*\{[^}]*position:\s*fixed/.test(babyCss)
+  && !/#bn-add-notice\s*\{[^}]*position:\s*fixed/.test(babyCss)
   && /\.bn-notice\.is-fading\s*\{\s*opacity:\s*0/.test(babyCss)
   && /\.bn-header\s*\{[^}]*border-bottom:\s*1px solid var\(--hairline/.test(babyCss)
   && /\.bn-footer\s*\{[^}]*border-top:\s*1px solid var\(--hairline/.test(babyCss)

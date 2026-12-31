@@ -508,6 +508,9 @@ function runRootPageSmoke(string $repoRoot): void
         $aboutHtml = (string) shell_exec('php ' . escapeshellarg($tmp . '/about/index.php'));
         check(str_contains($aboutHtml, '<img src="portrait.jpg" alt="My portrait">'), 'uploaded about image renders from the about directory');
         check(str_contains($aboutHtml, '<figcaption class="about-caption">Morning &lt;light&gt;</figcaption>'), 'optional image caption renders escaped');
+        file_put_contents($tmp . '/site.config.php', "<?php\nreturn ['about' => ['enabled' => true], 'meta' => ['homeHref' => '']];\n");
+        $aboutHtml = (string) shell_exec('php ' . escapeshellarg($tmp . '/about/index.php'));
+        check(!str_contains($aboutHtml, 'class="home-link"'), 'empty meta.homeHref hides the Home link on root pages');
 
         echo "Blog (single-file Markdown posts)\n";
         check(!str_contains($html, 'href="/blog/"'), 'blog card hidden when disabled');

@@ -148,10 +148,10 @@
 
     window.addEventListener('storage', (event) => {
       if (!event) return;
-      if (event.key === KEYS.THEME || event.key === null) {
+      if (event.key === KEYS.THEME || event.key === null || event.key === undefined) {
         applyTheme(event.newValue || defaultTheme, false);
       }
-      if (event.key === KEYS.DENSITY || event.key === null) {
+      if (event.key === KEYS.DENSITY || event.key === null || event.key === undefined) {
         applyDensity(event.newValue ?? defaultDensity, false);
       }
     });

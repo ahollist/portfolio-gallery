@@ -24,7 +24,11 @@
     if (typeof value === 'number' || (typeof value === 'string' && /^[0-3]$/.test(value))) {
       return DENSITIES[Math.max(0, Math.min(3, Number(value)))];
     }
-    return DENSITIES.includes(value) ? value : '';
+    if (typeof value === 'string') {
+      const lower = value.toLowerCase();
+      return DENSITIES.includes(lower) ? lower : '';
+    }
+    return '';
   }
 
   window.PortfolioPrefs = {

@@ -213,7 +213,7 @@
     const window = Math.min(ranked.length, Math.max(6, Math.round(ranked.length * (CONFIG.WINDOW_START + (CONFIG.WINDOW_END - CONFIG.WINDOW_START) * progress))));
     const active = ranked.slice(0, window);
     const minShown = Math.min(...active.map((r) => r.shown));
-    const fresh = active.filter((r) => r.shown <= minShown + 2);
+    const fresh = active.filter((r) => r.shown <= minShown + CONFIG.FRESH_WINDOW);
     const first = pickWeighted(fresh, progress).name;
     const recent = new Set(state.history.slice(-CONFIG.RECENT_HISTORY).map((h) => pairKey(h.left, h.right)));
     // Second pick stays close in current Elo so matchups track rank changes.
@@ -729,7 +729,7 @@
     if (state.other) compareWith(state.other);
   }
 
-  let copyResetTimer = 0;
+  const copyResetTimers = new WeakMap();
   async function copyText(text, button) {
     let ok = false;
     try {
@@ -756,8 +756,8 @@
       ui.manualLink.textContent = text;
       ui.manualLink.hidden = false;
     }
-    clearTimeout(copyResetTimer);
-    copyResetTimer = setTimeout(() => { button.textContent = button.dataset.originalLabel; }, CONFIG.COPY_RESET_MS);
+    clearTimeout(copyResetTimers.get(button));
+    copyResetTimers.set(button, setTimeout(() => { button.textContent = button.dataset.originalLabel; }, CONFIG.COPY_RESET_MS));
   }
 
   /* ---- Session persistence ---- */
@@ -772,7 +772,7 @@
   }
 
   function saveSession() {
-    writeJson('babynames-session-v1', {
+    writeJson(CONFIG.SESSION_KEY, {
       view: state.view, analyticsTab: state.analyticsTab,
       gender: state.gender, lastName: state.lastName,
       startYear: state.startYear, endYear: state.endYear, poolSize: state.poolSize,

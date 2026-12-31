@@ -211,7 +211,10 @@ $frameSrc = $selected !== null
 <?php rootLayoutHead($cfg, $pageTitle, $description, '/assets/apps.css?v=2'); ?>
 </head>
 <body <?php rootLayoutBodyAttrs($cfg); ?>>
-  <a class="home-link" href="<?= siteEscape((string) ($cfg['meta']['homeHref'] ?? '/')) ?>"><?= siteEscape((string) ($cfg['text']['portfolio']['homeLabel'] ?? '← Home')) ?></a>
+<?php $homeHref = (string) ($cfg['meta']['homeHref'] ?? '/'); ?>
+<?php if ($homeHref !== ''): ?>
+  <a class="home-link" href="<?= siteEscape($homeHref) ?>"><?= siteEscape((string) ($cfg['text']['portfolio']['homeLabel'] ?? '← Home')) ?></a>
+<?php endif; ?>
 <?php rootLayoutSettingsMenu(); ?>
 
   <div class="page">
@@ -307,7 +310,7 @@ $frameSrc = $selected !== null
       post();
       // Live theme/density changes are posted to the app so it can repaint without reloading.
       window.addEventListener('storage', (event) => {
-        if (!event || (event.key !== null && event.key !== KEYS.THEME && event.key !== KEYS.DENSITY)) return;
+        if (!event || (event.key !== null && event.key !== undefined && event.key !== KEYS.THEME && event.key !== KEYS.DENSITY)) return;
         post();
       });
       new MutationObserver(post).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-density'] });

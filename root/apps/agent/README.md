@@ -6,4 +6,4 @@ Drop your own apps in `root/apps/<slug>/` or add git submodules there.
 
 - `snake/` — canvas Snake with themed start/pause/game-over screens.
 - `life/` — Conway's Game of Life.
-- `baby-names/` — pairwise baby name picker with year-range SSA data, Elo power rankings, stats, and share codes (`node scripts/baby_names_test.js`).
+- `baby-names/` — pairwise baby name picker with year-range SSA data, Elo power rankings, stats, pool editing, and share codes (`node scripts/site_test.js`).
