@@ -316,6 +316,7 @@ body {
 .bn-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--bn-space); }
 .bn-duo h4 { font: 400 0.9rem var(--bn-serif); margin: 0 0 0.4rem; }
 .bn-duo ol { margin: 0; padding-left: 1.3rem; font-size: 0.85rem; }
+.bn-footer { flex-shrink: 0; padding-top: var(--bn-space); border-top: 1px solid var(--hairline, #dfd8cc); font-size: 0.7rem; }
 .bn-pool-list {
   list-style: none;
   padding: 0 0.4rem var(--bn-space) 0;
